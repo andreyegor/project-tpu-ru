@@ -1,6 +1,6 @@
 export {
   useUpdateProjectStatus,
-  useToggleProjectPromoted,
-  useDeleteProject,
+  useSetProjectPromoted,
+  useRemoveProjectTeamMember,
   useUnblockProject
 } from './api/mutations'

@@ -12,12 +12,7 @@ export type PlatformDto = {
   category: PlatformCategory
 }
 
-export type PlatformGroup = {
-  category: PlatformCategory
-  platforms: Platform[]
-}
-
-export type PlatformCategoryDto = {
+export type PlatformCategoryGroupDto = {
   category: PlatformCategory
   platforms?: PlatformDto[]
 }

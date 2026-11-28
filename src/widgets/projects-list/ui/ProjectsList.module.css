@@ -1,71 +1,28 @@
 .container {
   height: 100%;
+  min-width: 0;
   min-height: 0;
 
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-
-.controls {
-  display: flex;
-  flex-direction: column;
   gap: 8px;
 }
 
-.chips {
+.filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-}
-
-.chip {
-  padding: 6px 12px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 500;
-  background-color: var(--sec-color);
-  border: 1px solid var(--outline-color);
-  color: var(--text-color);
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-
-  &:hover {
-    border-color: var(--primary-color);
-  }
-}
-
-.chipActive {
-  background-color: var(--green-20pr);
-  border-color: var(--primary-color);
-  color: var(--primary-color);
-  font-weight: 600;
-}
-
-.selectRow {
-  display: flex;
   gap: 8px;
-  flex-wrap: wrap;
 }
 
 .select {
-  padding: 8px 12px;
-  border-radius: 8px;
-  background-color: var(--sec-color);
+  flex: 1 1 140px;
+  min-width: 0;
   border: 1px solid var(--outline-color);
+  background: var(--bg-color);
   color: var(--text-color);
-  font-size: 14px;
-  outline: none;
-  cursor: pointer;
-
-  &:focus {
-    border-color: var(--primary-color);
-  }
-}
-
-.link {
-  text-decoration: none;
-  color: inherit;
-  display: block;
+  border-radius: var(--border-radius);
+  padding: 8px 10px;
+  font: inherit;
 }
 
 .placeholder {

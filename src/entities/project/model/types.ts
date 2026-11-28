@@ -1,72 +1,46 @@
-/* eslint-disable fsd/no-cross-slice-dependency */
-/* eslint-disable fsd/forbidden-imports */
-import type { Tag } from '@/entities/tag'
-import type { ProjectRoleType } from '@/entities/project-role-type'
-import type { CheckpointGroup } from '@/entities/checkpoint'
-
 export type ProjectStatus =
-  | 'Pending'
-  | 'NeedsRework'
-  | 'Recruiting'
-  | 'RecruitmentCompleted'
-  | 'InProgress'
-  | 'Completed'
-  | 'Rejected'
-  | 'NotImplemented'
+  | 'completed'
+  | 'inprogress'
+  | 'needsrework'
+  | 'notimplemented'
+  | 'pending'
+  | 'recruiting'
+  | 'recruitmentcompleted'
+  | 'rejected'
+  // legacy aliases (mapper may still receive older values)
+  | 'active'
+  | 'approved'
+  | 'archived'
 
 export type ProjectType = 'Case' | 'Real' | 'Study'
-export type ProjectSort = 'relevance' | 'created_asc' | 'created_desc'
 
 export type ProjectPartner = {
   id: string
   name: string
-  profilePicture?: string
+  avatarUrl?: string
 }
 
-export type ProjectPlatformLink = {
-  platformId: string
+/** Local VO — avoid entity→entity imports (FSD) */
+export type ProjectTagRef = {
+  id: string
   name: string
-  url: string
+  groupId: string
 }
 
-export type ProjectCheckpoint = {
+export type ProjectRoleTypeRef = {
+  id: string
+  name: string
+}
+
+export type ProjectCheckpointRef = {
   title: string
   deadline: Date
 }
 
-export type StudyProjectPrdDto = {
-  prerequisites: string
-  projectGoal: string
-  keyFunctionality?: string[]
-}
-
-export type CaseProjectPrdDto = {
-  prerequisites: string
-  audience?: {
-    title: string
-    minAge: number
-    maxAge: number
-    description: string
-  }[]
-  projectGoal: string
-  functional?: string[]
-  problemStatement: string
-}
-
-export type RealProjectPrdDto = {
-  businessGoal: string
-  productVision: string
-  projectGoal: string
-  audience?: {
-    title: string
-    minAge: number
-    maxAge: number
-    description: string
-  }[]
-  businessMetrics?: string[]
-  functional?: string[]
-  nonFunctional?: string[]
-  projectPlan?: string[]
+export type ProjectCheckpointGroupRef = {
+  id: string
+  title: string
+  checkpoints: ProjectCheckpointRef[]
 }
 
 export type Project = {
@@ -79,41 +53,35 @@ export type Project = {
     title: string
     description: string
   }
-  checkpointGroup: CheckpointGroup
-  customCheckpoints?: ProjectCheckpoint[]
+  checkpointGroup: ProjectCheckpointGroupRef
+  customCheckpoints?: ProjectCheckpointRef[]
   roles?: {
     roleId: string
-    roleType: ProjectRoleType
+    roleType: ProjectRoleTypeRef
     placesCount: number
     minPlacesCount: number
     studentIds: string[]
-    applicationsCount?: number
     skills: {
       skillId: string
       skillName: string
-      roleTypeId?: string
     }[]
+    applicationsCount?: number
   }[]
-  primaryTag: Tag
-  tags?: Tag[]
+  primaryTag: ProjectTagRef
+  tags?: ProjectTagRef[]
   prdMeta: StudyProjectPrdDto | CaseProjectPrdDto | RealProjectPrdDto
-  repository?: ProjectPlatformLink[]
-  taskTracker?: ProjectPlatformLink[]
-  otherPlatforms?: ProjectPlatformLink[]
   isPromoted: boolean
   isLikedByMe?: boolean
 }
 
 export type ProjectDto = {
-  type?: ProjectType
   id: string
   ownerId: number
   partner?: {
     projectPartnerId: string
     name: string
     profilePicture?: string
-  }
-  partnerId?: string
+  } | null
   status: string
   meta: {
     title: string
@@ -121,12 +89,12 @@ export type ProjectDto = {
   }
   checkpoints?: {
     id: string
-    name: string
-    checkpoints: {
+    name?: string
+    checkpoints?: {
       title: string
       deadline: string
     }[]
-  }
+  } | null
   customCheckpoints?: {
     title: string
     deadline: string
@@ -140,40 +108,67 @@ export type ProjectDto = {
     placesCount: number
     minPlacesCount: number
     places?: number[]
-    applicationsCount?: number
     skills?: {
       skillId: string
       skillName: string
       roleTypeId?: string
     }[]
+    applicationsCount?: number
+    meta?: {
+      description?: string
+    }
   }[]
-  primaryTag: {
+  primaryTag?: {
     tagId: string
     tagName: string
     groupId: string
-  }
+  } | null
   tags?: {
     tagId: string
     tagName: string
     groupId: string
   }[]
   prdMeta: StudyProjectPrdDto | CaseProjectPrdDto | RealProjectPrdDto
-  repository?: ProjectPlatformLink[]
-  taskTracker?: ProjectPlatformLink[]
-  otherPlatforms?: ProjectPlatformLink[]
   isPromoted: boolean
   isLikedByMe?: boolean
+  repository?: { platformId: string; name: string; url: string }[]
+  taskTracker?: { platformId: string; name: string; url: string }[]
+  otherPlatforms?: { platformId: string; name: string; url: string }[]
 }
 
-export type ProjectFilters = {
-  query?: string
-  offset: number
-  limit: number
-  status?: ProjectStatus[]
-  projectType?: ProjectType[]
-  sort?: ProjectSort
+type StudyProjectPrdDto = {
+  prerequisites: string
+  projectGoal: string
+  keyFunctionality?: string[]
 }
 
-export type ModeratorComment = {
-  comment?: string
+type CaseProjectPrdDto = {
+  prerequisites: string
+  audience?: {
+    title: string
+    minAge?: number
+    maxAge?: number
+    description: string
+  }[]
+  projectGoal: string
+  functional?: string[]
+  problemStatement: string
 }
+
+type RealProjectPrdDto = {
+  businessGoal: string
+  productVision: string
+  projectGoal: string
+  audience?: {
+    title: string
+    minAge?: number
+    maxAge?: number
+    description: string
+  }[]
+  businessMetrics?: string[]
+  functional?: string[]
+  nonFunctional?: string[]
+  projectPlan?: string[]
+}
+
+export type { StudyProjectPrdDto, CaseProjectPrdDto, RealProjectPrdDto }

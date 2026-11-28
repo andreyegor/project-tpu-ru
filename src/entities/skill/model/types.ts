@@ -9,10 +9,3 @@ export type SkillDto = {
   skillName: string
   roleTypeId: string
 }
-
-export type SkillFilters = {
-  query?: string
-  roleType?: string
-  offset?: number
-  limit?: number
-}

@@ -1,4 +1,7 @@
+const all = ['complaints'] as const
+
 export const queryKeys = {
-  all: ['complaints'] as const,
-  list: (params: { offset: number; limit: number }) => [...queryKeys.all, 'list', params] as const
+  all,
+  lists: () => [...all, 'list'] as const,
+  list: (params: object) => [...queryKeys.lists(), params] as const
 }

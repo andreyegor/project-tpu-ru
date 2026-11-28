@@ -2,23 +2,18 @@ import { useState } from 'react'
 import { useRemovePlatform } from '../api/mutations'
 import { CloseButton, ConfirmModal } from '@/shared'
 
-interface RemovePlatformButtonProps {
-  platformId: string
-}
-
-export function RemovePlatformButton({ platformId }: RemovePlatformButtonProps) {
-  const [isOpen, setIsOpen] = useState(false)
-  const { mutate: removePlatform, isPending } = useRemovePlatform()
+export function RemovePlatformButton({ platformId }: { platformId: string }) {
+  const [open, setOpen] = useState(false)
+  const { mutate: remove, isPending } = useRemovePlatform()
 
   return (
     <>
-      <CloseButton onClick={() => setIsOpen(true)} />
+      <CloseButton onClick={() => setOpen(true)} />
       <ConfirmModal
-        isOpened={isOpen}
+        isOpened={open}
         isPending={isPending}
-        text='Удалить выбранную платформу?'
-        onSubmit={() => removePlatform(platformId, { onSettled: () => setIsOpen(false) })}
-        onReject={() => setIsOpen(false)}
+        onSubmit={() => remove(platformId, { onSettled: () => setOpen(false) })}
+        onReject={() => setOpen(false)}
       />
     </>
   )

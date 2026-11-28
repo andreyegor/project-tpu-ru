@@ -24,7 +24,10 @@ interface ImportMetaEnv {
   readonly VITE_API_PARTNERS_URL?: string
   readonly VITE_API_CHECKPOINTS_URL?: string
   readonly VITE_API_SKILLS_URL?: string
+  readonly VITE_API_PLATFORMS_URL?: string
   readonly VITE_PLATFORMS_URL?: string
+  readonly VITE_API_COMPLAINTS_URL?: string
+  readonly VITE_API_FILES_URL?: string
   readonly VITE_OAUTH_AUTHORIZE_URL?: string
   readonly VITE_TPU_OAUTH_CLIENT_ID?: string
 }

@@ -14,7 +14,7 @@ const buttons = [
   { name: 'Проекты', icon: FolderIcon, to: ROUTES.PROJECTS },
   { name: 'Пользователи', icon: UsersIcon, to: ROUTES.USERS },
   { name: 'Роли', icon: HammerIcon, to: ROUTES.ROLES },
-  { name: 'Жалобы', icon: DiagramIcon, to: ROUTES.REPORTS },
+  { name: 'Отчёты', icon: DiagramIcon, to: ROUTES.REPORTS },
   { name: 'Настройки', icon: GearIcon, to: ROUTES.SETTINGS.BASE }
 ]
 

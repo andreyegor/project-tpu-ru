@@ -1,72 +1,78 @@
 import type { Project, ProjectDto, ProjectStatus, ProjectType } from '../model/types'
 
-const STATUS_MAP: Record<string, ProjectStatus> = {
-  pending: 'Pending',
-  needsrework: 'NeedsRework',
-  needs_rework: 'NeedsRework',
-  recruiting: 'Recruiting',
-  recruitmentcompleted: 'RecruitmentCompleted',
-  recruitment_completed: 'RecruitmentCompleted',
-  inprogress: 'InProgress',
-  in_progress: 'InProgress',
-  completed: 'Completed',
-  rejected: 'Rejected',
-  notimplemented: 'NotImplemented',
-  not_implemented: 'NotImplemented'
-}
-
-const normalizeStatus = (raw: string): ProjectStatus => {
-  return STATUS_MAP[raw.toLowerCase()] ?? 'Pending'
-}
-
-const inferProjectType = (dto: ProjectDto): ProjectType => {
-  if (dto.type) return dto.type
-  if ('businessGoal' in dto.prdMeta) return 'Real'
-  if ('problemStatement' in dto.prdMeta) return 'Case'
-  return 'Study'
-}
-
-const parseDeadline = (deadlineStr: string): Date => {
-  const [year, month, day] = deadlineStr.split('-').map(Number)
+function parseDate(value: string): Date {
+  const [year, month, day] = value.split('-').map(Number)
+  if (!year || !month || !day) return new Date(value)
   return new Date(year, month - 1, day)
 }
 
+function detectType(dto: ProjectDto): ProjectType {
+  const prd = dto.prdMeta as Record<string, unknown>
+  if (prd && 'productVision' in prd) return 'Real'
+  if (prd && 'problemStatement' in prd) return 'Case'
+  return 'Study'
+}
+
+function normalizeStatus(raw: string): ProjectStatus {
+  const key = raw
+    .replace(/([a-z])([A-Z])/g, '$1$2')
+    .toLowerCase()
+    .replace(/_/g, '')
+  const map: Record<string, ProjectStatus> = {
+    completed: 'completed',
+    inprogress: 'inprogress',
+    needsrework: 'needsrework',
+    notimplemented: 'notimplemented',
+    pending: 'pending',
+    recruiting: 'recruiting',
+    recruitmentcompleted: 'recruitmentcompleted',
+    rejected: 'rejected',
+    active: 'active',
+    approved: 'approved',
+    archived: 'archived'
+  }
+  return map[key] ?? (raw.toLowerCase() as ProjectStatus)
+}
+
 export const mapProjectDto = (dto: ProjectDto): Project => ({
-  type: inferProjectType(dto),
+  type: detectType(dto),
   id: dto.id,
   ownerId: dto.ownerId.toString(),
   partner: {
-    id: dto.partner?.projectPartnerId ?? dto.partnerId ?? '',
-    name: dto.partner?.name ?? (dto.partnerId ? `Партнёр ${dto.partnerId}` : 'Без партнёра'),
-    profilePicture: dto.partner?.profilePicture
+    id: dto.partner?.projectPartnerId ?? '',
+    name: dto.partner?.name ?? '—',
+    avatarUrl: dto.partner?.profilePicture
   },
   status: normalizeStatus(dto.status),
   meta: dto.meta,
   checkpointGroup: {
     id: dto.checkpoints?.id ?? '',
-    title: dto.checkpoints?.name ?? 'Без набора чекпоинтов',
+    title: dto.checkpoints?.name || dto.checkpoints?.id || '—',
     checkpoints: (dto.checkpoints?.checkpoints ?? []).map(c => ({
       title: c.title,
-      deadline: parseDeadline(c.deadline)
+      deadline: parseDate(c.deadline)
     }))
   },
   customCheckpoints: dto.customCheckpoints?.map(c => ({
     title: c.title,
-    deadline: parseDeadline(c.deadline)
+    deadline: parseDate(c.deadline)
   })),
   roles: dto.roles?.map(r => ({
     roleId: r.roleId,
     roleType: r.roleType,
     placesCount: r.placesCount,
     minPlacesCount: r.minPlacesCount,
-    applicationsCount: r.applicationsCount,
     studentIds: (r.places ?? []).map(String),
-    skills: r.skills ?? []
+    skills: (r.skills ?? []).map(s => ({
+      skillId: s.skillId,
+      skillName: s.skillName
+    })),
+    applicationsCount: r.applicationsCount
   })),
   primaryTag: {
-    id: dto.primaryTag.tagId,
-    name: dto.primaryTag.tagName,
-    groupId: dto.primaryTag.groupId
+    id: dto.primaryTag?.tagId ?? '',
+    name: dto.primaryTag?.tagName ?? '—',
+    groupId: dto.primaryTag?.groupId ?? ''
   },
   tags: dto.tags?.map(t => ({
     id: t.tagId,
@@ -74,9 +80,6 @@ export const mapProjectDto = (dto: ProjectDto): Project => ({
     groupId: t.groupId
   })),
   prdMeta: dto.prdMeta,
-  repository: dto.repository,
-  taskTracker: dto.taskTracker,
-  otherPlatforms: dto.otherPlatforms,
   isPromoted: dto.isPromoted,
   isLikedByMe: dto.isLikedByMe
 })

@@ -1,20 +1,33 @@
 import { Link } from 'react-router-dom'
 import styles from './BriefAnalysis.module.css'
-import { useUsersByName } from '@/entities/user'
-import { Card, ROUTES } from '@/shared'
+import {
+  getStatusTranslation,
+  useProjectsStatusCounts,
+  type ProjectStatus
+} from '@/entities/project'
+import { Card, ROUTES, Spinner } from '@/shared'
+
+const BRIEF: ProjectStatus[] = ['pending', 'recruiting', 'inprogress', 'needsrework']
 
 export const BriefAnalysis = () => {
-  const { data } = useUsersByName('', 0, 1)
+  const counts = useProjectsStatusCounts(BRIEF)
 
   return (
     <Card title='Краткая аналитика' className={styles.card}>
-      <div className={styles.statRow}>
-        <span className={styles.label}>Всего пользователей</span>
-        <span className={styles.value}>{data?.total ?? '—'}</span>
-      </div>
-      <Link to={ROUTES.ROLES} className={styles.link}>
-        Матрица ролей и прав →
-      </Link>
+      {counts.isLoading ? <Spinner /> : null}
+      {counts.isError ? <p className={styles.error}>Не удалось загрузить</p> : null}
+      {counts.data ? (
+        <ul className={styles.list}>
+          {BRIEF.map(status => (
+            <li key={status}>
+              <Link className={styles.row} to={`${ROUTES.PROJECTS}?status=${status}`}>
+                <span>{getStatusTranslation(status)}</span>
+                <strong>{counts.data[status] ?? 0}</strong>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </Card>
   )
 }

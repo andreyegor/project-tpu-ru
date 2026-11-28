@@ -1,47 +1,51 @@
 import { useState } from 'react'
-import styles from './SkillForms.module.css'
+import styles from './CreateSkillForm.module.css'
 import { useCreateSkill } from '../api/mutations'
 import { useProjectRoleTypes } from '@/entities/project-role-type'
 import { AgreeButton, Card, Input } from '@/shared'
 
-export function CreateSkillForm() {
-  const { mutate: createSkill, isPending } = useCreateSkill()
+export function CreateSkillForm({ roleTypeId }: { roleTypeId?: string }) {
   const { data: roleTypes = [] } = useProjectRoleTypes()
+  const { mutate: create, isPending } = useCreateSkill()
   const [name, setName] = useState('')
-  const [roleTypeId, setRoleTypeId] = useState('')
+  const [selectedRoleTypeId, setSelectedRoleTypeId] = useState(roleTypeId ?? '')
 
-  const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) => {
-    e.preventDefault()
-    if (!name.trim() || !roleTypeId) return
-    createSkill(
-      { name: name.trim(), roleTypeId },
-      {
-        onSuccess: () => {
-          setName('')
-          setRoleTypeId('')
-        }
-      }
-    )
-  }
+  const effectiveRoleTypeId = roleTypeId || selectedRoleTypeId
 
   return (
-    <Card title='Добавление навыка'>
-      <form className={styles.form} onSubmit={handleSubmit}>
-        <Input placeholder='Название навыка' value={name} onChange={e => setName(e.target.value)} onClear={() => setName('')} />
-        <select
-          className={styles.select}
-          value={roleTypeId}
-          onChange={e => setRoleTypeId(e.target.value)}
-          aria-label='Тип проектной роли'
-        >
-          <option value=''>Выберите проектную роль</option>
-          {roleTypes.map(rt => (
-            <option key={rt.id} value={rt.id}>
-              {rt.name}
-            </option>
-          ))}
-        </select>
-        <AgreeButton disabled={!name.trim() || !roleTypeId} isLoading={isPending}>
+    <Card title='Добавление скилла'>
+      <form
+        className={styles.form}
+        onSubmit={e => {
+          e.preventDefault()
+          if (!effectiveRoleTypeId || !name.trim()) return
+          create(
+            { name: name.trim(), roleTypeId: effectiveRoleTypeId },
+            { onSuccess: () => setName('') }
+          )
+        }}
+      >
+        {!roleTypeId ? (
+          <select
+            className={styles.select}
+            value={selectedRoleTypeId}
+            onChange={e => setSelectedRoleTypeId(e.target.value)}
+          >
+            <option value=''>— компетенция —</option>
+            {roleTypes.map(rt => (
+              <option key={rt.id} value={rt.id}>
+                {rt.name}
+              </option>
+            ))}
+          </select>
+        ) : null}
+        <Input
+          placeholder='Название скилла'
+          value={name}
+          onChange={e => setName(e.target.value)}
+          onClear={() => setName('')}
+        />
+        <AgreeButton disabled={!name.trim() || !effectiveRoleTypeId} isLoading={isPending}>
           Создать
         </AgreeButton>
       </form>

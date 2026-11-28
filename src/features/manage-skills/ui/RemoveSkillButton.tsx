@@ -2,23 +2,18 @@ import { useState } from 'react'
 import { useRemoveSkill } from '../api/mutations'
 import { CloseButton, ConfirmModal } from '@/shared'
 
-interface RemoveSkillButtonProps {
-  skillId: string
-}
-
-export function RemoveSkillButton({ skillId }: RemoveSkillButtonProps) {
-  const [isOpen, setIsOpen] = useState(false)
-  const { mutate: removeSkill, isPending } = useRemoveSkill()
+export function RemoveSkillButton({ skillId }: { skillId: string }) {
+  const [open, setOpen] = useState(false)
+  const { mutate: remove, isPending } = useRemoveSkill()
 
   return (
     <>
-      <CloseButton onClick={() => setIsOpen(true)} />
+      <CloseButton onClick={() => setOpen(true)} />
       <ConfirmModal
-        isOpened={isOpen}
+        isOpened={open}
         isPending={isPending}
-        text='Удалить выбранный навык?'
-        onSubmit={() => removeSkill(skillId, { onSettled: () => setIsOpen(false) })}
-        onReject={() => setIsOpen(false)}
+        onSubmit={() => remove(skillId, { onSettled: () => setOpen(false) })}
+        onReject={() => setOpen(false)}
       />
     </>
   )

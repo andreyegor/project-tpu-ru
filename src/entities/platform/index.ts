@@ -1,5 +1,5 @@
 export { usePlatforms } from './api/queries'
 export { createPlatform, editPlatform, removePlatform } from './api/requests'
-export { queryKeys as platformKeys } from './api/queryKeys'
-export { getPlatformCategoryLabel, PLATFORM_CATEGORIES } from './lib/getCategoryLabel'
-export type { Platform, PlatformCategory, PlatformGroup } from './model/types'
+export { queryKeys as platformQueryKeys } from './api/queryKeys'
+export type { Platform, PlatformCategory } from './model/types'
+export * from './ui'

@@ -1,6 +1,7 @@
-import type { SkillFilters } from '../model/types'
+const all = ['skills'] as const
 
 export const queryKeys = {
-  all: ['skills'] as const,
-  list: (filters: SkillFilters) => [...queryKeys.all, 'list', filters] as const
+  all,
+  lists: () => [...all, 'list'] as const,
+  list: (params: object) => [...queryKeys.lists(), params] as const
 }

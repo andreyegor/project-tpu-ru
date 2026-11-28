@@ -11,11 +11,13 @@ export const ROUTES = {
   SETTINGS: {
     BASE: SETTINGS_BASE,
     TAGS: `${SETTINGS_BASE}/tags`,
-    SKILLS: `${SETTINGS_BASE}/skills`,
-    PLATFORMS: `${SETTINGS_BASE}/platforms`,
-    PROJECT_ROLES: `${SETTINGS_BASE}/project-roles`,
     PARTNERS: `${SETTINGS_BASE}/partners`,
-    CHECKPOINTS: `${SETTINGS_BASE}/checkpoints`
+    CHECKPOINTS: `${SETTINGS_BASE}/checkpoints`,
+    PLATFORMS: `${SETTINGS_BASE}/platforms`,
+    COMPLAINTS: `${SETTINGS_BASE}/complaints`
   },
-  USER: 'user/:id'
+  USER: '/user/:id'
 } as const
+
+export const projectPath = (id: string) => `/projects/${id}`
+export const userPath = (id: string) => `/user/${id}`

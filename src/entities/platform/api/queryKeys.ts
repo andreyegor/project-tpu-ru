@@ -1,6 +1,6 @@
-import type { PlatformCategory } from '../model/types'
+const all = ['platforms'] as const
 
 export const queryKeys = {
-  all: ['platforms'] as const,
-  list: (category?: PlatformCategory) => [...queryKeys.all, 'list', category ?? 'all'] as const
+  all,
+  list: [...all, 'list'] as const
 }

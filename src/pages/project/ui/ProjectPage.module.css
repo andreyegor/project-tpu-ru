@@ -1,350 +1,198 @@
 .main {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding-bottom: 24px;
-}
-
-.centerState {
+  width: 100%;
   height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-}
-
-.topBar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-
-.backLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  text-decoration: none;
-  font-weight: 600;
-  color: var(--text-color);
-  opacity: 0.8;
-  transition: opacity 0.15s ease;
-
-  &:hover {
-    opacity: 1;
-    color: var(--primary-color);
-  }
-}
-
-.backIcon {
-  width: 18px;
-  height: 18px;
-}
-
-.projectId {
-  font-size: 13px;
-  opacity: 0.6;
-  font-family: monospace;
+  padding: 24px;
+  gap: 16px;
+  overflow: auto;
 }
 
 .header {
   display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.titleBlock {
+  display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
 }
 
-.titleRow {
+.meta {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.promotedBadge {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background-color: var(--green-20pr);
-  color: var(--primary-color);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.metaBar {
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  color: color-mix(in srgb, var(--text-color) 60%, transparent);
+  font-size: 14px;
 }
 
-.statusBadge,
-.pill,
-.ownerLink {
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-  background-color: var(--sec-color);
-  border: 1px solid var(--outline-color);
+.dot {
+  aspect-ratio: 1;
+  height: 4px;
+  border-radius: 50%;
+  background-color: color-mix(in srgb, var(--text-color) 60%, transparent);
 }
 
-.ownerLink {
-  text-decoration: none;
-
-  &:hover {
-    border-color: var(--primary-color);
-    color: var(--primary-color);
-  }
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
-.statusBadge {
-  &.Recruiting,
-  &.InProgress,
-  &.Completed {
-    color: var(--primary-color);
-    border-color: color-mix(in srgb, var(--primary-color) 40%, transparent);
-  }
-
-  &.Pending,
-  &.NeedsRework {
-    color: var(--orange-color);
-    border-color: color-mix(in srgb, var(--orange-color) 40%, transparent);
-  }
-
-  &.Rejected,
-  &.NotImplemented {
-    color: var(--red-color);
-    border-color: color-mix(in srgb, var(--red-color) 40%, transparent);
-  }
-}
-
-.layout {
+.grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  gap: 20px;
-  align-items: start;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 16px;
 }
 
-@media (max-width: 1080px) {
-  .layout {
+@media (max-width: 1100px) {
+  .grid {
     grid-template-columns: 1fr;
   }
 }
 
-.primaryColumn,
-.sidebar {
+.stack {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.description {
-  line-height: 1.5;
-  white-space: pre-wrap;
+.kv {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--outline-color);
+  font-size: 14px;
 }
 
-.tagsRow {
+.kv:last-child {
+  border-bottom: none;
+}
+
+.kv dt {
+  color: color-mix(in srgb, var(--text-color) 60%, transparent);
+}
+
+.badgeList {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 6px;
+  gap: 6px;
 }
 
-.primaryTag {
-  padding: 5px 12px;
+.badge {
+  padding: 4px 10px;
   border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-  background-color: var(--green-20pr);
-  color: var(--primary-color);
-  border: 1px solid var(--primary-color);
-}
-
-.tag {
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 13px;
   border: 1px solid var(--outline-color);
-  background-color: var(--bg-color);
-}
-
-.prdGrid {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.prdBlock {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.label {
   font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  opacity: 0.6;
-}
-
-.bulletList {
-  list-style: disc;
-  padding-left: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.rolesList,
-.checkpointsList {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.roleItem {
-  padding: 12px;
-  border-radius: 8px;
-  background-color: var(--bg-color);
-  border: 1px solid var(--outline-color);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.roleHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
-.rolePlaces {
-  font-size: 13px;
-  opacity: 0.75;
-}
-
-.checkpointRow {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background-color: var(--bg-color);
-  border: 1px solid var(--outline-color);
-}
-
-.date {
-  font-size: 13px;
-  opacity: 0.7;
-  white-space: nowrap;
-}
-
-.externalLink {
-  color: var(--primary-color);
-  text-decoration: none;
-  word-break: break-all;
-
-  &:hover {
-    text-decoration: underline;
-  }
-}
-
-.reviewBox {
-  padding: 10px 12px;
-  border-radius: 8px;
-  background-color: var(--bg-color);
-  border-left: 3px solid var(--orange-color);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-
-.fieldLabel {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
+  gap: 10px;
 }
 
 .select,
 .textarea {
   width: 100%;
-  padding: 10px 12px;
-  border-radius: 6px;
-  background-color: var(--bg-color);
   border: 1px solid var(--outline-color);
+  background: var(--bg-color);
   color: var(--text-color);
-  font-size: 14px;
-  outline: none;
-
-  &:focus {
-    border-color: var(--primary-color);
-  }
+  border-radius: var(--border-radius);
+  padding: 10px 12px;
+  font: inherit;
 }
 
 .textarea {
+  min-height: 90px;
   resize: vertical;
-  min-height: 76px;
 }
 
-.manageActions {
+.hint {
+  font-size: 12px;
+  color: color-mix(in srgb, var(--text-color) 55%, transparent);
+}
+
+.error {
+  color: var(--red-color);
+  font-size: 13px;
+}
+
+.teamRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+  background: var(--bg-color);
+  border-radius: 8px;
+}
+
+.teamInfo {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 2px;
+  min-width: 0;
 }
 
-.primaryOutlineBtn,
-.secondaryBtn,
-.dangerBtn {
-  width: 100%;
-  padding: 10px 14px;
-  border-radius: 6px;
-  font-size: 14px;
+.teamName {
   font-weight: 600;
-  transition: opacity 0.15s ease, background-color 0.15s ease;
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
 }
 
-.primaryOutlineBtn {
-  background-color: var(--green-20pr);
-  color: var(--primary-color);
-  border: 1px solid var(--primary-color);
-
-  &:hover:not(:disabled) {
-    opacity: 0.85;
-  }
+.teamEmail {
+  font-size: 13px;
+  color: color-mix(in srgb, var(--text-color) 60%, transparent);
 }
 
-.secondaryBtn {
-  background-color: var(--bg-color);
-  color: var(--text-color);
-  border: 1px solid var(--outline-color);
-
-  &:hover:not(:disabled) {
-    background-color: var(--outline-color);
-  }
-}
-
-.dangerBtn {
-  background-color: color-mix(in srgb, var(--red-color) 15%, transparent);
+.danger {
+  background: color-mix(in srgb, var(--red-color) 18%, transparent);
   color: var(--light-red-color);
-  border: 1px solid var(--red-color);
+  border: none;
+  border-radius: 5px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
 
-  &:hover:not(:disabled) {
-    background-color: color-mix(in srgb, var(--red-color) 28%, transparent);
-  }
+.ghost {
+  background: transparent;
+  border: 1px solid var(--outline-color);
+  color: var(--text-color);
+  border-radius: 5px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.roleRow {
+  display: grid;
+  grid-template-columns: 1.4fr 0.7fr 0.5fr 1fr;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--outline-color);
+  font-size: 14px;
+}
+
+.roleHead {
+  color: color-mix(in srgb, var(--text-color) 55%, transparent);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.placeholder {
+  opacity: 0.4;
+  margin: auto;
+}
+
+.back {
+  background: transparent;
+  border: none;
+  color: color-mix(in srgb, var(--text-color) 70%, transparent);
+  cursor: pointer;
+  width: fit-content;
+  padding: 0;
 }

@@ -1,60 +1,74 @@
 import axios from 'axios'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { createPlatform, editPlatform, platformKeys, removePlatform, type Platform } from '@/entities/platform'
+import {
+  createPlatform,
+  editPlatform,
+  platformQueryKeys,
+  removePlatform,
+  type Platform
+} from '@/entities/platform'
 import { useToastsStore } from '@/entities/toast'
 import type { BackendError } from '@/shared'
 
-const getErrorMessage = (error: Error) => {
-  if (axios.isAxiosError<BackendError>(error) && error.response?.data?.msg) {
-    return error.response.data.msg
-  }
-  return error.message
-}
-
 export const useCreatePlatform = () => {
   const queryClient = useQueryClient()
-  const showToast = useToastsStore(s => s.show)
-
+  const { show } = useToastsStore()
   return useMutation({
     mutationFn: (payload: Omit<Platform, 'id'>) => createPlatform(payload),
-    onSuccess: (_, { name }) => {
-      queryClient.invalidateQueries({ queryKey: platformKeys.all })
-      showToast({ status: 'success', title: 'Успех', description: `Платформа «${name}» добавлена` })
+    onSuccess: (_, vars) => {
+      void queryClient.invalidateQueries({ queryKey: platformQueryKeys.all })
+      show({ status: 'success', title: 'Успех', description: `Платформа «${vars.name}» создана` })
     },
-    onError: error => {
-      showToast({ status: 'error', title: 'Ошибка создания платформы', description: getErrorMessage(error) })
+    onError: (error, vars) => {
+      const isBackendError = axios.isAxiosError<BackendError>(error) && error.response
+      const message = isBackendError ? error.response?.data.msg : error.message
+      show({
+        status: 'error',
+        title: 'Ошибка',
+        description: `Не удалось создать «${vars.name}»: ${message}`
+      })
     }
   })
 }
 
 export const useEditPlatform = () => {
   const queryClient = useQueryClient()
-  const showToast = useToastsStore(s => s.show)
-
+  const { show } = useToastsStore()
   return useMutation({
-    mutationFn: (platform: Platform) => editPlatform(platform.id, platform),
-    onSuccess: (_, platform) => {
-      queryClient.invalidateQueries({ queryKey: platformKeys.all })
-      showToast({ status: 'success', title: 'Успех', description: `Платформа «${platform.name}» обновлена` })
+    mutationFn: (payload: Platform) => editPlatform(payload.id, payload),
+    onSuccess: (_, vars) => {
+      void queryClient.invalidateQueries({ queryKey: platformQueryKeys.all })
+      show({ status: 'success', title: 'Успех', description: `Платформа «${vars.name}» обновлена` })
     },
-    onError: error => {
-      showToast({ status: 'error', title: 'Ошибка обновления платформы', description: getErrorMessage(error) })
+    onError: (error, vars) => {
+      const isBackendError = axios.isAxiosError<BackendError>(error) && error.response
+      const message = isBackendError ? error.response?.data.msg : error.message
+      show({
+        status: 'error',
+        title: 'Ошибка',
+        description: `Не удалось обновить «${vars.name}»: ${message}`
+      })
     }
   })
 }
 
 export const useRemovePlatform = () => {
   const queryClient = useQueryClient()
-  const showToast = useToastsStore(s => s.show)
-
+  const { show } = useToastsStore()
   return useMutation({
     mutationFn: (id: string) => removePlatform(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: platformKeys.all })
-      showToast({ status: 'success', title: 'Успех', description: 'Платформа удалена' })
+      void queryClient.invalidateQueries({ queryKey: platformQueryKeys.all })
+      show({ status: 'success', title: 'Успех', description: 'Платформа удалена' })
     },
     onError: error => {
-      showToast({ status: 'error', title: 'Ошибка удаления платформы', description: getErrorMessage(error) })
+      const isBackendError = axios.isAxiosError<BackendError>(error) && error.response
+      const message = isBackendError ? error.response?.data.msg : error.message
+      show({
+        status: 'error',
+        title: 'Ошибка',
+        description: `Не удалось удалить платформу: ${message}`
+      })
     }
   })
 }

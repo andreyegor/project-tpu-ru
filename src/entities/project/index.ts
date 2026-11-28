@@ -1,26 +1,31 @@
 export { ProjectSlot } from './ui/project-slot/ProjectSlot.tsx'
-export type {
-  Project,
-  ProjectStatus,
-  ProjectType,
-  ProjectSort,
-  ProjectFilters,
-  StudyProjectPrdDto,
-  CaseProjectPrdDto,
-  RealProjectPrdDto
-} from './model/types.ts'
+export type { Project, ProjectStatus, ProjectType } from './model/types.ts'
 export {
   useProjects as useProjectsByName,
   useUserProjects,
   useProjectById,
-  useProjectReview
+  useProjectTeam,
+  useProjectReview,
+  useProjectsStatusCounts,
+  useProjectsReportSnapshot
 } from './api/queries.ts'
 export {
   updateProjectStatus,
-  toggleProjectPromoted,
-  deleteProject,
+  setProjectPromoted,
+  removeProjectTeamMember,
   unblockProject
 } from './api/requests.ts'
-export { queryKeys as projectKeys } from './api/queryKeys.ts'
-export { getStatusTranslation, PROJECT_STATUSES } from './lib/getStatusTranslation.ts'
+export { queryKeys as projectQueryKeys } from './api/queryKeys.ts'
+export {
+  getStatusTranslation,
+  ALL_PROJECT_STATUSES,
+  statusNeedsComment,
+  toApiStatus
+} from './lib/getStatusTranslation.ts'
 export { getTypeTranslation } from './lib/getTypeTranslation.ts'
+export {
+  getProjectTeamStats,
+  getReadinessLabel,
+  type TeamReadiness,
+  type ProjectTeamStats
+} from './lib/teamStats.ts'

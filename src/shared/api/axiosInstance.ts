@@ -2,15 +2,20 @@ import type { InternalAxiosRequestConfig } from "axios";
 import axios, { AxiosError } from "axios";
 import { ENDPOINTS } from "..";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "/dev/api";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/dev/api'
 
 export const axiosInstance = axios.create({
   baseURL: API_BASE_URL,
   withCredentials: true,
   headers: {
-    "Content-Type": "application/json",
+    'Content-Type': 'application/json'
   },
-});
+  // Повторяющиеся ключи: status=A&status=B (не status[]=A).
+  // Иначе бэкенд игнорирует фильтры-массивы и отдаёт полный total.
+  paramsSerializer: {
+    indexes: null
+  }
+})
 
 export interface FailedRequest {
   resolve: (token: string | null) => void;

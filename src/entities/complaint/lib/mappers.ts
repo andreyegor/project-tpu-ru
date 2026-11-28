@@ -6,7 +6,7 @@ export const mapComplaintDto = (dto: ComplaintDto): Complaint => ({
   targetUserId: String(dto.targetUserId),
   reason: dto.reason,
   status: dto.status,
-  createdAt: new Date(dto.createdAt),
-  resolvedAt: dto.resolvedAt ? new Date(dto.resolvedAt) : undefined,
+  createdAt: dto.createdAt,
+  resolvedAt: dto.resolvedAt,
   resolvedBy: dto.resolvedBy !== undefined ? String(dto.resolvedBy) : undefined
 })

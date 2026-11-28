@@ -6,8 +6,8 @@ export type Complaint = {
   targetUserId: string
   reason: string
   status: ComplaintStatus
-  createdAt: Date
-  resolvedAt?: Date
+  createdAt: string
+  resolvedAt?: string
   resolvedBy?: string
 }
 
@@ -22,7 +22,7 @@ export type ComplaintDto = {
   resolvedBy?: number
 }
 
-export type ComplaintSearchResponse = {
+export type ComplaintSearchDto = {
   items?: ComplaintDto[]
   total: number
   offset: number
