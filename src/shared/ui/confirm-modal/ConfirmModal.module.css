@@ -1,38 +1,55 @@
 .card {
-  min-width: 30vw;
+  min-width: 360px;
+  max-width: 440px;
 }
 
 .wrapper {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
 }
 
 .actions {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
-  gap: 15px;
+  gap: 10px;
 
   & button {
-    display: flex;
+    display: inline-flex;
     justify-content: center;
     align-items: center;
 
-    border-radius: 5px;
-    padding: 10px 20px;
-    flex-grow: 1;
+    border-radius: var(--radius-sm);
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    min-height: 36px;
   }
 }
 
 .confirm {
-  background-color: color-mix(in srgb, var(--primary-color) 60%, transparent);
+  background-color: var(--primary-solid);
+  color: var(--on-primary);
+  transition: background-color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background-color: var(--primary-solid-hover);
+  }
 
   & .spinner {
-    --size: 20px;
+    --size: 16px;
   }
 }
 
 .reject {
-	background-color: var(--red-color);
+  background-color: var(--bg-color);
+  border: 1px solid var(--outline-color);
+  color: var(--light-red-color);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--red-color) 12%, var(--bg-color));
+    border-color: color-mix(in srgb, var(--red-color) 45%, var(--outline-color));
+  }
 }

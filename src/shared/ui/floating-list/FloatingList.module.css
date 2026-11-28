@@ -1,13 +1,14 @@
 .list {
   display: flex;
   flex-direction: column;
-  justify-content: start;
+  justify-content: flex-start;
 
-  border: var(--outline-color) solid 4px;
-  border-radius: 7px;
+  border: 1px solid var(--outline-strong);
+  border-radius: var(--radius-md);
   background-color: var(--sec-color);
+  box-shadow: var(--shadow-md);
 
-  padding: 10px;
+  padding: 6px;
 
   max-height: 50vh;
   overflow-y: auto;

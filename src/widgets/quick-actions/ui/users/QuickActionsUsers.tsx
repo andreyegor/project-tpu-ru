@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import styles from './QuickActionsUsers.module.css'
 import { useSetUserRole } from '@/features/update-user-roles'
 import { ROLES_TRANSLATIONS, useUsersByName, type UserBase, type UserRole } from '@/entities/user'
@@ -8,7 +7,6 @@ import {
   Card,
   FloatingList,
   Input,
-  ROUTES,
   SearchIcon,
   TextSkeleton,
   useQuerySync
@@ -77,19 +75,23 @@ export const QuickActionsUsers = () => {
       </div>
 
       <div className={styles.chosenUserList}>
-        {chosenUsers.map(user => (
-          <div key={user.id} className={styles.chosenUser}>
-            <p>
-              {user.meta.name} [{user.id}]
-            </p>
-            <button
-              type='button'
-              className={styles.removeButton}
-              onClick={() => setChosenUsers(p => p.filter(u => u.id !== user.id))}
-              aria-label='Убрать'
-            />
-          </div>
-        ))}
+        {chosenUsers.length === 0 ? (
+          <span className={styles.emptyHint}>Выберите пользователей в поиске выше</span>
+        ) : (
+          chosenUsers.map(user => (
+            <div key={user.id} className={styles.chosenUser}>
+              <p>
+                {user.meta.name} [{user.id}]
+              </p>
+              <button
+                type='button'
+                className={styles.removeButton}
+                onClick={() => setChosenUsers(p => p.filter(u => u.id !== user.id))}
+                aria-label='Убрать'
+              />
+            </div>
+          ))
+        )}
       </div>
 
       <AgreeButton
@@ -100,10 +102,6 @@ export const QuickActionsUsers = () => {
       >
         Подтвердить
       </AgreeButton>
-
-      <Link className={styles.more} to={ROUTES.USERS}>
-        К списку пользователей →
-      </Link>
     </Card>
   )
 }

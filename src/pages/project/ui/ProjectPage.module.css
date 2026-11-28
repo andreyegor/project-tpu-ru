@@ -26,15 +26,15 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: color-mix(in srgb, var(--text-color) 60%, transparent);
-  font-size: 14px;
+  color: var(--text-muted);
+  font-size: 13px;
 }
 
 .dot {
-  aspect-ratio: 1;
-  height: 4px;
+  width: 3px;
+  height: 3px;
   border-radius: 50%;
-  background-color: color-mix(in srgb, var(--text-color) 60%, transparent);
+  background-color: var(--text-muted);
 }
 
 .actions {
@@ -58,7 +58,7 @@
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .kv {
@@ -75,7 +75,7 @@
 }
 
 .kv dt {
-  color: color-mix(in srgb, var(--text-color) 60%, transparent);
+  color: var(--text-muted);
 }
 
 .badgeList {
@@ -85,9 +85,10 @@
 }
 
 .badge {
-  padding: 4px 10px;
-  border-radius: 999px;
+  padding: 3px 8px;
+  border-radius: var(--radius-xs);
   border: 1px solid var(--outline-color);
+  background-color: var(--surface-subtle);
   font-size: 12px;
 }
 
@@ -103,9 +104,15 @@
   border: 1px solid var(--outline-color);
   background: var(--bg-color);
   color: var(--text-color);
-  border-radius: var(--border-radius);
-  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
   font: inherit;
+  transition: border-color 0.15s ease;
+
+  &:focus {
+    outline: none;
+    border-color: var(--primary-color);
+  }
 }
 
 .textarea {
@@ -115,11 +122,11 @@
 
 .hint {
   font-size: 12px;
-  color: color-mix(in srgb, var(--text-color) 55%, transparent);
+  color: var(--text-muted);
 }
 
 .error {
-  color: var(--red-color);
+  color: var(--light-red-color);
   font-size: 13px;
 }
 
@@ -128,9 +135,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 10px;
+  padding: 10px 12px;
   background: var(--bg-color);
-  border-radius: 8px;
+  border: 1px solid var(--outline-color);
+  border-radius: var(--radius-sm);
 }
 
 .teamInfo {
@@ -142,29 +150,51 @@
 
 .teamName {
   font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--primary-color);
+    text-decoration: underline;
+  }
 }
 
 .teamEmail {
   font-size: 13px;
-  color: color-mix(in srgb, var(--text-color) 60%, transparent);
+  color: var(--text-muted);
 }
 
 .danger {
-  background: color-mix(in srgb, var(--red-color) 18%, transparent);
+  background: color-mix(in srgb, var(--red-color) 12%, var(--bg-color));
+  border: 1px solid color-mix(in srgb, var(--red-color) 35%, var(--outline-color));
   color: var(--light-red-color);
-  border: none;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    background: color-mix(in srgb, var(--red-color) 20%, var(--bg-color));
+  }
 }
 
 .ghost {
-  background: transparent;
+  background: var(--sec-color);
   border: 1px solid var(--outline-color);
   color: var(--text-color);
-  border-radius: 5px;
-  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  padding: 8px 14px;
+  min-height: 36px;
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    background-color: var(--surface-subtle);
+    border-color: var(--outline-strong);
+  }
 }
 
 .roleRow {
@@ -176,23 +206,34 @@
   font-size: 14px;
 }
 
+.roleRow:last-child {
+  border-bottom: none;
+}
+
 .roleHead {
-  color: color-mix(in srgb, var(--text-color) 55%, transparent);
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .placeholder {
-  opacity: 0.4;
+  color: var(--text-muted);
   margin: auto;
+  font-weight: 500;
 }
 
 .back {
   background: transparent;
   border: none;
-  color: color-mix(in srgb, var(--text-color) 70%, transparent);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
   width: fit-content;
   padding: 0;
+
+  &:hover {
+    color: var(--text-color);
+    text-decoration: underline;
+  }
 }

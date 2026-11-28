@@ -5,7 +5,8 @@ const STORAGE_KEYS = {
   STATE: "oauth_state",
 } as const;
 
-const OAUTH_AUTHORIZE_URL = import.meta.env.VITE_OAUTH_AUTHORIZE_URL as string;
+const OAUTH_AUTHORIZE_URL =
+  import.meta.env.VITE_OAUTH_AUTHORIZE_URL || "https://oauth.tpu.ru/authorize";
 
 class PkceService {
   prepareAuth = async () => {
@@ -20,14 +21,14 @@ class PkceService {
   };
 
   async startAuth() {
-    const clientId = import.meta.env.VITE_TPU_OAUTH_CLIENT_ID as string;
+    const clientId = import.meta.env.VITE_TPU_OAUTH_CLIENT_ID;
 
     if (!clientId) {
       throw new Error("Не задан VITE_TPU_OAUTH_CLIENT_ID");
     }
 
     const { challenge, state } = await this.prepareAuth();
-    const redirectUri = window.location.origin; 
+    const redirectUri = window.location.origin;
     const params = new URLSearchParams({
       client_id: clientId,
       redirect_uri: redirectUri,
@@ -47,8 +48,10 @@ class PkceService {
     const savedState = sessionStorage.getItem(STORAGE_KEYS.STATE);
     const codeVerifier = sessionStorage.getItem(STORAGE_KEYS.CODE_VERIFIER);
 
-    if (code && state === savedState && codeVerifier) {
-      this.clear();
+    // Always clear one-time PKCE artifacts so failed/mismatched callbacks cannot be replayed
+    this.clear();
+
+    if (code && state && savedState && state === savedState && codeVerifier) {
       return { code, codeVerifier };
     }
     return null;

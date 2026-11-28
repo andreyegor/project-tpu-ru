@@ -7,7 +7,7 @@ import {
   useAuthStore,
   type OAuthExchangeParams,
 } from "@/entities/user";
-import { ROUTES } from "@/shared";
+import { ROUTES, setOnUnauthorizedHandler } from "@/shared";
 
 export const useAuthBootstrap = () => {
   const navigate = useNavigate();
@@ -21,6 +21,11 @@ export const useAuthBootstrap = () => {
   const searchParams = new URLSearchParams(window.location.search);
   const hasOAuthCallback =
     searchParams.has("code") && searchParams.has("state");
+
+  useEffect(() => {
+    setOnUnauthorizedHandler(() => setStatus("unauthenticated"));
+    return () => setOnUnauthorizedHandler(null);
+  }, [setStatus]);
 
   useEffect(() => {
     if (!hasOAuthCallback) {

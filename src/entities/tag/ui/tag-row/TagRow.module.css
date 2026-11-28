@@ -3,9 +3,10 @@
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  padding: 10px;
+  padding: 10px 12px;
   background-color: var(--sec-color);
-  border-radius: 5px;
+  border: 1px solid var(--outline-color);
+  border-radius: var(--radius-sm);
 }
 
 .actions {

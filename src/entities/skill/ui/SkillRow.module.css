@@ -3,9 +3,26 @@
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  padding: 10px;
+  padding: 10px 12px;
   background-color: var(--sec-color);
-  border-radius: 5px;
+  border: 1px solid var(--outline-color);
+  border-radius: var(--radius-sm);
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.category {
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
 .actions {

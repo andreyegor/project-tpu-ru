@@ -1,12 +1,15 @@
 .container {
   display: flex;
-  padding: 16px;
-  gap: 8px;
-  border-radius: 8px;
-  background-color: var(--sec-color);
   flex-direction: column;
+  padding: 18px 20px;
+  gap: 12px;
+  border-radius: var(--radius-md);
+  background-color: var(--sec-color);
+  border: 1px solid var(--outline-color);
 }
 
 .title {
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-color);
 }

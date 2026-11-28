@@ -1,23 +1,36 @@
 .container {
   width: 100%;
+  min-height: 38px;
 
   display: flex;
   align-items: center;
 
-  gap: 7px;
-  padding: 10px;
+  gap: 8px;
+  padding: 8px 12px;
 
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background-color: var(--bg-color);
+  border: 1px solid var(--outline-color);
+  transition: border-color 0.15s ease;
+
+  &:focus-within {
+    border-color: var(--primary-color);
+  }
 
   & input {
     flex-grow: 1;
+    min-width: 0;
 
     font-size: var(--p);
+    color: var(--text-color);
     border: none;
     outline: none;
 
     background-color: transparent;
+
+    &::placeholder {
+      color: var(--text-muted);
+    }
 
     &:focus {
       outline: none;
@@ -26,14 +39,14 @@
 }
 
 .closeButton {
-  opacity: 40%;
-  transition: opacity 0.2s;
+  opacity: 0.45;
+  transition: opacity 0.15s ease;
 
   &:hover {
-    opacity: 60%;
+    opacity: 0.75;
   }
 
   &:active {
-    opacity: 75%;
+    opacity: 1;
   }
 }

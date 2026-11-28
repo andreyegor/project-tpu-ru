@@ -7,26 +7,24 @@ import {
   type ProjectStatus,
   type TeamReadiness
 } from '@/entities/project'
-import { Card, projectPath, ROUTES, Spinner } from '@/shared'
+import { Card, LoadingState, projectPath, ROUTES } from '@/shared'
 
-/** Воронка: от ранних (широких) статусов к финальным */
-const FUNNEL_STATUSES: ProjectStatus[] = [
-  'pending',
-  'needsrework',
-  'recruiting',
-  'recruitmentcompleted',
-  'inprogress',
-  'completed'
-]
+const FUNNEL_STATUSES: ProjectStatus[] = ['pending', 'recruiting', 'inprogress', 'completed']
+const SIDE_STATUSES: ProjectStatus[] = ['needsrework', 'recruitmentcompleted', 'rejected', 'notimplemented']
 
-const SIDE_STATUSES: ProjectStatus[] = ['rejected', 'notimplemented']
+const SIDE_TONE: Partial<Record<ProjectStatus, string>> = {
+  needsrework: styles.toneWarn,
+  recruitmentcompleted: styles.toneMuted,
+  rejected: styles.toneBad,
+  notimplemented: styles.toneBad
+}
 
 const READINESS_ORDER: TeamReadiness[] = ['not_ready', 'core_only', 'complete']
 
 const READINESS_CLASS: Record<TeamReadiness, string> = {
-  not_ready: styles.bad,
-  core_only: styles.warn,
-  complete: styles.good
+  not_ready: styles.badTag,
+  core_only: styles.warnTag,
+  complete: styles.goodTag
 }
 
 export const ReportsPage = () => {
@@ -52,7 +50,6 @@ export const ReportsPage = () => {
     return { project, stats }
   })
 
-  // Детализация: сначала не готовы, потом основные, потом собраны; внутри — по статусу воронки
   const funnelIndex = (status: string) => {
     const i = FUNNEL_STATUSES.indexOf(status as ProjectStatus)
     return i === -1 ? FUNNEL_STATUSES.length + SIDE_STATUSES.indexOf(status as ProjectStatus) : i
@@ -65,83 +62,124 @@ export const ReportsPage = () => {
     return funnelIndex(a.project.status) - funnelIndex(b.project.status)
   })
 
+  const funnelTotal = FUNNEL_STATUSES.reduce((acc, s) => acc + (statusCounts[s] ?? 0), 0)
   const maxFunnel = Math.max(1, ...FUNNEL_STATUSES.map(s => statusCounts[s] ?? 0))
+  const totalProjectsForBar = Math.max(1, projects.length)
 
   return (
     <main className={styles.main}>
-      <h2>Отчёты</h2>
-      <p className={styles.lead}>
-        Воронка статусов и укомплектованность команд. Данные по {projects.length}
-        {totalKnown > projects.length ? ` из ${totalKnown}` : ''} проектов.
-      </p>
+      <div className={styles.pageHeader}>
+        <div>
+          <h2>Отчёты</h2>
+          <p className={styles.lead}>
+            Статусы жизненного цикла и укомплектованность команд по {projects.length}
+            {totalKnown > projects.length ? ` из ${totalKnown}` : ''} проектам
+          </p>
+        </div>
+        <Link to={ROUTES.PROJECTS} className={styles.headerAction}>
+          Каталог проектов
+        </Link>
+      </div>
 
       <div className={styles.topGrid}>
-        <Card title='Воронка статусов' className={styles.card}>
-          {snapshot.isLoading ? <Spinner /> : null}
-          {snapshot.isError ? <p className={styles.error}>Ошибка загрузки</p> : null}
+        <Card title='Воронка жизненного цикла' className={styles.card}>
+          {snapshot.isLoading ? <LoadingState variant='section' label='Загрузка отчёта...' /> : null}
+          {snapshot.isError ? <p className={styles.error}>Не удалось загрузить данные</p> : null}
           {snapshot.data ? (
-            <div className={styles.funnel}>
-              {FUNNEL_STATUSES.map((status, index) => {
-                const count = statusCounts[status] ?? 0
-                const width = Math.max(12, Math.round((count / maxFunnel) * 100))
-                return (
-                  <div key={status} className={styles.funnelRow}>
-                    <div className={styles.funnelMeta}>
-                      <span className={styles.funnelStep}>{index + 1}</span>
-                      <span className={styles.funnelLabel}>{getStatusTranslation(status)}</span>
-                      <strong className={styles.funnelCount}>{count}</strong>
-                    </div>
-                    <div className={styles.funnelTrack}>
-                      <div className={styles.funnelBar} style={{ width: `${width}%` }} />
-                    </div>
-                    <Link className={styles.link} to={`${ROUTES.PROJECTS}?status=${status}`}>
-                      Открыть
+            <>
+              <div className={styles.pipeline}>
+                {FUNNEL_STATUSES.map(status => {
+                  const count = statusCounts[status] ?? 0
+                  const share = funnelTotal > 0 ? Math.round((count / funnelTotal) * 100) : 0
+                  const barWidth = count === 0 ? 0 : Math.max(4, Math.round((count / maxFunnel) * 100))
+
+                  return (
+                    <Link
+                      key={status}
+                      to={`${ROUTES.PROJECTS}?status=${status}`}
+                      className={styles.pipelineRow}
+                    >
+                      <div className={styles.pipelineTop}>
+                        <span className={styles.pipelineLabel}>{getStatusTranslation(status)}</span>
+                        <span className={styles.pipelineRight}>
+                          <strong className={styles.pipelineCount}>{count}</strong>
+                          <span className={styles.pipelinePct}>{share}%</span>
+                        </span>
+                      </div>
+                      <div className={styles.pipelineTrack}>
+                        <div className={styles.pipelineFill} style={{ width: `${barWidth}%` }} />
+                      </div>
                     </Link>
-                  </div>
-                )
-              })}
-              <div className={styles.sideRow}>
-                {SIDE_STATUSES.map(status => (
-                  <Link
-                    key={status}
-                    className={styles.sideChip}
-                    to={`${ROUTES.PROJECTS}?status=${status}`}
-                  >
-                    {getStatusTranslation(status)}: <strong>{statusCounts[status] ?? 0}</strong>
-                  </Link>
-                ))}
+                  )
+                })}
               </div>
-            </div>
+
+              <div className={styles.sideSection}>
+                <span className={styles.sideTitle}>Вне основной воронки</span>
+                <div className={styles.sideRow}>
+                  {SIDE_STATUSES.map(status => (
+                    <Link
+                      key={status}
+                      className={`${styles.sideChip} ${SIDE_TONE[status] ?? ''}`}
+                      to={`${ROUTES.PROJECTS}?status=${status}`}
+                    >
+                      <span>{getStatusTranslation(status)}</span>
+                      <strong>{statusCounts[status] ?? 0}</strong>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </>
           ) : null}
         </Card>
 
         <Card title='Укомплектованность команд' className={styles.card}>
-          {snapshot.isLoading ? <Spinner /> : null}
+          {snapshot.isLoading ? <LoadingState variant='section' label='Подсчёт команд...' /> : null}
           {snapshot.data ? (
-            <div className={styles.kpiRow}>
-              <div className={styles.kpi}>
-                <span className={styles.kpiLabel}>Не готовы</span>
-                <strong className={styles.bad}>{readinessCounts.not_ready}</strong>
-                <span className={styles.kpiHint}>мин. места не закрыты</span>
+            <>
+              <div className={styles.distributionBar} aria-label='Распределение готовности команд'>
+                <div
+                  className={styles.segGood}
+                  style={{ width: `${(readinessCounts.complete / totalProjectsForBar) * 100}%` }}
+                  title={`Собраны: ${readinessCounts.complete}`}
+                />
+                <div
+                  className={styles.segWarn}
+                  style={{ width: `${(readinessCounts.core_only / totalProjectsForBar) * 100}%` }}
+                  title={`Основные роли: ${readinessCounts.core_only}`}
+                />
+                <div
+                  className={styles.segBad}
+                  style={{ width: `${(readinessCounts.not_ready / totalProjectsForBar) * 100}%` }}
+                  title={`Не готовы: ${readinessCounts.not_ready}`}
+                />
               </div>
-              <div className={styles.kpi}>
-                <span className={styles.kpiLabel}>Только основные роли</span>
-                <strong className={styles.warn}>{readinessCounts.core_only}</strong>
-                <span className={styles.kpiHint}>min ok, есть свободные места</span>
+
+              <div className={styles.kpiStrip}>
+                <div className={styles.kpiCell}>
+                  <span className={styles.kpiLabel}>Не готовы</span>
+                  <strong className={styles.bad}>{readinessCounts.not_ready}</strong>
+                  <span className={styles.kpiHint}>мин. места не закрыты</span>
+                </div>
+                <div className={styles.kpiCell}>
+                  <span className={styles.kpiLabel}>Основные роли</span>
+                  <strong className={styles.warn}>{readinessCounts.core_only}</strong>
+                  <span className={styles.kpiHint}>есть свободные места</span>
+                </div>
+                <div className={styles.kpiCell}>
+                  <span className={styles.kpiLabel}>Собраны</span>
+                  <strong className={styles.good}>{readinessCounts.complete}</strong>
+                  <span className={styles.kpiHint}>все места заняты</span>
+                </div>
               </div>
-              <div className={styles.kpi}>
-                <span className={styles.kpiLabel}>Собраны</span>
-                <strong className={styles.good}>{readinessCounts.complete}</strong>
-                <span className={styles.kpiHint}>все места заняты</span>
-              </div>
-            </div>
+            </>
           ) : null}
         </Card>
       </div>
 
       <Card title='Детализация проектов' className={styles.card}>
-        {snapshot.isLoading ? <Spinner /> : null}
-        {snapshot.isError ? <p className={styles.error}>Ошибка загрузки</p> : null}
+        {snapshot.isLoading ? <LoadingState variant='section' label='Загрузка списка...' /> : null}
+        {snapshot.isError ? <p className={styles.error}>Не удалось загрузить данные</p> : null}
         {snapshot.data ? (
           <div className={styles.tableWrap}>
             <table className={styles.table}>
@@ -164,24 +202,24 @@ export const ReportsPage = () => {
                   </tr>
                 ) : (
                   rows.map(({ project, stats }) => (
-                    <tr key={project.id}>
+                    <tr key={project.id} className={styles.tableRow}>
                       <td>
                         <Link className={styles.projectLink} to={projectPath(project.id)}>
                           {project.meta.title}
                         </Link>
                       </td>
-                      <td>{getStatusTranslation(project.status)}</td>
                       <td>
-                        <span
-                          className={`${styles.badge} ${READINESS_CLASS[stats.readiness]}`}
-                        >
+                        <span className={styles.statusTag}>{getStatusTranslation(project.status)}</span>
+                      </td>
+                      <td>
+                        <span className={`${styles.readinessTag} ${READINESS_CLASS[stats.readiness]}`}>
                           {stats.readinessLabel}
                         </span>
                       </td>
                       <td className={styles.num}>
                         {stats.filled}/{stats.places}
                         {stats.minRequired > 0 ? (
-                          <span className={styles.muted}> · min {stats.minRequired}</span>
+                          <span className={styles.muted}> (мин. {stats.minRequired})</span>
                         ) : null}
                       </td>
                       <td className={styles.roles} title={stats.rolesDetail}>

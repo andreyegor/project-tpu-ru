@@ -1,6 +1,7 @@
 import type { ComponentPropsWithoutRef } from 'react'
 import styles from './UserInfo.module.css'
 import type { UserCompetency, UserMessengers } from '../../model/types'
+import { sanitizeExternalUrl } from '@/shared'
 
 interface UserInfoProps extends ComponentPropsWithoutRef<'div'> {
   email: string
@@ -16,7 +17,7 @@ interface UserInfoProps extends ComponentPropsWithoutRef<'div'> {
 
 function formatMessenger(label: string, value?: string) {
   if (!value) return null
-  const href =
+  const rawHref =
     label === 'Telegram'
       ? value.startsWith('http')
         ? value
@@ -28,12 +29,13 @@ function formatMessenger(label: string, value?: string) {
         : value.startsWith('http')
           ? value
           : undefined
+  const href = sanitizeExternalUrl(rawHref)
 
   return (
     <li key={label} className={styles.contactItem}>
       <span className={styles.contactLabel}>{label}</span>
       {href ? (
-        <a className={styles.link} href={href} target='_blank' rel='noreferrer'>
+        <a className={styles.link} href={href} target='_blank' rel='noopener noreferrer'>
           {value}
         </a>
       ) : (
@@ -88,9 +90,16 @@ export function UserInfo({
             <div>
               <dt>Портфолио</dt>
               <dd>
-                <a className={styles.link} href={portfolioLink} target='_blank' rel='noreferrer'>
-                  {portfolioLink}
-                </a>
+                {(() => {
+                  const safePortfolioUrl = sanitizeExternalUrl(portfolioLink)
+                  return safePortfolioUrl ? (
+                    <a className={styles.link} href={safePortfolioUrl} target='_blank' rel='noopener noreferrer'>
+                      {portfolioLink}
+                    </a>
+                  ) : (
+                    <span>{portfolioLink}</span>
+                  )
+                })()}
               </dd>
             </div>
           ) : null}

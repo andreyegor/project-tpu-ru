@@ -1,46 +1,39 @@
 .toast {
-  --toast-border-radius: 3px 0 0 3px;
   position: relative;
   overflow-wrap: break-word;
 
   display: flex;
   width: max-content;
   flex-direction: column;
-  gap: 15px;
+  gap: 8px;
 
-  padding: 20px;
-  border-radius: var(--toast-border-radius);
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--outline-color);
+  border-left: 3px solid var(--toast-accent-color);
+  box-shadow: var(--shadow-md);
 
   max-width: 400px;
-  min-width: 240px;
+  min-width: 260px;
 
-  background-color: color-mix(in srgb, var(--toast-accent-color) 5%, var(--bg-color));
+  background-color: var(--sec-color);
   opacity: 1;
-
-  &::after {
-    content: '';
-
-    position: absolute;
-    top: 0;
-    left: 0;
-
-    width: 3px;
-    height: 100%;
-
-    border-radius: var(--toast-border-radius);
-    background-color: var(--toast-accent-color);
-  }
 }
 
 .link {
   width: max-content;
   text-decoration: none;
-  font-weight: 700;
+  font-weight: 600;
+  font-size: 13px;
   color: var(--toast-accent-color);
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
 .success {
-  --toast-accent-color: var(--light-green-color);
+  --toast-accent-color: var(--primary-color);
 }
 
 .error {

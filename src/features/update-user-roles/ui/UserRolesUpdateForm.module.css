@@ -7,15 +7,16 @@
   flex-direction: column;
   gap: 12px;
 
-  padding: 16px;
-  border-radius: 8px;
+  padding: 18px 20px;
+  border-radius: var(--radius-md);
   background-color: var(--sec-color);
+  border: 1px solid var(--outline-color);
   box-sizing: border-box;
 }
 
 .title {
   margin: 0;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .list {
@@ -24,7 +25,7 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .item {
@@ -33,30 +34,29 @@
   align-items: center;
   gap: 12px;
 
-  padding: 12px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background-color: color-mix(in srgb, var(--black-color) 20%, transparent);
+  padding: 9px 12px;
+  border: 1px solid var(--outline-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-color);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
   box-sizing: border-box;
 }
 
 .item:hover {
-  border-color: color-mix(in srgb, var(--primary-color) 35%, transparent);
+  background-color: var(--surface-subtle);
+  border-color: var(--outline-strong);
 }
 
 .radio {
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--text-color) 55%, transparent);
+  border: 2px solid var(--outline-strong);
   box-sizing: border-box;
   background: transparent;
   position: relative;
@@ -72,8 +72,8 @@
 }
 
 .active {
-  background-color: var(--green-20pr);
-  border-color: color-mix(in srgb, var(--primary-color) 45%, transparent);
+  background-color: var(--primary-subtle);
+  border-color: color-mix(in srgb, var(--primary-color) 45%, var(--outline-color));
 }
 
 .active .radio {
@@ -92,7 +92,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-top: 4px;
+  padding-top: 8px;
   border-top: 1px solid var(--outline-color);
 }
 
@@ -110,28 +110,21 @@
 }
 
 .cancel {
-  background: transparent;
+  background: var(--bg-color);
   border: 1px solid var(--outline-color);
   color: var(--text-color);
-  border-radius: 5px;
-  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  padding: 7px 14px;
   cursor: pointer;
   font: inherit;
+
+  &:hover {
+    background-color: var(--surface-subtle);
+  }
 }
 
 .error {
   margin: 0;
-  color: var(--red-color);
+  color: var(--light-red-color);
   font-size: 13px;
-}
-
-.studentCard {
-  width: 380px;
-  max-width: 92vw;
-}
-
-.studentForm {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
 }

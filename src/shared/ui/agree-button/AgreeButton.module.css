@@ -1,21 +1,36 @@
 .button {
-  background-color: var(--green-20pr);
-  border-radius: 5px;
-  padding: 5px 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 8px 16px;
   width: fit-content;
+  border-radius: var(--radius-sm);
+  background-color: var(--primary-solid);
+  border: 1px solid transparent;
+  color: var(--on-primary);
+  font-weight: 500;
+  font-size: 14px;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background-color: var(--primary-solid-hover);
+  }
 
   & .spinner {
-    --size: 20px;
+    --size: 16px;
   }
 }
 
 .disabled {
-  background-color: var(--grey-40pr);
+  background-color: var(--surface-subtle);
+  border-color: var(--outline-color);
   cursor: default;
-  color: var(--blue-grey-color);
+  color: var(--text-muted);
 }
 
 .loading {
-  color: var(--text-color);
   cursor: default;
+  opacity: 0.85;
 }

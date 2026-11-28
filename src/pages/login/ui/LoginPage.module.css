@@ -1,14 +1,93 @@
 .mainContainer {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  background-color: var(--bg-color);
+}
+
+.panel {
+  width: 100%;
+  max-width: 400px;
   display: flex;
   flex-direction: column;
   gap: 20px;
-  height: 100vh;
-  justify-content: center;
-  align-items: center;
+  padding: 28px;
+  border-radius: var(--radius-md);
+  background-color: var(--sec-color);
+  border: 1px solid var(--outline-color);
+  border-top: 3px solid var(--primary-solid);
 }
 
-.loginButton{
-  width: 150px;
-  height: 50px;
-  border: 3px solid var(--primary-color);
+.brandHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.divider {
+  width: 100%;
+  height: 1px;
+  background-color: var(--outline-color);
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--h3);
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.errorBox {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background-color: color-mix(in srgb, var(--red-color) 12%, var(--bg-color));
+  border: 1px solid color-mix(in srgb, var(--red-color) 40%, var(--outline-color));
+  color: var(--light-red-color);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.loginButton {
+  width: 100%;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background-color: var(--primary-solid);
+  color: var(--on-primary);
+  font-weight: 500;
+  font-size: 14px;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background-color: var(--primary-solid-hover);
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: default;
+  }
+}
+
+.spinner {
+  --size: 16px;
 }

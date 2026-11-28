@@ -9,6 +9,7 @@ import {
   type ProjectType
 } from '@/entities/project'
 import {
+  LoadingState,
   Pagination,
   projectPath,
   ScrollableList,
@@ -83,10 +84,10 @@ const ProjectsList = () => {
         </select>
       </div>
       <ScrollableList>
-        {isLoading && <h3 className={styles.placeholder}>Загрузка...</h3>}
-        {isError && <h3 className={styles.placeholder}>Произошла ошибка :P</h3>}
+        {isLoading && <LoadingState variant='section' label='Загружаем проекты...' />}
+        {isError && <p className={styles.placeholder}>Не удалось загрузить проекты</p>}
         {isSuccess && projects.length === 0 ? (
-          <h3 className={styles.placeholder}>Ничего не нашлось!</h3>
+          <p className={styles.placeholder}>Ничего не найдено</p>
         ) : (
           projects.map(project => (
             <ProjectSlot

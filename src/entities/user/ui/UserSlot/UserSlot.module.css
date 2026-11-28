@@ -2,7 +2,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
 
   background-color: var(--sec-color);
 }
@@ -10,17 +10,19 @@
 .clickable {
   cursor: pointer;
 
-  border-radius: 5px;
-  padding: 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--outline-color);
+  padding: 10px 12px;
 
-  transition: background-color 0.2s ease-in-out;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 
   &:hover {
-    background-color: var(--outline-color);
+    background-color: var(--surface-subtle);
+    border-color: var(--outline-strong);
   }
 
   &:active {
-    background-color: color-mix(in srgb, var(--outline-color) 80%, transparent);
+    background-color: var(--surface-hover);
   }
 }
 
@@ -30,12 +32,16 @@
 
   display: flex;
   align-items: center;
-  gap: inherit;
+  gap: 10px;
 }
 
 .avatar {
-  aspect-ratio: 1;
-  height: 50px; 
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--outline-color);
   flex-shrink: 0;
 }
 
@@ -44,15 +50,20 @@
 }
 
 .name {
-  font-size: var(--h6);
-  font-weight: 700;
-  
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .id {
+  font-size: 12px;
   font-weight: 400;
-  color: color-mix(in srgb, var(--text-color) 30%, transparent);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

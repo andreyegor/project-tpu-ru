@@ -1,19 +1,104 @@
+import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Navigate, Outlet } from 'react-router-dom'
-import { useAuthStore } from '@/entities/user'
-import { ROUTES } from '@/shared'
-import { assertNever } from '@/shared'
+import styles from './ProtectedRoute.module.css'
+import { logout, useAuthStore, useMe, type UserRole } from '@/entities/user'
+import { Card, LoadingState, ROUTES, assertNever } from '@/shared'
+
+const STAFF_ROLES: UserRole['type'][] = ['Admin', 'Moderator', 'Roop', 'Curator']
 
 export const ProtectedRoute = () => {
   const status = useAuthStore(state => state.status)
+  const setStatus = useAuthStore(state => state.setStatus)
+  const setLoggedOut = useAuthStore(state => state.setLoggedOut)
+  const queryClient = useQueryClient()
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
+
+  const me = useMe(status === 'authenticated')
+
+  const handleSignOut = async () => {
+    setIsLoggingOut(true)
+    try {
+      await logout()
+    } catch {
+      // Clear local session state even if logout request fails
+    } finally {
+      queryClient.clear()
+      setLoggedOut(true)
+      setStatus('unauthenticated')
+      setIsLoggingOut(false)
+    }
+  }
 
   switch (status) {
     case 'idle':
     case 'loading':
-      return <div>Загрузка...</div>
-    case 'authenticated':
-      return <Outlet />
+      return <LoadingState variant='fullscreen' label='Проверяем авторизацию...' />
     case 'unauthenticated':
       return <Navigate to={ROUTES.LOGIN} replace />
+    case 'authenticated': {
+      if (me.isLoading) {
+        return <LoadingState variant='fullscreen' label='Проверяем права доступа...' />
+      }
+
+      if (me.isError || !me.data) {
+        return (
+          <div className={styles.gate}>
+            <Card title='Ошибка проверки доступа' className={styles.card}>
+              <p className={styles.text}>Не удалось загрузить профиль пользователя. Повторите попытку или войдите снова.</p>
+              <div className={styles.actions}>
+                <button
+                  type='button'
+                  className={styles.primaryBtn}
+                  onClick={() => {
+                    void me.refetch()
+                  }}
+                >
+                  Повторить
+                </button>
+                <button
+                  type='button'
+                  className={styles.secondaryBtn}
+                  disabled={isLoggingOut}
+                  onClick={() => {
+                    void handleSignOut()
+                  }}
+                >
+                  Выйти
+                </button>
+              </div>
+            </Card>
+          </div>
+        )
+      }
+
+      const hasStaffAccess = me.data.roles.some(role => STAFF_ROLES.includes(role.type))
+      if (!hasStaffAccess) {
+        return (
+          <div className={styles.gate}>
+            <Card title='Доступ ограничен' className={styles.card}>
+              <p className={styles.text}>
+                Для входа в панель управления требуются права администратора, модератора, РООП или куратора.
+              </p>
+              <div className={styles.actions}>
+                <button
+                  type='button'
+                  className={styles.secondaryBtn}
+                  disabled={isLoggingOut}
+                  onClick={() => {
+                    void handleSignOut()
+                  }}
+                >
+                  {isLoggingOut ? 'Выход...' : 'Выйти из аккаунта'}
+                </button>
+              </div>
+            </Card>
+          </div>
+        )
+      }
+
+      return <Outlet />
+    }
     default:
       return assertNever(status)
   }

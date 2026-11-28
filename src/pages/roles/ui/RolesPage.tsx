@@ -12,7 +12,7 @@ import {
 } from '@/features/manage-skills'
 import { useProjectRoleTypes } from '@/entities/project-role-type'
 import { SkillRow, useSkills } from '@/entities/skill'
-import { Spinner } from '@/shared'
+import { LoadingState } from '@/shared'
 
 export const RolesPage = () => {
   const { data: roleTypes = [], isLoading, isError } = useProjectRoleTypes()
@@ -25,21 +25,23 @@ export const RolesPage = () => {
     roleType: selected || undefined
   })
 
+  const selectedRoleName = selected
+    ? roleTypes.find(r => r.id === selected)?.name || selected
+    : null
+
   return (
     <main className={styles.main}>
       <h2>Роли и компетенции</h2>
-      <p className={styles.hint}>
-        Каталог компетенций проекта и скиллов. Управление перенесено из настроек на эту вкладку.
-      </p>
+      <p className={styles.hint}>Справочник проектных компетенций и скиллов</p>
 
       <div className={styles.grid}>
         <section className={styles.panel}>
           <div className={styles.panelTitle}>Компетенции</div>
           <div className={styles.list}>
-            {isLoading && <Spinner />}
-            {isError && <h3 className={styles.placeholder}>Произошла ошибка :P</h3>}
+            {isLoading && <LoadingState variant='inline' label='Загружаем компетенции...' />}
+            {isError && <p className={styles.placeholder}>Не удалось загрузить данные</p>}
             {!isLoading && roleTypes.length === 0 ? (
-              <h3 className={styles.placeholder}>Ничего не нашлось!</h3>
+              <p className={styles.placeholder}>Ничего не найдено</p>
             ) : (
               roleTypes.map(roleType => (
                 <div
@@ -67,18 +69,20 @@ export const RolesPage = () => {
         </section>
 
         <section className={styles.panel}>
-          <div className={styles.panelTitle}>
-            Скиллы
-            {selected ? ` · ${roleTypes.find(r => r.id === selected)?.name || selected}` : ''}
+          <div className={styles.panelHeader}>
+            <span className={styles.panelTitle}>Скиллы</span>
+            {selectedRoleName ? (
+              <span className={styles.panelSub}>{selectedRoleName}</span>
+            ) : null}
           </div>
           <div className={styles.list}>
-            {!selected && <h3 className={styles.placeholder}>Выберите компетенцию</h3>}
-            {selected && skills.isLoading && <Spinner />}
+            {!selected && <p className={styles.placeholder}>Выберите компетенцию</p>}
+            {selected && skills.isLoading && <LoadingState variant='inline' label='Загружаем скиллы...' />}
             {selected && skills.isError && (
-              <h3 className={styles.placeholder}>Произошла ошибка :P</h3>
+              <p className={styles.placeholder}>Не удалось загрузить данные</p>
             )}
             {selected && skills.isSuccess && (skills.data ?? []).length === 0 ? (
-              <h3 className={styles.placeholder}>Скиллов нет</h3>
+              <p className={styles.placeholder}>Скиллов нет</p>
             ) : null}
             {(skills.data ?? []).map(skill => (
               <SkillRow key={skill.id} skill={skill}>

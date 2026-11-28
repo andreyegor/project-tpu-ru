@@ -1,10 +1,14 @@
 .snippet {
-  color: var(--blue-grey-color);
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
 }
 
 .searchIcon {
-  aspect-ratio: 1;
-  height: 24px;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--text-muted);
 }
 
 .content {
@@ -34,10 +38,10 @@
   min-height: calc(6em + 48px);
   z-index: 2;
 
-  gap: 5px;
+  gap: 4px;
 
   &.loading {
-    gap: 10px;
+    gap: 8px;
   }
 }
 
@@ -47,13 +51,15 @@
 
 .user {
   display: flex;
-  justify-content: start;
+  justify-content: flex-start;
 
-  padding: 10px;
-  border-radius: 5px;
+  padding: 8px 10px;
+  border-radius: var(--radius-xs);
+  color: var(--text-color);
+  text-align: left;
 
   &:hover {
-    background-color: var(--outline-color);
+    background-color: var(--surface-subtle);
   }
 
   & p {
@@ -65,18 +71,27 @@
 }
 
 .chosenUserList {
-  height: 100%;
+  height: auto;
+  min-height: 52px;
+  max-height: 220px;
   align-content: start;
   overflow-y: auto;
 
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
 
-  border-radius: 5px;
-  padding: 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--outline-color);
+  padding: 10px;
 
   background-color: var(--bg-color);
+}
+
+.emptyHint {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: auto 0;
 }
 
 .chosenUser {
@@ -84,12 +99,13 @@
 
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 8px;
 
-  padding: 10px;
-  border-radius: 5px;
-
-  background-color: var(--green-20pr);
+  padding: 5px 10px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--outline-color);
+  background-color: var(--surface-subtle);
+  font-size: 13px;
 }
 
 .removeButton {
@@ -97,7 +113,13 @@
   display: inline-block;
 
   aspect-ratio: 1;
-  height: 15px;
+  height: 13px;
+  opacity: 0.65;
+  transition: opacity 0.15s ease;
+
+  &:hover {
+    opacity: 1;
+  }
 
   &::after,
   &::before {
@@ -108,7 +130,7 @@
     left: 0;
 
     width: 100%;
-    height: 2px;
+    height: 1.5px;
 
     background-color: var(--text-color);
     border-radius: 1px;
@@ -125,21 +147,9 @@
 
 .submitButton {
   align-self: flex-end;
-  padding-block: 8px;
 }
 
 .card {
-  height: 100%;
+  height: auto;
   min-height: 0;
-}
-
-.more {
-  margin-top: auto;
-  color: var(--primary-color);
-  text-decoration: none;
-  font-size: 13px;
-}
-
-.more:hover {
-  text-decoration: underline;
 }

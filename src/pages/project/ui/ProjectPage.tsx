@@ -17,7 +17,7 @@ import {
   useProjectTeam,
   type ProjectStatus
 } from '@/entities/project'
-import { AgreeButton, Card, ConfirmModal, ROUTES, Spinner, userPath } from '@/shared'
+import { AgreeButton, Card, ConfirmModal, LoadingState, ROUTES, userPath } from '@/shared'
 
 export function ProjectPage() {
   const { id = '' } = useParams()
@@ -37,16 +37,16 @@ export function ProjectPage() {
   const [memberToRemove, setMemberToRemove] = useState<{ id: string; name: string } | null>(null)
   const [confirmUnblock, setConfirmUnblock] = useState(false)
 
-  if (!id) return <h1 className={styles.placeholder}>Произошла ошибка :P</h1>
+  if (!id) return <h2 className={styles.placeholder}>Не удалось загрузить проект</h2>
   if (detail.isLoading) {
     return (
       <main className={styles.main}>
-        <Spinner />
+        <LoadingState variant='section' label='Загружаем проект...' />
       </main>
     )
   }
   if (detail.isError || !detail.data) {
-    return <h1 className={styles.placeholder}>Проект не найден</h1>
+    return <h2 className={styles.placeholder}>Проект не найден</h2>
   }
 
   const project = detail.data
@@ -78,7 +78,7 @@ export function ProjectPage() {
           void navigate(ROUTES.PROJECTS)
         }}
       >
-        ← К списку проектов
+        К списку проектов
       </button>
 
       <div className={styles.header}>
@@ -175,7 +175,7 @@ export function ProjectPage() {
 
           <Card title='Чекпоинты'>
             <p className={styles.hint} style={{ marginBottom: 8 }}>
-              Набор: {project.checkpointGroup.title} ({project.checkpointGroup.id}) · по дате
+              Набор: {project.checkpointGroup.title} ({project.checkpointGroup.id})
             </p>
             <div className={styles.stack}>
               {[
@@ -233,14 +233,14 @@ export function ProjectPage() {
 
           <Card title='Комментарий модерации'>
             {review.isLoading ? (
-              <Spinner />
+              <LoadingState variant='inline' label='Загружаем комментарий...' />
             ) : (
               <p style={{ whiteSpace: 'pre-wrap' }}>{review.data?.comment || 'Комментариев нет'}</p>
             )}
           </Card>
 
           <Card title='Команда'>
-            {team.isLoading ? <Spinner /> : null}
+            {team.isLoading ? <LoadingState variant='inline' label='Загружаем команду...' /> : null}
             {team.isError ? <p className={styles.error}>Не удалось загрузить команду</p> : null}
             {team.data && team.data.length === 0 ? (
               <p className={styles.placeholder}>В команде никого нет</p>

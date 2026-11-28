@@ -5,7 +5,7 @@ import { getHighestRole, ROLES_TRANSLATIONS, UserSlot, UserSlotSkeleton, useUser
 import { Pagination, ScrollableList, SearchInput, useQueryFilters, useQuerySync } from '@/shared'
 
 const UsersList = () => {
-  const { page, setPage, limit, offset, query, setQuery } = useQueryFilters()
+  const { page, setPage, limit, offset, query, setQuery } = useQueryFilters(20)
   const [localQuery, setLocalQuery] = useQuerySync(query, setQuery)
 
   const { data, isSuccess, isLoading, isError } = useUsersByName(query.toLowerCase(), offset, limit)
@@ -23,9 +23,9 @@ const UsersList = () => {
       />
       <ScrollableList>
         {isLoading && Array.from({ length: 5 }, (_, i) => <UserSlotSkeleton isClickable={true} key={i} />)}
-        {isError && <h3 className={styles.placeholder}>Произошла ошибка :P</h3>}
+        {isError && <p className={styles.placeholder}>Не удалось загрузить пользователей</p>}
         {isSuccess && users.length === 0 ? (
-          <h3 className={styles.placeholder}>Ничего не нашлось!</h3>
+          <p className={styles.placeholder}>Ничего не найдено</p>
         ) : (
           users.map(user => (
             <Link key={user.id} to={`/user/${user.id}`} className={styles.link}>

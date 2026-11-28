@@ -1,21 +1,22 @@
 .spinner {
-	--size: 50px;
+  --size: 28px;
 
-  display: flex;
+  display: inline-flex;
   justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
 
-	width: var(--size);
-	aspect-ratio: 1;
+  width: var(--size);
+  aspect-ratio: 1;
 
-	animation: spin_clockwise 1s cubic-bezier(0.7, 0.3, 0.3, 0.7) infinite;
+  animation: spin_clockwise 0.8s linear infinite;
 
   &::after {
     content: '';
-  
+
     width: 100%;
-		aspect-ratio: 1;
-		border: calc(var(--size) / 5) solid var(--text-color);
-  
+    aspect-ratio: 1;
+    border: 2px solid var(--outline-strong);
     border-radius: 50%;
     border-top-color: var(--primary-color);
   }
@@ -23,6 +24,6 @@
 
 @keyframes spin_clockwise {
   to {
-		rotate: 1turn;
-	}
+    rotate: 1turn;
+  }
 }

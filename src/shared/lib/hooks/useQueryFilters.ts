@@ -9,12 +9,12 @@ interface Filters {
   projectType?: string
 }
 
-export const useQueryFilters = () => {
+export const useQueryFilters = (defaultLimit = 10) => {
   const [searchParams, setSearchParams] = useSearchParams()
 
   const query = searchParams.get('query') || ''
   const page = Number(searchParams.get('page')) || 1
-  const limit = Number(searchParams.get('limit')) || 10
+  const limit = Number(searchParams.get('limit')) || defaultLimit
   const status = searchParams.get('status') || ''
   const projectType = searchParams.get('projectType') || ''
 

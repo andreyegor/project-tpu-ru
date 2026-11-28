@@ -6,6 +6,7 @@ import LayoutIcon from '../../assets/layout.svg?react'
 import UsersIcon from '../../assets/users.svg?react'
 import styles from './SideBar.module.css'
 import { NavButton } from '../NavButton/NavButton'
+import { ThemeToggler } from '@/features/theme-toggler'
 import { UserSlot, useMe, useAuthStore, UserSlotSkeleton } from '@/entities/user'
 import { Logo, ROUTES } from '@/shared'
 
@@ -23,8 +24,11 @@ export function SideBar() {
   const { data: user } = useMe(status === 'authenticated')
 
   return (
-    <div className={styles.sideBar}>
-      <Logo />
+    <aside className={styles.sideBar}>
+      <div className={styles.brandBar}>
+        <Logo />
+        <ThemeToggler />
+      </div>
       <span className={styles.divider} />
       <nav className={styles.buttonList}>
         {buttons.map(button => (
@@ -34,7 +38,7 @@ export function SideBar() {
         ))}
       </nav>
       <span className={styles.divider} />
-      {user ? <UserSlot user={user}/> : <UserSlotSkeleton />}
-    </div>
+      {user ? <UserSlot user={user} /> : <UserSlotSkeleton />}
+    </aside>
   )
 }

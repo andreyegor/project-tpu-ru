@@ -31,7 +31,7 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 
   height: 100%;
   min-height: 0;
@@ -44,7 +44,7 @@
 
   &.loading {
     margin-top: 5px;
-    gap: 20px;
+    gap: 16px;
   }
 
   &::-webkit-scrollbar {
@@ -71,12 +71,14 @@
 
 .placeholder {
   margin: auto;
-  opacity: 0.3;
+  color: var(--text-muted);
+  font-weight: 500;
 }
 
 .groupRow {
-  font-weight: 700;
-  opacity: 0.3;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 6px 2px 2px;
 }
 
 .tag {
@@ -84,9 +86,10 @@
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  padding: 10px;
+  padding: 10px 12px;
   background-color: var(--sec-color);
-  border-radius: 5px;
+  border: 1px solid var(--outline-color);
+  border-radius: var(--radius-sm);
 }
 
 .tagActions {

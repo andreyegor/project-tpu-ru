@@ -5,9 +5,9 @@ export function Logo() {
   return (
     <div className={styles.container}>
       <LogoIcon className={styles.logo} />
-      <div>
-        <p className={styles.title}>ShowCase</p>
-        <p className={styles.subtitle}>MANAGEMENT PORTAL</p>
+      <div className={styles.text}>
+        <p className={styles.title}>Витрина ТПУ</p>
+        <p className={styles.subtitle}>Администрирование</p>
       </div>
     </div>
   )

@@ -1,7 +1,29 @@
 :root.theme-light {
-  --bg-color: rgb(246, 245, 248);
-  --text-color: rgb(15, 23, 42);
-  --primary-color: rgb(40, 190, 70);
-  --sec-color: rgb(255, 255, 255);
-  --outline-color: rgb(224, 224, 224);
+  --bg-color: #f6f6f3;
+  --sec-color: #ffffff;
+  --surface-subtle: #efefeb;
+  --surface-hover: #e8e8e2;
+  --outline-color: #dfdfd9;
+  --outline-strong: #c6c6bd;
+
+  --text-color: #181816;
+  --text-muted: #62625b;
+
+  --primary-color: #198c37;
+  --primary-solid: #198c37;
+  --primary-solid-hover: #14772e;
+  --on-primary: #ffffff;
+  --primary-subtle: rgba(25, 140, 55, 0.09);
+  --green-20pr: rgba(25, 140, 55, 0.09);
+  --grey-40pr: rgba(98, 98, 91, 0.12);
+
+  --orange-color: #b47311;
+  --red-color: #b92b2b;
+  --light-red-color: #c93535;
+  --light-green-color: #198c37;
+  --blue-grey-color: #62625b;
+  --quiet-grey-color: #7c7c74;
+
+  --shadow-sm: none;
+  --shadow-md: 0 10px 28px rgba(24, 24, 22, 0.12);
 }

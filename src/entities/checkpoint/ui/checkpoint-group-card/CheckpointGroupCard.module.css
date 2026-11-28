@@ -1,25 +1,25 @@
 .container {
-  width: max-content;
+  min-width: 280px;
+  flex: 1 1 280px;
 
   display: flex;
   flex-direction: column;
   gap: 10px;
 
-  padding: 20px;
-  border-radius: 10px;
+  padding: 18px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--outline-color);
 
   background-color: var(--sec-color);
-
-	min-width: 0;
 }
 
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 
-	min-width: 0;
+  min-width: 0;
 }
 
 .title {

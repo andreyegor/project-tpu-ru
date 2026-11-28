@@ -2,40 +2,38 @@
   position: relative;
 
   display: flex;
-  justify-content: start;
+  justify-content: flex-start;
   align-items: center;
-  gap: 20px;
-  padding: 3px 6px;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
 
-  font-size: var(--H4);
+  color: var(--text-muted);
+  font-size: 14px;
   font-weight: 500;
   text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.button:hover {
+  color: var(--text-color);
+  background-color: var(--surface-subtle);
 }
 
 .button.active {
   pointer-events: none;
+  color: var(--text-color);
+  background-color: var(--surface-subtle);
+  font-weight: 600;
 }
 
-.button.active,
-.button:hover {
+.button.active .icon {
   color: var(--primary-color);
-  background-color: color-mix(in srgb, var(--light-green-color) 10%, transparent);
-}
-
-.button.active::before,
-.button:hover::before {
-  content: '';
-
-  position: absolute;
-  top: 0;
-  left: 0;
-
-  width: 2px;
-  height: 100%;
-  background-color: var(--light-green-color);
 }
 
 .icon {
-  aspect-ratio: 1;
-  height: 44px;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  transition: color 0.15s ease;
 }

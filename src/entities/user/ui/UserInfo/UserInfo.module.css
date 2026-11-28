@@ -3,9 +3,10 @@
   flex-direction: column;
   gap: 16px;
 
-  padding: 16px;
-  border-radius: 8px;
+  padding: 20px;
+  border-radius: var(--radius-md);
   background-color: var(--sec-color);
+  border: 1px solid var(--outline-color);
   min-width: 0;
 }
 
@@ -16,24 +17,28 @@
   min-width: 0;
 }
 
+.block + .block {
+  border-top: 1px solid var(--outline-color);
+  padding-top: 14px;
+}
+
 .title {
   margin: 0;
-  color: var(--blue-grey-color);
+  color: var(--text-muted);
   font-size: 13px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-weight: 500;
 }
 
 .text {
   margin: 0;
   white-space: pre-wrap;
   word-break: break-word;
-  line-height: 1.45;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
 }
 
 .muted {
-  color: color-mix(in srgb, var(--text-color) 55%, transparent);
+  color: var(--text-muted);
   font-size: 13px;
 }
 
@@ -52,7 +57,7 @@
 }
 
 .kv dt {
-  color: color-mix(in srgb, var(--text-color) 55%, transparent);
+  color: var(--text-muted);
   font-size: 13px;
 }
 
@@ -89,7 +94,7 @@
 }
 
 .contactLabel {
-  color: color-mix(in srgb, var(--text-color) 55%, transparent);
+  color: var(--text-muted);
   min-width: 72px;
 }
 
@@ -99,20 +104,20 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .competency {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 10px;
-  border-radius: 8px;
-  background: var(--bg-color);
+  padding-left: 12px;
+  border-left: 2px solid var(--outline-strong);
 }
 
 .competencyName {
   font-weight: 600;
+  font-size: 14px;
 }
 
 .skillList {
@@ -122,16 +127,19 @@
 }
 
 .skill {
-  padding: 4px 10px;
-  border-radius: 999px;
+  padding: 3px 9px;
+  border-radius: var(--radius-xs);
   border: 1px solid var(--outline-color);
   font-size: 12px;
-  background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+  background: var(--surface-subtle);
+  color: var(--text-color);
+  font-weight: 500;
 }
 
 .score {
   margin: 0;
-  font-size: 28px;
-  font-weight: 700;
+  font-size: 26px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--primary-color);
 }

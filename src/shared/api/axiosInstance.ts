@@ -4,6 +4,12 @@ import { ENDPOINTS } from "..";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/dev/api'
 
+let onUnauthorizedHandler: (() => void) | null = null;
+
+export const setOnUnauthorizedHandler = (handler: (() => void) | null) => {
+  onUnauthorizedHandler = handler;
+};
+
 export const axiosInstance = axios.create({
   baseURL: API_BASE_URL,
   withCredentials: true,
@@ -38,16 +44,27 @@ const processQueue = (error: any, token: string | null = null) => {
   failedQueue = [];
 };
 
+const isAuthEndpoint = (url?: string) => {
+  if (!url) return false;
+  return (
+    url.includes(ENDPOINTS.LOGIN) ||
+    url.includes(ENDPOINTS.REFRESH) ||
+    url.includes(ENDPOINTS.STATUS)
+  );
+};
+
 axiosInstance.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config as InternalAxiosRequestConfig & {
-      _retry?: boolean;
-    };
+    const originalRequest = error.config as
+      | (InternalAxiosRequestConfig & { _retry?: boolean })
+      | undefined;
 
     if (
-      (error.response?.status === 401) &&
-      !originalRequest._retry
+      originalRequest &&
+      error.response?.status === 401 &&
+      !originalRequest._retry &&
+      !isAuthEndpoint(originalRequest.url)
     ) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
@@ -71,6 +88,7 @@ axiosInstance.interceptors.response.use(
         return axiosInstance(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError, null);
+        onUnauthorizedHandler?.();
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

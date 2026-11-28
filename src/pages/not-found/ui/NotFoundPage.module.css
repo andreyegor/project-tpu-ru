@@ -1,6 +1,50 @@
 .container {
   display: flex;
-  height: 100vh;
+  min-height: 100vh;
   justify-content: center;
   align-items: center;
+  padding: 24px;
+  background-color: var(--bg-color);
+}
+
+.box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 380px;
+  padding: 28px;
+  background-color: var(--sec-color);
+  border: 1px solid var(--outline-color);
+  border-radius: var(--radius-md);
+}
+
+.code {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.hint {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.link {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  background-color: var(--primary-solid);
+  color: var(--on-primary);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background-color: var(--primary-solid-hover);
+  }
 }

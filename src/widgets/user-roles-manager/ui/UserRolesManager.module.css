@@ -8,6 +8,7 @@
 }
 
 .slot {
-  border-radius: 5px;
-  padding: 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--outline-color);
+  padding: 14px 16px;
 }
