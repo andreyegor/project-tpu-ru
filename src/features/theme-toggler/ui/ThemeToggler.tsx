@@ -28,7 +28,7 @@ export function ThemeToggler() {
   }, [theme])
 
   const isDark = theme === 'dark'
-  const ThemeIcon = isDark ? DarkThemeIcon : LightThemeIcon
+  const ThemeIcon = isDark ? LightThemeIcon : DarkThemeIcon
 
   return (
     <button
