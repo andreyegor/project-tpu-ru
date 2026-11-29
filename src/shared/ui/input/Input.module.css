@@ -1,6 +1,6 @@
 .container {
   width: 100%;
-  min-height: 38px;
+  min-height: var(--control-h);
 
   display: flex;
   align-items: center;
@@ -11,10 +11,17 @@
   border-radius: var(--radius-sm);
   background-color: var(--bg-color);
   border: 1px solid var(--outline-color);
-  transition: border-color 0.15s ease;
+  transition:
+    border-color var(--m-out) var(--ease),
+    box-shadow var(--m-out) var(--ease);
+
+  &:hover {
+    border-color: var(--outline-strong);
+  }
 
   &:focus-within {
     border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px var(--ring);
   }
 
   & input {

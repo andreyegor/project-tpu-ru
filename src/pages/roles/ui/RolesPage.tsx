@@ -12,7 +12,7 @@ import {
 } from '@/features/manage-skills'
 import { useProjectRoleTypes } from '@/entities/project-role-type'
 import { SkillRow, useSkills } from '@/entities/skill'
-import { LoadingState } from '@/shared'
+import { EmptyState, LoadingState } from '@/shared'
 
 export const RolesPage = () => {
   const { data: roleTypes = [], isLoading, isError } = useProjectRoleTypes()
@@ -39,9 +39,9 @@ export const RolesPage = () => {
           <div className={styles.panelTitle}>Компетенции</div>
           <div className={styles.list}>
             {isLoading && <LoadingState variant='inline' label='Загружаем компетенции...' />}
-            {isError && <p className={styles.placeholder}>Не удалось загрузить данные</p>}
-            {!isLoading && roleTypes.length === 0 ? (
-              <p className={styles.placeholder}>Ничего не найдено</p>
+            {isError && <EmptyState tone='error' title='Не удалось загрузить компетенции' />}
+            {!isLoading && !isError && roleTypes.length === 0 ? (
+              <EmptyState title='Компетенций пока нет' />
             ) : (
               roleTypes.map(roleType => (
                 <div
@@ -76,13 +76,13 @@ export const RolesPage = () => {
             ) : null}
           </div>
           <div className={styles.list}>
-            {!selected && <p className={styles.placeholder}>Выберите компетенцию</p>}
+            {!selected && <EmptyState title='Выберите компетенцию' hint='Чтобы увидеть и настроить её скиллы' />}
             {selected && skills.isLoading && <LoadingState variant='inline' label='Загружаем скиллы...' />}
             {selected && skills.isError && (
-              <p className={styles.placeholder}>Не удалось загрузить данные</p>
+              <EmptyState tone='error' title='Не удалось загрузить скиллы' />
             )}
             {selected && skills.isSuccess && (skills.data ?? []).length === 0 ? (
-              <p className={styles.placeholder}>Скиллов нет</p>
+              <EmptyState title='Скиллов нет' />
             ) : null}
             {(skills.data ?? []).map(skill => (
               <SkillRow key={skill.id} skill={skill}>

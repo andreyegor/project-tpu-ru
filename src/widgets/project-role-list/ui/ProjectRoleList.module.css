@@ -1,31 +1,7 @@
 .container {
   height: 100%;
   min-height: 0;
-
   position: relative;
-
-  will-change: transform;
-
-  &::after,
-  &::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    width: calc(100% - 6px);
-    height: 5px;
-    z-index: 2;
-    pointer-events: none;
-  }
-
-  &::after {
-    top: 0;
-    background: linear-gradient(to bottom, var(--bg-color), transparent);
-  }
-
-  &::before {
-    bottom: 0;
-    background: linear-gradient(to top, var(--bg-color), transparent);
-  }
 }
 
 .list {
@@ -56,15 +32,11 @@
   }
 
   &:hover::-webkit-scrollbar-thumb {
-    background: var(--quiet-grey-color);
+    background: var(--outline-strong);
   }
 
   &:hover {
-    scrollbar-color: var(--quiet-grey-color) transparent;
+    scrollbar-color: var(--outline-strong) transparent;
   }
 }
 
-.placeholder {
-  margin: auto;
-  opacity: 0.3;
-}

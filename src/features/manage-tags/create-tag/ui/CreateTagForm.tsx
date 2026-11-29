@@ -37,8 +37,8 @@ export function CreateTagForm() {
 
   const renderGroupList = () => {
     if (isLoading) return Array.from({ length: 3 }, (_, i) => <TextSkeleton className={styles.groupSkeleton} key={i} />)
-    if (isError) return <h6 className={styles.placeholder}>Произошла ошибка :P</h6>
-    if (!tagGroups.length) return <h6 className={styles.placeholder}>Тут пусто :\</h6>
+    if (isError) return <p className={styles.placeholder}>Не удалось загрузить группы</p>
+    if (!tagGroups.length) return <p className={styles.placeholder}>Групп пока нет</p>
     return tagGroups.map(group => <TagGroupRow className={styles.groupRow} group={group} key={group.id} onClick={() => handleChooseGroup(group)} />)
   }
 

@@ -9,6 +9,7 @@ import {
   type ProjectType
 } from '@/entities/project'
 import {
+  EmptyState,
   LoadingState,
   Pagination,
   projectPath,
@@ -85,9 +86,9 @@ const ProjectsList = () => {
       </div>
       <ScrollableList>
         {isLoading && <LoadingState variant='section' label='Загружаем проекты...' />}
-        {isError && <p className={styles.placeholder}>Не удалось загрузить проекты</p>}
+        {isError && <EmptyState tone='error' title='Не удалось загрузить проекты' hint='Обновите страницу или попробуйте позже' />}
         {isSuccess && projects.length === 0 ? (
-          <p className={styles.placeholder}>Ничего не найдено</p>
+          <EmptyState title='Проекты не найдены' hint='Измените запрос или сбросьте фильтры' />
         ) : (
           projects.map(project => (
             <ProjectSlot

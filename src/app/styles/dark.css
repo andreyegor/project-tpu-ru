@@ -26,4 +26,9 @@
 
   --shadow-sm: none;
   --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.42);
+  --shadow-lift: 0 10px 20px -12px rgba(0, 0, 0, 0.7);
+
+  --pill-bg: #ecece8;
+  --pill-fg: #161615;
+  --pill-shadow: none;
 }

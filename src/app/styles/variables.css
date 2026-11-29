@@ -44,6 +44,30 @@
   --green-20pr: rgba(43, 196, 82, 0.1);
   --grey-40pr: rgba(150, 150, 142, 0.14);
 
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+
+  --control-h: 38px;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --m-in: 150ms;
+  --m-out: 120ms;
+  --m-press: 90ms;
+  --m-lift: 180ms;
+  --m-slide: 240ms;
+
+  --ring: color-mix(in srgb, var(--primary-color) 24%, transparent);
+  --shadow-lift: 0 10px 20px -12px rgba(0, 0, 0, 0.7);
+
+  --pill-bg: #ecece8;
+  --pill-fg: #161615;
+  --pill-shadow: none;
+
   --z-index-toast: 5000;
   --z-index-date-picker: 2500;
 }

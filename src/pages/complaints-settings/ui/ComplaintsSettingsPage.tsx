@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import styles from './ComplaintsSettingsPage.module.css'
 import { useResolveComplaint } from '@/features/manage-complaints'
 import { useComplaints, type ComplaintStatus } from '@/entities/complaint'
-import { LoadingState, userPath } from '@/shared'
+import { EmptyState, LoadingState, userPath } from '@/shared'
 
 const STATUS_LABEL: Record<ComplaintStatus, string> = {
   Pending: 'Ожидает',
@@ -26,9 +26,9 @@ export function ComplaintsSettingsPage() {
       </div>
       <div className={styles.list}>
         {isLoading && <LoadingState variant='section' label='Загружаем жалобы...' />}
-        {isError && <p className={styles.placeholder}>Не удалось загрузить жалобы</p>}
+        {isError && <EmptyState tone='error' title='Не удалось загрузить жалобы' hint='Обновите страницу или попробуйте позже' />}
         {isSuccess && items.length === 0 ? (
-          <p className={styles.placeholder}>Жалоб нет</p>
+          <EmptyState title='Жалоб нет' hint='Новые обращения появятся здесь автоматически' />
         ) : (
           items.map(item => (
             <div key={item.id} className={styles.row}>

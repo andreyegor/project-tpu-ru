@@ -52,7 +52,7 @@
   padding: 3px 8px;
   border-radius: var(--radius-xs);
   border: 1px solid var(--outline-color);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   width: fit-content;
 }
@@ -100,11 +100,6 @@
   }
 }
 
-.placeholder {
-  margin: auto;
-  color: var(--text-muted);
-  font-weight: 500;
-}
 
 .link {
   color: var(--text-color);

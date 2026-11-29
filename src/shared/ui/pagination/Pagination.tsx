@@ -30,32 +30,46 @@ export function Pagination({ totalPages = 1, currentPage = 1, onPageSelect = () 
   }
 
   return (
-    <nav className={styles.pagination}>
-      <ChevronLeftIcon
-        className={`${styles.chevron} ${styles.left} ${currentPage === 1 && styles.disabled}`}
+    <nav className={styles.pagination} aria-label='Страницы'>
+      <button
+        type='button'
+        className={`${styles.chevron} ${styles.left}`}
         onClick={handlePrevPage}
-      />
+        disabled={currentPage <= 1}
+        aria-label='Предыдущая страница'
+      >
+        <ChevronLeftIcon className={styles.chevronIcon} aria-hidden='true' />
+      </button>
       <ul className={styles.pagesList}>
         {pages.map((page, i) =>
           page === '...' ? (
-            <span key={i} className={styles.dots}>
-              ...
-            </span>
+            <li key={i} className={styles.dots} aria-hidden='true'>
+              …
+            </li>
           ) : (
-            <li
-              key={i}
-              className={`${styles.page} ${currentPage == page && styles.active}`}
-              onClick={() => handleSelectPage(page)}
-            >
-              {page}
+            <li key={i}>
+              <button
+                type='button'
+                className={`${styles.page} ${currentPage === page ? styles.active : ''}`}
+                onClick={() => handleSelectPage(page)}
+                aria-label={`Страница ${page}`}
+                aria-current={currentPage === page ? 'page' : undefined}
+              >
+                {page}
+              </button>
             </li>
           )
         )}
       </ul>
-      <ChevronLeftIcon
-        className={`${styles.chevron} ${currentPage === totalPages && styles.disabled}`}
+      <button
+        type='button'
+        className={styles.chevron}
         onClick={handleNextPage}
-      />
+        disabled={currentPage >= totalPages}
+        aria-label='Следующая страница'
+      >
+        <ChevronLeftIcon className={styles.chevronIcon} aria-hidden='true' />
+      </button>
     </nav>
   )
 }

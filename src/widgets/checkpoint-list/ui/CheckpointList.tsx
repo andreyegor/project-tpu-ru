@@ -1,7 +1,7 @@
 import s from './CheckpointList.module.css'
 import { EditCheckpointGroupButton, RemoveCheckpointGroupButton } from '@/features/manage-checkpoints'
 import { CheckpointGroupCard, CheckpointGroupCardSkeleton, useCheckpointGroups } from '@/entities/checkpoint'
-import { Pagination, ScrollableList, useQueryFilters } from '@/shared'
+import { EmptyState, Pagination, ScrollableList, useQueryFilters } from '@/shared'
 
 export function CheckpointList() {
   const { limit, offset, page, setPage } = useQueryFilters()
@@ -13,8 +13,8 @@ export function CheckpointList() {
 
   const renderGroups = () => {
     if (isLoading) return Array.from({ length: 5 }, (_, i) => <CheckpointGroupCardSkeleton key={i} />)
-    if (isError) return <h3 className={s.placeholder}>Произошла ошибка :P</h3>
-    if (checkpointGroups.length === 0) return <h3 className={s.placeholder}>Ничего не нашлось!</h3>
+    if (isError) return <EmptyState tone='error' title='Не удалось загрузить чекпоинты' hint='Обновите страницу или попробуйте позже' />
+    if (checkpointGroups.length === 0) return <EmptyState title='Чекпоинтов пока нет' />
     return checkpointGroups.map(g => (
       <CheckpointGroupCard
         key={g.id}

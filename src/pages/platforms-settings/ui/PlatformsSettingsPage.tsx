@@ -5,7 +5,7 @@ import {
   RemovePlatformButton
 } from '@/features/manage-platforms'
 import { PlatformRow, usePlatforms } from '@/entities/platform'
-import { LoadingState } from '@/shared'
+import { EmptyState, LoadingState } from '@/shared'
 
 export function PlatformsSettingsPage() {
   const { data: platforms = [], isLoading, isError, isSuccess } = usePlatforms()
@@ -14,9 +14,9 @@ export function PlatformsSettingsPage() {
     <div className={styles.container}>
       <div className={styles.list}>
         {isLoading && <LoadingState variant='section' label='Загружаем платформы...' />}
-        {isError && <p className={styles.placeholder}>Не удалось загрузить платформы</p>}
+        {isError && <EmptyState tone='error' title='Не удалось загрузить платформы' hint='Обновите страницу или попробуйте позже' />}
         {isSuccess && platforms.length === 0 ? (
-          <p className={styles.placeholder}>Ничего не найдено</p>
+          <EmptyState title='Платформ пока нет' />
         ) : (
           platforms.map(platform => (
             <PlatformRow key={platform.id} platform={platform}>

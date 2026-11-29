@@ -89,7 +89,7 @@
   border-radius: var(--radius-xs);
   border: 1px solid var(--outline-color);
   background-color: var(--surface-subtle);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .form {
@@ -98,7 +98,10 @@
   gap: 10px;
 }
 
-.select,
+.select {
+  width: 100%;
+}
+
 .textarea {
   width: 100%;
   border: 1px solid var(--outline-color);
@@ -107,12 +110,9 @@
   border-radius: var(--radius-sm);
   padding: 9px 12px;
   font: inherit;
-  transition: border-color 0.15s ease;
-
-  &:focus {
-    outline: none;
-    border-color: var(--primary-color);
-  }
+  transition:
+    border-color var(--m-out) var(--ease),
+    box-shadow var(--m-out) var(--ease);
 }
 
 .textarea {
@@ -121,7 +121,7 @@
 }
 
 .hint {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 
@@ -216,11 +216,6 @@
   font-weight: 500;
 }
 
-.placeholder {
-  color: var(--text-muted);
-  margin: auto;
-  font-weight: 500;
-}
 
 .back {
   background: transparent;

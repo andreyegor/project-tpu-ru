@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import OpenIcon from '../assets/up.svg?react'
 import styles from './UsersList.module.css'
 import { getHighestRole, ROLES_TRANSLATIONS, UserSlot, UserSlotSkeleton, useUsersByName } from '@/entities/user'
-import { Pagination, ScrollableList, SearchInput, useQueryFilters, useQuerySync } from '@/shared'
+import { EmptyState, Pagination, ScrollableList, SearchInput, useQueryFilters, useQuerySync } from '@/shared'
 
 const UsersList = () => {
   const { page, setPage, limit, offset, query, setQuery } = useQueryFilters(20)
@@ -23,9 +23,9 @@ const UsersList = () => {
       />
       <ScrollableList>
         {isLoading && Array.from({ length: 5 }, (_, i) => <UserSlotSkeleton isClickable={true} key={i} />)}
-        {isError && <p className={styles.placeholder}>Не удалось загрузить пользователей</p>}
+        {isError && <EmptyState tone='error' title='Не удалось загрузить пользователей' hint='Обновите страницу или попробуйте позже' />}
         {isSuccess && users.length === 0 ? (
-          <p className={styles.placeholder}>Ничего не найдено</p>
+          <EmptyState title='Пользователи не найдены' hint='Проверьте имя или ID' />
         ) : (
           users.map(user => (
             <Link key={user.id} to={`/user/${user.id}`} className={styles.link}>

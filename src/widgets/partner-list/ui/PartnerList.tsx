@@ -1,6 +1,6 @@
 import styles from './PartnerList.module.css'
 import { PartnerSlot, PartnerSlotSkeleton, usePartnersByName } from '@/entities/partner'
-import { Pagination, ScrollableList, SearchInput, useQueryFilters, useQuerySync } from '@/shared'
+import { EmptyState, Pagination, ScrollableList, SearchInput, useQueryFilters, useQuerySync } from '@/shared'
 
 export function PartnerList() {
   const { page, setPage, limit, offset, query, setQuery } = useQueryFilters()
@@ -21,9 +21,9 @@ export function PartnerList() {
       />
       <ScrollableList>
         {isLoading && Array.from({ length: 3 }, (_, i) => <PartnerSlotSkeleton key={i} isClickable={true} />)}
-        {isError && <h3 className={styles.placeholder}>Произошла ошибка :P</h3>}
+        {isError && <EmptyState tone='error' title='Не удалось загрузить партнёров' hint='Обновите страницу или попробуйте позже' />}
         {isSuccess && partners.length === 0 ? (
-          <h3 className={styles.placeholder}>Ничего не нашлось!</h3>
+          <EmptyState title={query ? 'Ничего не нашлось' : 'Партнёров пока нет'} hint={query ? 'Попробуйте изменить запрос' : undefined} />
         ) : (
           partners.map(partner => <PartnerSlot key={partner.id} partner={partner} className={styles.partner} />)
         )}

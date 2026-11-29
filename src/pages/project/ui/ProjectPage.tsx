@@ -17,7 +17,7 @@ import {
   useProjectTeam,
   type ProjectStatus
 } from '@/entities/project'
-import { AgreeButton, Card, ConfirmModal, LoadingState, ROUTES, userPath } from '@/shared'
+import { AgreeButton, Card, ConfirmModal, EmptyState, LoadingState, ROUTES, userPath } from '@/shared'
 
 export function ProjectPage() {
   const { id = '' } = useParams()
@@ -37,7 +37,13 @@ export function ProjectPage() {
   const [memberToRemove, setMemberToRemove] = useState<{ id: string; name: string } | null>(null)
   const [confirmUnblock, setConfirmUnblock] = useState(false)
 
-  if (!id) return <h2 className={styles.placeholder}>Не удалось загрузить проект</h2>
+  if (!id) {
+    return (
+      <main className={styles.main}>
+        <EmptyState tone='error' title='Не удалось загрузить проект' />
+      </main>
+    )
+  }
   if (detail.isLoading) {
     return (
       <main className={styles.main}>
@@ -46,7 +52,11 @@ export function ProjectPage() {
     )
   }
   if (detail.isError || !detail.data) {
-    return <h2 className={styles.placeholder}>Проект не найден</h2>
+    return (
+      <main className={styles.main}>
+        <EmptyState tone='error' title='Проект не найден' hint='Возможно, он был удалён или ссылка устарела' />
+      </main>
+    )
   }
 
   const project = detail.data
@@ -150,7 +160,7 @@ export function ProjectPage() {
 
           <Card title='Роли в проекте'>
             {(project.roles ?? []).length === 0 ? (
-              <p className={styles.placeholder}>Роли не заданы</p>
+              <p className={styles.hint}>Роли не заданы</p>
             ) : (
               <>
                 <div className={`${styles.roleRow} ${styles.roleHead}`}>
@@ -243,7 +253,7 @@ export function ProjectPage() {
             {team.isLoading ? <LoadingState variant='inline' label='Загружаем команду...' /> : null}
             {team.isError ? <p className={styles.error}>Не удалось загрузить команду</p> : null}
             {team.data && team.data.length === 0 ? (
-              <p className={styles.placeholder}>В команде никого нет</p>
+              <p className={styles.hint}>В команде никого нет</p>
             ) : null}
             <div className={styles.stack}>
               {(team.data ?? []).map(member => (

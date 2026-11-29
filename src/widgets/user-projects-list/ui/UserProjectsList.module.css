@@ -31,9 +31,3 @@
   gap: 10px;
 }
 
-.placeholder {
-  margin: auto;
-  padding: 24px 0;
-  color: var(--text-muted);
-  font-weight: 500;
-}

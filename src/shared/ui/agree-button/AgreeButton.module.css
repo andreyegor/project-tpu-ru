@@ -3,7 +3,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 36px;
+  min-height: var(--control-h);
   padding: 8px 16px;
   width: fit-content;
   border-radius: var(--radius-sm);
@@ -12,10 +12,22 @@
   color: var(--on-primary);
   font-weight: 500;
   font-size: 14px;
-  transition: background-color 0.15s ease, opacity 0.15s ease;
+  transition:
+    background-color var(--m-out) var(--ease),
+    transform var(--m-out) var(--ease),
+    opacity var(--m-out) var(--ease);
 
-  &:hover:not(:disabled) {
-    background-color: var(--primary-solid-hover);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled) {
+      background-color: var(--primary-solid-hover);
+      transform: translateY(-1px);
+      transition-duration: var(--m-in);
+    }
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
+    transition-duration: var(--m-press);
   }
 
   & .spinner {

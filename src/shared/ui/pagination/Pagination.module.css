@@ -12,10 +12,10 @@
 }
 
 .dots,
-.page {
+.page,
+.chevron {
   min-width: 34px;
   height: 34px;
-  padding: 0 8px;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
 
@@ -27,21 +27,36 @@
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   user-select: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .dots {
   color: var(--text-muted);
 }
 
-.page {
+.page,
+.chevron {
   cursor: pointer;
+  transition:
+    background-color var(--m-out) var(--ease),
+    border-color var(--m-out) var(--ease),
+    color var(--m-out) var(--ease),
+    transform var(--m-out) var(--ease);
+
+  &:active:not(:disabled, .active) {
+    transform: translateY(1px) scale(0.985);
+    transition-duration: var(--m-press);
+  }
+}
+
+.page {
+  padding: 0 8px;
   color: var(--text-muted);
 
   &:hover:not(.active) {
     background-color: var(--surface-subtle);
     border-color: var(--outline-color);
     color: var(--text-color);
+    transition-duration: var(--m-in);
   }
 }
 
@@ -54,27 +69,29 @@
 }
 
 .chevron {
-  width: 34px;
-  height: 34px;
-  padding: 8px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--outline-color);
+  padding: 0;
+  color: var(--text-color);
+  border-color: var(--outline-color);
   background-color: var(--sec-color);
-  cursor: pointer;
   flex-shrink: 0;
-  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
 
-  &:hover:not(.disabled) {
+  &:hover:not(:disabled) {
     background-color: var(--surface-subtle);
     border-color: var(--outline-strong);
+    transition-duration: var(--m-in);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.35;
   }
 }
 
-.chevron.left {
-  rotate: 180deg;
+.chevronIcon {
+  width: 8px;
+  height: 12px;
 }
 
-.chevron.disabled {
-  cursor: not-allowed;
-  opacity: 0.35;
+.left .chevronIcon {
+  rotate: 180deg;
 }

@@ -102,6 +102,50 @@ button {
   outline-offset: 2px;
 }
 
+select {
+  appearance: none;
+  min-height: var(--control-h);
+  padding: 8px 36px 8px 12px;
+  border: 1px solid var(--outline-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-color);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+    linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 18px) 52%,
+    calc(100% - 13px) 52%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  color: var(--text-color);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    border-color var(--m-out) var(--ease),
+    box-shadow var(--m-out) var(--ease);
+}
+
+select:hover {
+  border-color: var(--outline-strong);
+}
+
+select:focus-visible {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
+select option {
+  background-color: var(--sec-color);
+  color: var(--text-color);
+}
+
+textarea:focus-visible {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

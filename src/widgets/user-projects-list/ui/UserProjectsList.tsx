@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import styles from './UserProjectsList.module.css'
 import { ProjectSlot, useUserProjects } from '@/entities/project'
 import {
+  EmptyState,
   LoadingState,
   Pagination,
   projectPath,
@@ -50,9 +51,12 @@ export function UserProjectsList({ userId }: UserProjectsListProps) {
         />
         <ScrollableList>
           {isLoading && <LoadingState variant='inline' label='Загружаем проекты...' />}
-          {isError && <h3 className={styles.placeholder}>Произошла ошибка :P</h3>}
+          {isError && <EmptyState tone='error' title='Не удалось загрузить проекты' hint='Обновите страницу или попробуйте позже' />}
           {isSuccess && projects.length === 0 ? (
-            <h3 className={styles.placeholder}>Ничего не нашлось!</h3>
+            <EmptyState
+              title={query ? 'Ничего не нашлось' : 'Проектов пока нет'}
+              hint={query ? 'Попробуйте изменить запрос' : 'Пользователь ещё не создал проект и не состоит в команде'}
+            />
           ) : (
             projects.map(project => (
               <ProjectSlot

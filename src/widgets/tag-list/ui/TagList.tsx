@@ -4,6 +4,7 @@ import { TagsSkeleton } from './skeleton/TagsSkeleton'
 import { EditTagButton, RemoveTagButton } from '@/features/manage-tags'
 import { EditTagGroupButton, RemoveTagGroupButton } from '@/features/manage-tag-groups'
 import { TagGroupRow, TagRow, useTags } from '@/entities/tag'
+import { EmptyState } from '@/shared'
 
 export function TagList() {
   const { data: tagGroups = [], isSuccess, isLoading, isError } = useTags()
@@ -12,9 +13,9 @@ export function TagList() {
     <div className={styles.container}>
       <div className={`${styles.list} ${isLoading ? styles.loading : ''}`}>
         {isLoading && Array.from({ length: 3 }, (_, i) => <TagsSkeleton key={i} />)}
-        {isError && <h3 className={styles.placeholder}>Произошла ошибка :P</h3>}
+        {isError && <EmptyState tone='error' title='Не удалось загрузить теги' hint='Обновите страницу или попробуйте позже' />}
         {isSuccess && tagGroups.length === 0 ? (
-          <h3 className={styles.placeholder}>Ничего не нашлось!</h3>
+          <EmptyState title='Тегов пока нет' />
         ) : (
           tagGroups.map(group => (
             <Fragment key={group.id}>
