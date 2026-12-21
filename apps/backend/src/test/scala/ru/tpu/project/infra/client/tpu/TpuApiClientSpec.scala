@@ -257,8 +257,7 @@ class TpuApiClientSpec extends CatsEffectSuite:
     (1, 4, Course.First), (2, 4, Course.Second), (3, 4, Course.Third), (4, 4, Course.Fourth),
     (5, 6, Course.Fifth), (6, 6, Course.Sixth)
   ).foreach: (year, length, expected) =>
-    val name = s"study year $year of $length maps to ${expected.name}"
-    test(if expected == Course.SecondMag then name.fail else munit.TestOptions(name)):
+    test(s"study year $year of $length maps to ${expected.name}"):
       val http = infoClient(List(study(1, year, length)), List(1 -> 7950))
       val client = TPUAPIClient.impl(mockConfig, http, mockTokenEncryptor)
       assertIO(client.getStudentData(localSession).value.map(expectRight(_).map(_.course)), Some(expected))

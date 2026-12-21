@@ -21,7 +21,7 @@ private[tpu] case class ApiInfoStudyData(
   lazy val group: String = gruppa.title
   lazy val course: Option[Course] = study.current.course match
     case 1 if study.quantity.course == 2 => Some(Course.FirstMag)
-    case 2 if study.quantity.course == 2 => Some(Course.FirstMag)
+    case 2 if study.quantity.course == 2 => Some(Course.SecondMag)
     case 1 => Some(Course.First)
     case 2 => Some(Course.Second)
     case 3 => Some(Course.Third)
