@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { Fragment, useId, useState, type ReactNode } from 'react'
 import clsx from 'clsx'
 import styles from './Faq.module.css'
 import UpArrowIcon from '@/shared/ui/icons/up_arrow.svg?react'
@@ -62,9 +62,8 @@ export function Faq({
           const buttonId = `${id}-button`
 
           return (
-            <>
+            <Fragment key={id}>
               <div
-                key={id}
                 className={clsx(styles.item, isOpen && styles.itemOpen, itemClassName)}
                 role="listitem"
               >
@@ -95,7 +94,7 @@ export function Faq({
               {
                 index < items.length - 1 && <div className={styles.separator} />
               }
-            </>
+            </Fragment>
           )
         })}
       </div>
