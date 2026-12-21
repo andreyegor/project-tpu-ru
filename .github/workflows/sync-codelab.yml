@@ -1,0 +1,52 @@
+name: Sync to Codelab
+
+on:
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    if: >-
+      github.repository == 'andreyegor/project-tpu-ru' &&
+      !github.event.deleted &&
+      (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: codelab-${{ github.ref }}
+      cancel-in-progress: false
+    environment:
+      name: codelab
+      deployment: false
+    steps:
+      # On retries, sync the latest branch tip instead of replaying an old push.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Push the selected branch to Codelab
+        env:
+          CODELAB_TOKEN: ${{ secrets.CODELAB_TOKEN }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          # Actions expressions compare strings case-insensitively. Git refs are case-sensitive.
+          case "$GITHUB_REF" in
+            refs/heads/dev|refs/heads/main) ;;
+            *) echo "Unexpected ref for Codelab sync" >&2; exit 1 ;;
+          esac
+          : "${CODELAB_TOKEN:?Set CODELAB_TOKEN in the codelab environment}"
+          export GIT_ASKPASS="$RUNNER_TEMP/codelab-askpass"
+          cat > "$GIT_ASKPASS" <<'EOF'
+          #!/bin/sh
+          printf '%s\n' "$CODELAB_TOKEN"
+          EOF
+          chmod 700 "$GIT_ASKPASS"
+          git -c http.followRedirects=false push --no-follow-tags \
+            https://github-actions@codelab.tpu.ru/andreevegor/project-tpu-ru.git \
+            "HEAD:$GITHUB_REF"
