@@ -1,0 +1,175 @@
+.container {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+
+  display: flex;
+  flex-direction: column;
+
+  gap: 8px;
+  padding: 14px 16px;
+
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--outline-color);
+  background-color: var(--sec-color);
+}
+
+.clickable {
+  cursor: pointer;
+  transition:
+    background-color var(--m-out) var(--ease),
+    border-color var(--m-out) var(--ease),
+    transform var(--m-out) var(--ease),
+    box-shadow var(--m-out) var(--ease);
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: var(--surface-subtle);
+      border-color: var(--outline-strong);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lift);
+      transition-duration: var(--m-lift);
+    }
+  }
+
+  &:active {
+    background-color: var(--surface-hover);
+    transform: translateY(0);
+    transition-duration: var(--m-press);
+  }
+}
+
+.header {
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.upper {
+  min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.title {
+  margin: 0;
+  min-width: 0;
+  flex: 1 1 auto;
+  font-size: 15px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag {
+  flex: 0 0 auto;
+  max-width: 45%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  height: max-content;
+
+  padding: 3px 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--outline-color);
+  background-color: var(--surface-subtle);
+  color: var(--text-muted);
+
+  min-width: 0;
+  overflow: hidden;
+
+  & .dot {
+    background-color: var(--text-muted);
+    flex-shrink: 0;
+  }
+}
+
+.tagText {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dot {
+  flex-shrink: 0;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background-color: var(--text-muted);
+}
+
+.lower {
+  min-width: 0;
+
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.metaItem {
+  margin: 0;
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.status {
+  margin: 0;
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+
+  &.completed,
+  &.approved,
+  &.active,
+  &.inprogress,
+  &.recruiting,
+  &.recruitmentcompleted {
+    color: var(--primary-color);
+  }
+
+  &.archived,
+  &.notimplemented {
+    color: var(--text-muted);
+  }
+
+  &.pending,
+  &.needsrework {
+    color: var(--orange-color);
+  }
+
+  &.rejected {
+    color: var(--light-red-color);
+  }
+}
+
+.ellipsis {
+  margin: 0;
+  min-width: 0;
+  flex: 1 1 auto;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}

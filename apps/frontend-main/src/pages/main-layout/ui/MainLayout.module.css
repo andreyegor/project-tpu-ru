@@ -1,0 +1,23 @@
+.mainLayout {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100svh;
+  overflow: hidden;
+  align-items: center;
+}
+
+.pageContainer {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* мобильный хедер — position: fixed, поэтому резервируем под него место */
+@media (max-width: 1199px) {
+  .pageContainer {
+    padding-top: var(--header-mobile-h);
+  }
+}

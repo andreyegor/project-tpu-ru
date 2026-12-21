@@ -1,0 +1,174 @@
+.banner {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+
+  padding: 24px;
+	border-radius: 20px;
+
+	color: var(--color-white);
+  background-color: var(--color-gray-350);
+	overflow: hidden;
+}
+
+.hero {
+	display: flex;
+	justify-content: space-between;
+	gap: 10px;
+	position: relative;
+
+	padding-inline: 12px;
+
+	&.extended {
+		padding-block: 12px;
+	}
+
+	z-index: 2;
+}
+
+.intro {
+	display: flex;
+	flex-direction: column;
+	align-items: start;
+	gap: 24px;
+	z-index: 3;
+
+  & .info {
+		display: flex;
+		flex-direction: column;
+		gap: 7px;
+
+    & .title {
+			font: var(--section-title-interface);
+    }
+
+    & .description {
+			font: var(--OS-12-500);
+    }
+  }
+}
+
+.extra {
+	align-self: flex-start;
+
+	display: flex;
+	align-items: center;
+	gap: 8px;
+
+	text-wrap: nowrap;
+
+  & .label {
+		font: var(--field-label-interface);	
+  }
+
+  & .badge {
+		font: var(--OS-12-600);
+
+		padding: 8px 12px 9px;
+		border-radius: 10px;
+
+		color: var(--color-gray-650);
+		background-color: var(--color-gray-50);
+
+    &.extended {
+			padding: 7px 12px 8px;
+
+			border: 1px dashed var(--color-gray-150);
+
+			color: var(--color-white);
+			background-color: transparent;
+    }
+  }
+
+}
+
+.children {
+	z-index: 2;
+}
+
+.student {
+	position: absolute;
+	width: 620px;
+	top: 0;
+	right: 140px;
+	z-index:0;
+}
+
+.curator {
+	position: absolute;
+	width: 420px;
+	top: 0;
+	right: 24px;
+	z-index: 1;
+}
+
+.moderator {
+	position: absolute;
+	width: 420px;
+	top: 0;
+	right: 24px;
+	z-index: 1;
+}
+
+@media (min-width: 768px) {
+	.extra.bottom {
+		align-self: flex-end;
+	}
+}
+
+@media (max-width: 768px) {
+	.hero {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 16px;
+		z-index: 3;
+	}
+
+	.intro {
+		display: contents;
+
+		& .info {
+			order: 2;
+		}
+
+		& .action {
+			order: 3;
+			z-index: 3;
+		}
+	}
+
+	.extra {
+		order: 1;
+		gap: 6px;
+
+		& .badge {
+			padding: 3px 5px;
+			border-radius: 5px;
+		}
+	}
+
+	.student {
+		opacity: 0.5;
+		top: 120px;
+		right: -320px;
+		z-index: 1;
+	}
+
+	.curator {
+		opacity: 0.5;
+		top: 80px;
+		right: -210px;
+		z-index: 1;
+	}
+
+	.moderator {
+		opacity: 0.5;
+		top: 80px;
+		right: -210px;
+		z-index: 1;
+	}
+
+	.children {
+		z-index: 3;
+	}
+}

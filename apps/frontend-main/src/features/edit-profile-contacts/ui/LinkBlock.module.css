@@ -1,0 +1,139 @@
+.container {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 10px 24px 10px 12px;
+  background-color: transparent;
+  border: 1px solid var(--color-gray-250);
+  border-radius: 12px;
+  width: 100%;
+
+  position: relative;
+}
+
+.logo {
+  width: 27px;
+  height: 27px;
+  flex-shrink: 0;
+}
+
+.smallLogo {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+}
+
+.innerContainerActive {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+  gap: 10px
+}
+
+.active {
+  border: none;
+  background-color: var(--color-gray-100);
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  gap: 6px;
+  justify-content: space-between;
+}
+
+.info h6 {
+  font: var(--inter-11-400);
+  color: var(--color-gray-600);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.info p {
+  font: var(--OS-14-400);
+  color: var(--color-gray-900);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.innerContainer {
+  display: flex;
+  flex-direction: column;
+  background-color: transparent;
+  gap: 6px;
+  justify-content: space-between;
+}
+
+.innerContainer button {
+  display: flex;
+  gap: 6px;
+  font: var(--inter-12-300);
+  color: var(--color-brand-green);
+  align-items: center;
+}
+
+.header {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.linkList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px
+}
+
+.specialEditIcon {
+  color: white;
+}
+
+.editButton {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 11px;
+  height: 11px;
+}
+
+.editIcon {
+  color: var(--color-gray-500)
+}
+
+.header h6 {
+  font: var(--inter-11-400);
+  color: var(--color-gray-500)
+}
+
+.special {
+  background-color: var(--color-gray-600);
+}
+
+.special p {
+  color: white;
+}
+
+.special h6 {
+  color: var(--color-gray-150);
+}
+
+@media (max-width: 768px) {
+  .linkList {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding-top: 16px;
+  }
+}
+
+
+
+

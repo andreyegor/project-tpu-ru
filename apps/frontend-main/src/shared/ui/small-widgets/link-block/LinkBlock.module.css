@@ -1,0 +1,51 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+
+  padding: 12px 16px;
+  border: 1px solid var(--color-gray-350);
+  border-radius: 16px;
+  gap: 5px
+}
+
+.title {
+  font: var(--widget-title-platform);
+  color: var(--color-gray-900);
+  font-weight: 600;
+  font-size: 14px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.linkBlock {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  gap: 3px;
+  text-decoration: none;
+}
+
+.service {
+  font: var(--body-small-platform);
+  color: var(--color-gray-500);
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.openIcon {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+  color: var(--color-gray-600);
+}

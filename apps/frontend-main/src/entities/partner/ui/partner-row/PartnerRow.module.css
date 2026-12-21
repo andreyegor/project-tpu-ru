@@ -1,0 +1,35 @@
+.partner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.picture {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background-color: transparent;
+  object-fit: cover;
+}
+
+.placeholder {
+  background-color: var(--color-gray-100);
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  justify-content: center;
+}
+
+.name {
+  font: var(--OS-14-550);
+  color: var(--color-brand-black);
+}
+
+.sub {
+  font: var(--OS-12-400);
+  color: var(--color-brand-black);
+}

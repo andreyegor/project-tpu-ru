@@ -1,0 +1,23 @@
+.container {
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.select {
+  flex: 1 1 160px;
+  min-width: 0;
+  background-color: var(--sec-color);
+}
+

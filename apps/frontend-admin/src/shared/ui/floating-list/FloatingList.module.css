@@ -1,0 +1,15 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+
+  border: 1px solid var(--outline-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--sec-color);
+  box-shadow: var(--shadow-md);
+
+  padding: 6px;
+
+  max-height: 50vh;
+  overflow-y: auto;
+}
