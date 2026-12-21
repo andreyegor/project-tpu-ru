@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import styles from './ParticipantsAnalytics.module.css'
 import { SprintScoresModal } from './SprintScoresModal'
@@ -33,6 +33,7 @@ export function ParticipantsAnalytics() {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [selectedParticipant, setSelectedParticipant] = useState<ParticipantRow | null>(null)
+  const tableWrapRef = useRef<HTMLDivElement>(null)
 
   const isLoading = usersQuery.isLoading || projectsQuery.isLoading
   const isError = usersQuery.isError || projectsQuery.isError
@@ -93,16 +94,24 @@ export function ParticipantsAnalytics() {
   const handleStatusChange = (next: StatusFilter) => {
     setStatusFilter(next)
     setPage(1)
+    tableWrapRef.current?.scrollTo({ top: 0 })
   }
 
   const handleAudienceChange = (onlyStudents: boolean) => {
     setStudentsOnly(onlyStudents)
     setPage(1)
+    tableWrapRef.current?.scrollTo({ top: 0 })
   }
 
   const handleSearchChange = (value: string) => {
     setSearch(value)
     setPage(1)
+    tableWrapRef.current?.scrollTo({ top: 0 })
+  }
+
+  const handlePageSelect = (nextPage: number) => {
+    setPage(nextPage)
+    tableWrapRef.current?.scrollTo({ top: 0 })
   }
 
   return (
@@ -115,7 +124,7 @@ export function ParticipantsAnalytics() {
         </div>
       ) : null}
 
-      <Card title='Распределение участников' className={styles.card}>
+      <Card title='Распределение участников' className={`${styles.card} ${styles.summaryCard}`}>
         {isLoading ? <LoadingState variant='section' label='Подсчёт участников...' /> : null}
         {isError ? <p className={styles.error}>Не удалось загрузить данные участников</p> : null}
         {!isLoading && !isError ? (
@@ -170,7 +179,7 @@ export function ParticipantsAnalytics() {
         ) : null}
       </Card>
 
-      <Card title='Список участников' className={styles.card}>
+      <Card title='Список участников' className={`${styles.card} ${styles.listCard}`}>
         <div className={styles.toolbar}>
           <div className={styles.filtersGroup}>
             <div className={styles.segmented} role='tablist' aria-label='Фильтр по статусу участия'>
@@ -255,7 +264,7 @@ export function ParticipantsAnalytics() {
             />
           ) : (
             <>
-              <div className={styles.tableWrap}>
+              <div ref={tableWrapRef} className={styles.tableWrap}>
                 <table className={styles.table}>
                   <thead>
                     <tr>
@@ -338,11 +347,13 @@ export function ParticipantsAnalytics() {
               </div>
 
               {totalPages > 1 ? (
-                <Pagination
-                  currentPage={safePage}
-                  totalPages={totalPages}
-                  onPageSelect={setPage}
-                />
+                <div className={styles.paginationWrap}>
+                  <Pagination
+                    currentPage={safePage}
+                    totalPages={totalPages}
+                    onPageSelect={handlePageSelect}
+                  />
+                </div>
               ) : null}
             </>
           )

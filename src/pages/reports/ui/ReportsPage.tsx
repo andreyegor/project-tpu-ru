@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import styles from './ReportsPage.module.css'
 import { ParticipantsAnalytics } from '@/widgets/participants-analytics'
@@ -8,9 +9,11 @@ import {
   type ProjectStatus,
   type TeamReadiness
 } from '@/entities/project'
-import { Card, LoadingState, projectPath, ROUTES } from '@/shared'
+import { Card, LoadingState, Pagination, projectPath, ROUTES } from '@/shared'
 
 type ReportsTab = 'projects' | 'participants'
+
+const PROJECTS_PAGE_SIZE = 10
 
 const FUNNEL_STATUSES: ProjectStatus[] = ['pending', 'recruiting', 'inprogress', 'completed']
 const SIDE_STATUSES: ProjectStatus[] = ['needsrework', 'recruitmentcompleted', 'rejected', 'notimplemented']
@@ -34,6 +37,8 @@ export const ReportsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams()
   const rawTab = searchParams.get('tab')
   const activeTab: ReportsTab = rawTab === 'participants' ? 'participants' : 'projects'
+  const [projectsPage, setProjectsPage] = useState(1)
+  const tableWrapRef = useRef<HTMLDivElement>(null)
 
   const setActiveTab = (tab: ReportsTab) => {
     const next = new URLSearchParams(searchParams)
@@ -82,6 +87,18 @@ export const ReportsPage = () => {
   const funnelTotal = FUNNEL_STATUSES.reduce((acc, s) => acc + (statusCounts[s] ?? 0), 0)
   const maxFunnel = Math.max(1, ...FUNNEL_STATUSES.map(s => statusCounts[s] ?? 0))
   const totalProjectsForBar = Math.max(1, projects.length)
+
+  const totalProjectsPages = Math.max(1, Math.ceil(rows.length / PROJECTS_PAGE_SIZE))
+  const safeProjectsPage = Math.min(projectsPage, totalProjectsPages)
+  const paginatedRows = rows.slice(
+    (safeProjectsPage - 1) * PROJECTS_PAGE_SIZE,
+    safeProjectsPage * PROJECTS_PAGE_SIZE
+  )
+
+  const handleProjectsPageSelect = (nextPage: number) => {
+    setProjectsPage(nextPage)
+    tableWrapRef.current?.scrollTo({ top: 0 })
+  }
 
   return (
     <main className={styles.main}>
@@ -224,61 +241,72 @@ export const ReportsPage = () => {
         </Card>
       </div>
 
-      <Card title='Детализация проектов' className={styles.card}>
+      <Card title='Детализация проектов' className={`${styles.card} ${styles.listCard}`}>
         {snapshot.isLoading ? <LoadingState variant='section' label='Загрузка списка...' /> : null}
         {snapshot.isError ? <p className={styles.error}>Не удалось загрузить данные</p> : null}
         {snapshot.data ? (
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Проект</th>
-                  <th>Статус</th>
-                  <th>Готовность</th>
-                  <th>Укомплектованность</th>
-                  <th>Роли</th>
-                  <th>Заявки</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.length === 0 ? (
+          <>
+            <div ref={tableWrapRef} className={styles.tableWrap}>
+              <table className={styles.table}>
+                <thead>
                   <tr>
-                    <td colSpan={6} className={styles.empty}>
-                      Нет проектов
-                    </td>
+                    <th>Проект</th>
+                    <th>Статус</th>
+                    <th>Готовность</th>
+                    <th>Укомплектованность</th>
+                    <th>Роли</th>
+                    <th>Заявки</th>
                   </tr>
-                ) : (
-                  rows.map(({ project, stats }) => (
-                    <tr key={project.id} className={styles.tableRow}>
-                      <td>
-                        <Link className={styles.projectLink} to={projectPath(project.id)}>
-                          {project.meta.title}
-                        </Link>
+                </thead>
+                <tbody>
+                  {rows.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className={styles.empty}>
+                        Нет проектов
                       </td>
-                      <td>
-                        <span className={styles.statusTag}>{getStatusTranslation(project.status)}</span>
-                      </td>
-                      <td>
-                        <span className={`${styles.readinessTag} ${READINESS_CLASS[stats.readiness]}`}>
-                          {stats.readinessLabel}
-                        </span>
-                      </td>
-                      <td className={styles.num}>
-                        {stats.filled}/{stats.places}
-                        {stats.minRequired > 0 ? (
-                          <span className={styles.muted}> (мин. {stats.minRequired})</span>
-                        ) : null}
-                      </td>
-                      <td className={styles.roles} title={stats.rolesDetail}>
-                        {stats.rolesLabel}
-                      </td>
-                      <td className={styles.num}>{stats.applications}</td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    paginatedRows.map(({ project, stats }) => (
+                      <tr key={project.id} className={styles.tableRow}>
+                        <td>
+                          <Link className={styles.projectLink} to={projectPath(project.id)}>
+                            {project.meta.title}
+                          </Link>
+                        </td>
+                        <td>
+                          <span className={styles.statusTag}>{getStatusTranslation(project.status)}</span>
+                        </td>
+                        <td>
+                          <span className={`${styles.readinessTag} ${READINESS_CLASS[stats.readiness]}`}>
+                            {stats.readinessLabel}
+                          </span>
+                        </td>
+                        <td className={styles.num}>
+                          {stats.filled}/{stats.places}
+                          {stats.minRequired > 0 ? (
+                            <span className={styles.muted}> (мин. {stats.minRequired})</span>
+                          ) : null}
+                        </td>
+                        <td className={styles.roles} title={stats.rolesDetail}>
+                          {stats.rolesLabel}
+                        </td>
+                        <td className={styles.num}>{stats.applications}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+            {totalProjectsPages > 1 ? (
+              <div className={styles.paginationWrap}>
+                <Pagination
+                  currentPage={safeProjectsPage}
+                  totalPages={totalProjectsPages}
+                  onPageSelect={handleProjectsPageSelect}
+                />
+              </div>
+            ) : null}
+          </>
         ) : null}
       </Card>
         </>
