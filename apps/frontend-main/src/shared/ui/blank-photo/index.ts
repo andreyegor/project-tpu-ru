@@ -1,0 +1,1 @@
+export { BlankPhoto } from './BlankPhoto'

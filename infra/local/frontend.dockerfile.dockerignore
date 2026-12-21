@@ -1,0 +1,9 @@
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps/frontend-main/package.json
+!apps/frontend-main/tsconfig*.json
+!apps/frontend-admin/package.json
+!apps/frontend-admin/tsconfig*.json
+!packages/*/package.json

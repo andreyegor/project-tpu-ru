@@ -1,0 +1,130 @@
+.container {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  padding: 18px 20px;
+  border-radius: var(--radius-md);
+  background-color: var(--sec-color);
+  border: 1px solid var(--outline-color);
+  box-sizing: border-box;
+}
+
+.title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 9px 12px;
+  border: 1px solid var(--outline-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-color);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  box-sizing: border-box;
+}
+
+.item:hover {
+  background-color: var(--surface-subtle);
+  border-color: var(--outline-strong);
+}
+
+.radio {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--outline-strong);
+  box-sizing: border-box;
+  background: transparent;
+  position: relative;
+}
+
+.radio::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: transparent;
+  transition: background-color 0.15s ease;
+}
+
+.active {
+  background-color: var(--primary-subtle);
+  border-color: color-mix(in srgb, var(--primary-color) 45%, var(--outline-color));
+}
+
+.active .radio {
+  border-color: var(--primary-color);
+}
+
+.active .radio::after {
+  background-color: var(--primary-color);
+}
+
+.label {
+  font-weight: 500;
+}
+
+.studentForm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--outline-color);
+}
+
+.studentTitle {
+  margin: 0;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.studentActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.cancel {
+  background: var(--bg-color);
+  border: 1px solid var(--outline-color);
+  color: var(--text-color);
+  border-radius: var(--radius-sm);
+  padding: 7px 14px;
+  cursor: pointer;
+  font: inherit;
+
+  &:hover {
+    background-color: var(--surface-subtle);
+  }
+}
+
+.error {
+  margin: 0;
+  color: var(--light-red-color);
+  font-size: 13px;
+}

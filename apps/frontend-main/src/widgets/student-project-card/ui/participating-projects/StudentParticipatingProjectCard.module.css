@@ -1,0 +1,278 @@
+.card {
+  position: relative;
+}
+
+.header,
+.footer {
+  width: 100%;
+
+  display: flex;
+  align-items: center;
+}
+
+.header {
+	justify-content: space-between;
+}
+
+.footer {
+	justify-content: flex-end;
+}
+
+.statusBadge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  color: var(--color-gray-350);
+
+  & svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  & p {
+    font: var(--inter-13-600);
+  }
+}
+
+.applicationDate {
+  font: var(--inter-12-300);
+  color: var(--color-gray-500);
+}
+
+.sideSlot {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+
+	width: 100%;
+	flex-shrink: 0;
+}
+
+.headerSide {
+	display: flex;
+	align-items: flex-start;
+	gap: 48px;
+}
+
+.block {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.block p {
+	font: var(--inter-12-300);
+	color: var(--color-gray-500);
+}
+
+.competencyText p{
+	font: var(--subhead-interface) !important;
+	color: var(--color-gray-750) !important;
+}
+
+.competencyContent {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.competencyIcon {
+	width: 24px;
+	height: 24px;
+	flex-shrink: 0;
+}
+
+.competencyName {
+	font: var(--subhead-interface);
+	color: var(--color-gray-750);
+}
+
+.side {
+  grid-column: 6 / 8;
+
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+
+  width: 100%;
+}
+
+.curator {
+  grid-column: 8 / 10;
+}
+
+.competency,
+.curator,
+.team {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  & .label {
+    font: var(--inter-12-300);
+    color: var(--color-gray-500);
+  }
+
+  & .skeleton {
+    width: 35%;
+  }
+}
+
+.team {
+  gap: 6px;
+}
+
+.badge {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+
+  border-radius: 12px;
+  border: 1px solid var(--color-gray-200);
+
+  background-color: var(--color-white);
+
+  & .label {
+    font: var(--inter-11-600);
+    color: var(--color-gray-650);
+  }
+}
+
+.dates {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+
+	& svg {
+		color: var(--color-gray-400);
+	}
+
+	& .label {
+		font: var(--inter-13-600);
+		color: var(--color-gray-650);
+	}
+}
+
+.summary {
+	display: flex;
+	align-items: center;
+	gap: 24px;
+}
+
+.link {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+
+	text-decoration: none;
+
+	font: var(--inter-12-300);
+	color: var(--color-gray-400);
+
+	& .svg {
+		width: 12px;
+		height: 12px;
+	}
+}
+
+.results {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+
+	padding: 10px 8px 10px 20px;
+
+	border-radius: 12px;
+	background-color: var(--color-gray-100);
+
+	/* архив: без заливки, фиолетовая рамка, баллы зелёные, кнопка — просто текст */
+	&.closed {
+		padding: 16px;
+		background-color: transparent;
+		border: 1px solid var(--color-brand-violet);
+
+		& .score {
+			color: var(--color-brand-green);
+		}
+
+		& .sheetButton {
+			padding: 0;
+			border-radius: 0;
+			background-color: transparent;
+		}
+	}
+}
+
+/* глобальный `*` ставит ALS Sirius каждому элементу — шрифт у span наследуем явно */
+.points {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+
+	font: 300 12px/1 var(--font-inter);
+	color: var(--color-gray-900);
+	white-space: nowrap;
+
+	& span {
+		font: inherit;
+	}
+}
+
+.preface {
+	color: var(--color-gray-500);
+}
+
+.score {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+}
+
+.points .strong {
+	font: var(--inter-13-600);
+}
+
+.sheetButton {
+	padding: 12px 16px;
+
+	font: var(--inter-13-600);
+	color: var(--color-gray-900);
+	white-space: nowrap;
+
+	border: none;
+	border-radius: 8px;
+	background-color: var(--color-white);
+	cursor: pointer;
+
+	&:focus-visible {
+		outline: 2px solid var(--color-brand-violet);
+		outline-offset: 2px;
+	}
+}
+
+.resultsLabel {
+	display: flex;
+	gap: 4px;
+}
+
+.resultsLabel p:nth-child(1) {
+	font: var(--inter-12-300);
+	color: var(--color-gray-500);
+}
+
+.resultsLabel p:nth-child(2) {
+	font: var(--inter-12-300);
+	color: var(--color-brand-green);
+}
+
+@media (max-width: 768px) {
+	.summary {
+		flex-direction: column;
+	}
+
+	.link {
+		display: none;
+	}
+}

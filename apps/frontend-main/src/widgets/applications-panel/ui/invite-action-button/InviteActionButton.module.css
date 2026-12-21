@@ -1,0 +1,74 @@
+.declinedBtn {
+  font: var(--body-text-platform);
+  color: var(--color-brand-violet);
+  background: white;
+  border: 1px solid var(--color-brand-violet);
+  border-radius: 8px;
+  padding: 8px 16px;
+  cursor: default;
+}
+
+.inviteBtn {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--color-brand-green);
+  color: white;
+  font: var(--inter-12-300);
+  flex-shrink: 0;
+  white-space: nowrap;
+  border: none;
+  cursor: pointer;
+}
+
+.inviteRejectedBtn {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--color-brand-violet);
+  background: white;
+  color: var(--color-brand-violet);
+  font: var(--inter-12-300);
+  cursor: initial;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.alreadyInCommandBtn {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--color-brand-green);
+  background: white;
+  color: var(--color-brand-green);
+  font: var(--inter-12-300);
+  cursor: initial;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.feedbackResponseContainer {
+  padding: 6px 6px 6px 10px;
+  display: flex;
+  align-items: center;
+  border-radius: 12px;
+  border: 1px solid var(--color-brand-green);
+  gap: 12px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.feedbackResponseContainer p {
+  font: var(--inter-12-300);
+  color: var(--color-gray-400);
+}
+
+.feedbackResponseBtn {
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+  gap: 4px;
+  background-color: var(--color-brand-green);
+  color: white;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+}

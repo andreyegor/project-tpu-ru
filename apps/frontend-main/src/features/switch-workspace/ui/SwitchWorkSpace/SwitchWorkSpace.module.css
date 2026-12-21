@@ -1,0 +1,61 @@
+.body {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 48px;
+  font: var(--inter-13-700);
+  color: white;
+}
+
+.body svg {
+  fill: white;
+}
+
+.button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  height: 100%;
+  padding: 5px 20px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  border-radius: 50px;
+  transition: background-color 0.3s;
+  cursor: pointer;
+}
+
+.catalog,
+.research {
+  font-size: 13px;
+  z-index: 1;
+}
+
+.research {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.mySpace {
+  font: var(--inter-15-700);
+  z-index: 1;
+}
+
+.active {
+  color: #198730
+}
+
+.selector {
+  position: absolute;
+  height: 100%;
+  border-radius: 50px;
+  background-color: white;
+  transition: left 0.25s ease, width 0.25s ease, opacity 0.25s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.active svg {
+  fill: rgb(var(--green));
+  transition: fill 0.3s;
+}

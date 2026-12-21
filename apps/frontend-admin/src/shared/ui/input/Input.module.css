@@ -1,0 +1,59 @@
+.container {
+  width: 100%;
+  min-height: var(--control-h);
+
+  display: flex;
+  align-items: center;
+
+  gap: 8px;
+  padding: 8px 12px;
+
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-color);
+  border: 1px solid var(--outline-color);
+  transition:
+    border-color var(--m-out) var(--ease),
+    box-shadow var(--m-out) var(--ease);
+
+  &:hover {
+    border-color: var(--outline-strong);
+  }
+
+  &:focus-within {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px var(--ring);
+  }
+
+  & input {
+    flex-grow: 1;
+    min-width: 0;
+
+    font-size: var(--p);
+    color: var(--text-color);
+    border: none;
+    outline: none;
+
+    background-color: transparent;
+
+    &::placeholder {
+      color: var(--text-muted);
+    }
+
+    &:focus {
+      outline: none;
+    }
+  }
+}
+
+.closeButton {
+  opacity: 0.45;
+  transition: opacity 0.15s ease;
+
+  &:hover {
+    opacity: 0.75;
+  }
+
+  &:active {
+    opacity: 1;
+  }
+}

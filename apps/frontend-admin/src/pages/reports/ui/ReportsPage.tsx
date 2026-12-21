@@ -1,0 +1,316 @@
+import { useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import styles from './ReportsPage.module.css'
+import { ParticipantsAnalytics } from '@/widgets/participants-analytics'
+import {
+  getProjectTeamStats,
+  getStatusTranslation,
+  useProjectsReportSnapshot,
+  type ProjectStatus,
+  type TeamReadiness
+} from '@/entities/project'
+import { Card, LoadingState, Pagination, projectPath, ROUTES } from '@/shared'
+
+type ReportsTab = 'projects' | 'participants'
+
+const PROJECTS_PAGE_SIZE = 10
+
+const FUNNEL_STATUSES: ProjectStatus[] = ['pending', 'recruiting', 'inprogress', 'completed']
+const SIDE_STATUSES: ProjectStatus[] = ['needsrework', 'recruitmentcompleted', 'rejected', 'notimplemented']
+
+const SIDE_TONE: Partial<Record<ProjectStatus, string>> = {
+  needsrework: styles.toneWarn,
+  recruitmentcompleted: styles.toneMuted,
+  rejected: styles.toneBad,
+  notimplemented: styles.toneBad
+}
+
+const READINESS_ORDER: TeamReadiness[] = ['not_ready', 'core_only', 'complete']
+
+const READINESS_CLASS: Record<TeamReadiness, string> = {
+  not_ready: styles.badTag,
+  core_only: styles.warnTag,
+  complete: styles.goodTag
+}
+
+export const ReportsPage = () => {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const rawTab = searchParams.get('tab')
+  const activeTab: ReportsTab = rawTab === 'participants' ? 'participants' : 'projects'
+  const [projectsPage, setProjectsPage] = useState(1)
+  const tableWrapRef = useRef<HTMLDivElement>(null)
+
+  const setActiveTab = (tab: ReportsTab) => {
+    const next = new URLSearchParams(searchParams)
+    if (tab === 'projects') {
+      next.delete('tab')
+    } else {
+      next.set('tab', tab)
+    }
+    setSearchParams(next, { replace: true })
+  }
+
+  const snapshot = useProjectsReportSnapshot(100, activeTab === 'projects')
+  const projects = snapshot.data?.projects ?? []
+  const totalKnown = snapshot.data?.total ?? projects.length
+
+  const statusCounts: Record<string, number> = {}
+  for (const s of [...FUNNEL_STATUSES, ...SIDE_STATUSES]) statusCounts[s] = 0
+  for (const p of projects) {
+    if (p.status in statusCounts) statusCounts[p.status] += 1
+  }
+
+  const readinessCounts: Record<TeamReadiness, number> = {
+    not_ready: 0,
+    core_only: 0,
+    complete: 0
+  }
+
+  const rows = projects.map(project => {
+    const stats = getProjectTeamStats(project)
+    readinessCounts[stats.readiness] += 1
+    return { project, stats }
+  })
+
+  const funnelIndex = (status: string) => {
+    const i = FUNNEL_STATUSES.indexOf(status as ProjectStatus)
+    return i === -1 ? FUNNEL_STATUSES.length + SIDE_STATUSES.indexOf(status as ProjectStatus) : i
+  }
+
+  rows.sort((a, b) => {
+    const r =
+      READINESS_ORDER.indexOf(a.stats.readiness) - READINESS_ORDER.indexOf(b.stats.readiness)
+    if (r !== 0) return r
+    return funnelIndex(a.project.status) - funnelIndex(b.project.status)
+  })
+
+  const funnelTotal = FUNNEL_STATUSES.reduce((acc, s) => acc + (statusCounts[s] ?? 0), 0)
+  const maxFunnel = Math.max(1, ...FUNNEL_STATUSES.map(s => statusCounts[s] ?? 0))
+  const totalProjectsForBar = Math.max(1, projects.length)
+
+  const totalProjectsPages = Math.max(1, Math.ceil(rows.length / PROJECTS_PAGE_SIZE))
+  const safeProjectsPage = Math.min(projectsPage, totalProjectsPages)
+  const paginatedRows = rows.slice(
+    (safeProjectsPage - 1) * PROJECTS_PAGE_SIZE,
+    safeProjectsPage * PROJECTS_PAGE_SIZE
+  )
+
+  const handleProjectsPageSelect = (nextPage: number) => {
+    setProjectsPage(nextPage)
+    tableWrapRef.current?.scrollTo({ top: 0 })
+  }
+
+  return (
+    <main className={styles.main}>
+      <div className={styles.pageHeader}>
+        <div>
+          <h2>Отчёты</h2>
+          <p className={styles.lead}>
+            {activeTab === 'participants'
+              ? 'Занятость студентов в активных проектах и сводка по спринтам'
+              : `Статусы жизненного цикла и укомплектованность команд по ${projects.length}${totalKnown > projects.length ? ` из ${totalKnown}` : ''} проектам`}
+          </p>
+        </div>
+        <div className={styles.headerControls}>
+          <div className={styles.tabSwitch} role='tablist' aria-label='Раздел аналитики'>
+            <button
+              type='button'
+              role='tab'
+              aria-selected={activeTab === 'projects'}
+              className={`${styles.tabBtn} ${activeTab === 'projects' ? styles.tabBtnActive : ''}`}
+              onClick={() => setActiveTab('projects')}
+            >
+              Проекты
+            </button>
+            <button
+              type='button'
+              role='tab'
+              aria-selected={activeTab === 'participants'}
+              className={`${styles.tabBtn} ${activeTab === 'participants' ? styles.tabBtnActive : ''}`}
+              onClick={() => setActiveTab('participants')}
+            >
+              Участники
+            </button>
+          </div>
+          <Link
+            to={activeTab === 'participants' ? ROUTES.USERS : ROUTES.PROJECTS}
+            className={styles.headerAction}
+          >
+            {activeTab === 'participants' ? 'Каталог пользователей' : 'Каталог проектов'}
+          </Link>
+        </div>
+      </div>
+
+      {activeTab === 'participants' ? (
+        <ParticipantsAnalytics />
+      ) : (
+        <>
+          <div className={styles.topGrid}>
+        <Card title='Воронка жизненного цикла' className={styles.card}>
+          {snapshot.isLoading ? <LoadingState variant='section' label='Загрузка отчёта...' /> : null}
+          {snapshot.isError ? <p className={styles.error}>Не удалось загрузить данные</p> : null}
+          {snapshot.data ? (
+            <>
+              <div className={styles.pipeline}>
+                {FUNNEL_STATUSES.map(status => {
+                  const count = statusCounts[status] ?? 0
+                  const share = funnelTotal > 0 ? Math.round((count / funnelTotal) * 100) : 0
+                  const barWidth = count === 0 ? 0 : Math.max(4, Math.round((count / maxFunnel) * 100))
+
+                  return (
+                    <Link
+                      key={status}
+                      to={`${ROUTES.PROJECTS}?status=${status}`}
+                      className={styles.pipelineRow}
+                    >
+                      <div className={styles.pipelineTop}>
+                        <span className={styles.pipelineLabel}>{getStatusTranslation(status)}</span>
+                        <span className={styles.pipelineRight}>
+                          <strong className={styles.pipelineCount}>{count}</strong>
+                          <span className={styles.pipelinePct}>{share}%</span>
+                        </span>
+                      </div>
+                      <div className={styles.pipelineTrack}>
+                        <div className={styles.pipelineFill} style={{ width: `${barWidth}%` }} />
+                      </div>
+                    </Link>
+                  )
+                })}
+              </div>
+
+              <div className={styles.sideSection}>
+                <span className={styles.sideTitle}>Вне основной воронки</span>
+                <div className={styles.sideRow}>
+                  {SIDE_STATUSES.map(status => (
+                    <Link
+                      key={status}
+                      className={`${styles.sideChip} ${SIDE_TONE[status] ?? ''}`}
+                      to={`${ROUTES.PROJECTS}?status=${status}`}
+                    >
+                      <span>{getStatusTranslation(status)}</span>
+                      <strong>{statusCounts[status] ?? 0}</strong>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </>
+          ) : null}
+        </Card>
+
+        <Card title='Укомплектованность команд' className={styles.card}>
+          {snapshot.isLoading ? <LoadingState variant='section' label='Подсчёт команд...' /> : null}
+          {snapshot.data ? (
+            <>
+              <div className={styles.distributionBar} aria-label='Распределение готовности команд'>
+                <div
+                  className={styles.segGood}
+                  style={{ width: `${(readinessCounts.complete / totalProjectsForBar) * 100}%` }}
+                  title={`Собраны: ${readinessCounts.complete}`}
+                />
+                <div
+                  className={styles.segWarn}
+                  style={{ width: `${(readinessCounts.core_only / totalProjectsForBar) * 100}%` }}
+                  title={`Основные роли: ${readinessCounts.core_only}`}
+                />
+                <div
+                  className={styles.segBad}
+                  style={{ width: `${(readinessCounts.not_ready / totalProjectsForBar) * 100}%` }}
+                  title={`Не готовы: ${readinessCounts.not_ready}`}
+                />
+              </div>
+
+              <div className={styles.kpiStrip}>
+                <div className={styles.kpiCell}>
+                  <span className={styles.kpiLabel}>Не готовы</span>
+                  <strong className={styles.bad}>{readinessCounts.not_ready}</strong>
+                  <span className={styles.kpiHint}>мин. места не закрыты</span>
+                </div>
+                <div className={styles.kpiCell}>
+                  <span className={styles.kpiLabel}>Основные роли</span>
+                  <strong className={styles.warn}>{readinessCounts.core_only}</strong>
+                  <span className={styles.kpiHint}>есть свободные места</span>
+                </div>
+                <div className={styles.kpiCell}>
+                  <span className={styles.kpiLabel}>Собраны</span>
+                  <strong className={styles.good}>{readinessCounts.complete}</strong>
+                  <span className={styles.kpiHint}>все места заняты</span>
+                </div>
+              </div>
+            </>
+          ) : null}
+        </Card>
+      </div>
+
+      <Card title='Детализация проектов' className={`${styles.card} ${styles.listCard}`}>
+        {snapshot.isLoading ? <LoadingState variant='section' label='Загрузка списка...' /> : null}
+        {snapshot.isError ? <p className={styles.error}>Не удалось загрузить данные</p> : null}
+        {snapshot.data ? (
+          <>
+            <div ref={tableWrapRef} className={styles.tableWrap}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th>Проект</th>
+                    <th>Статус</th>
+                    <th>Готовность</th>
+                    <th>Укомплектованность</th>
+                    <th>Роли</th>
+                    <th>Заявки</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className={styles.empty}>
+                        Нет проектов
+                      </td>
+                    </tr>
+                  ) : (
+                    paginatedRows.map(({ project, stats }) => (
+                      <tr key={project.id} className={styles.tableRow}>
+                        <td>
+                          <Link className={styles.projectLink} to={projectPath(project.id)}>
+                            {project.meta.title}
+                          </Link>
+                        </td>
+                        <td>
+                          <span className={styles.statusTag}>{getStatusTranslation(project.status)}</span>
+                        </td>
+                        <td>
+                          <span className={`${styles.readinessTag} ${READINESS_CLASS[stats.readiness]}`}>
+                            {stats.readinessLabel}
+                          </span>
+                        </td>
+                        <td className={styles.num}>
+                          {stats.filled}/{stats.places}
+                          {stats.minRequired > 0 ? (
+                            <span className={styles.muted}> (мин. {stats.minRequired})</span>
+                          ) : null}
+                        </td>
+                        <td className={styles.roles} title={stats.rolesDetail}>
+                          {stats.rolesLabel}
+                        </td>
+                        <td className={styles.num}>{stats.applications}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+            {totalProjectsPages > 1 ? (
+              <div className={styles.paginationWrap}>
+                <Pagination
+                  currentPage={safeProjectsPage}
+                  totalPages={totalProjectsPages}
+                  onPageSelect={handleProjectsPageSelect}
+                />
+              </div>
+            ) : null}
+          </>
+        ) : null}
+      </Card>
+        </>
+      )}
+    </main>
+  )
+}

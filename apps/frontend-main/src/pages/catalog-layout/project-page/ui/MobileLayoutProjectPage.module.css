@@ -1,0 +1,121 @@
+.main {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: 1fr;
+  grid-template-rows: min-content;
+
+  flex-grow: 1;
+
+  padding-top: 24px;
+  gap: 16px;
+
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+
+  scroll-behavior: smooth;
+
+  position: relative;
+
+  /* место под плавающую панель: 56 высота + 14 отступ + вырез */
+  padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+}
+
+.topElement {
+  position: absolute;
+  top: 0;
+}
+
+.main::-webkit-scrollbar {
+  display: none;
+}
+
+.topBlock {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 20px;
+}
+
+.leftTopBlock {
+  display: flex;
+  gap: 12px
+}
+
+.rightTopBlock {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.iconButton,
+.moreMenuButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  padding: 4px;
+  margin: 0;
+  cursor: pointer;
+  color: var(--color-gray-600);
+}
+
+.title {
+  font: var(--hero-title-platform);
+  color: var(--color-brand-black);
+  padding: 0 20px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.mainBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  background-color: white;
+  border-radius: 20px;
+  min-width: 0;
+}
+
+.prdBlock {
+  padding-top: 12px;
+  min-width: 0;
+}
+
+.widgetList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.upButton {
+  font: var(--inter-13-600);
+  color: var(--color-brand-black);
+
+  /* нижние 16 — чтобы кнопка не выглядела приклеенной к плавающей панели */
+  margin: 0 20px 16px;
+  height: 50px;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 59px;
+  background-color: white;
+  text-decoration: none;
+}
+
+
+/* Хедер прячется при скролле, поэтому контент должен уезжать ПОД него, а не
+   стоять за отступом: иначе на месте уехавшего хедера остаётся пустая полоса.
+   Гасим padding-top из MainLayout и забираем его внутрь скроллера. */
+@media (max-width: 1199px) {
+  .main {
+    margin-top: calc(-1 * var(--header-mobile-h));
+    height: calc(100% + var(--header-mobile-h));
+    padding-top: calc(var(--header-mobile-h) + 24px);
+  }
+}

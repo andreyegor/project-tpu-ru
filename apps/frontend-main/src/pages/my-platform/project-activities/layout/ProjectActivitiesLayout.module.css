@@ -1,0 +1,122 @@
+.wrapper {
+  width: 100%;
+	height: 100%;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background-color: var(--color-white);
+
+}
+
+.container {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+
+  display: grid;
+  justify-items: start;
+
+  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-rows: 48px auto 1fr;
+
+  padding: 50px 20px 0;
+  max-width: 1560px;
+  overflow: hidden;
+
+  background-color: var(--color-white);
+}
+
+.back,
+.title,
+.tabsContainer {
+  padding-inline: 16px;
+}
+
+.back {
+  grid-column: 1;
+  grid-row: 1;
+  order: 1;
+
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  color: var(--color-gray-500);
+  cursor: pointer;
+
+  & .icon {
+    width: 10px;
+    height: 6px;
+  }
+
+  & p {
+    font: var(--OS-13-400);
+  }
+}
+
+.title {
+  grid-column: 2;
+  grid-row: 1;
+  order: 2;
+
+  font: var(--hero-title-platform);
+  color: var(--color-brand-black);
+}
+
+.tabsContainer {
+  grid-column: 2;
+  grid-row: 2;
+  order: 3;
+
+  width: 100%;
+}
+
+.tabs {
+  border-bottom: 1px solid var(--color-gray-250);
+  z-index: 0;
+}
+
+/* До 1200px хедер фиксированный и прячется при скролле. Скроллились только
+   вкладки под заголовком, поэтому на месте уехавшего хедера оставалась пустая
+   серая полоса. Здесь страница скроллится целиком и заезжает ПОД хедер —
+   тот же приём, что в каталоге, профиле и на «Моей платформе». */
+@media (max-width: 1199px) {
+  .container {
+    margin-top: calc(-1 * var(--header-mobile-h));
+    height: calc(100% + var(--header-mobile-h));
+    /* снизу — место под плавающую навигацию (56px + 14px отступ + зазор) */
+    padding: calc(24px + var(--header-mobile-h)) 16px 88px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    gap: 12px;
+    align-content: start;
+    overflow-y: auto;
+  }
+
+  .back,
+  .title,
+  .tabsContainer {
+    padding-inline: 0;
+  }
+
+  /* у вкладок собственный скролл — отключаем, иначе скроллеров станет два.
+     Двойной класс — чтобы перебить стили вкладок, которые грузятся позже. */
+  .container.container > * {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: auto;
+    overflow: visible;
+  }
+
+  .container.container > .tabsContainer {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+

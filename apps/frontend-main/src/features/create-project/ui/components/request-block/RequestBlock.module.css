@@ -1,0 +1,110 @@
+.body {
+  display: flex;
+  padding: 10px;
+  border: 1px solid var(--color-gray-250);
+  border-radius: 16px;
+  background-color: white;
+}
+
+.closed {
+  height: 0;
+  min-height: 100%;
+  flex-grow: 1;
+  overflow: hidden;
+}
+
+.open {
+  height: 100%;
+}
+
+.arrowUp {
+  transform: rotate(180deg);
+}
+
+.header button {
+  transition: transform 0.2s ease-in-out;
+}
+
+.mainBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.innerBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 6px 6px 8px 8px;
+  width: 100%;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: fit-content;
+}
+
+.header p{
+  font: var(--field-label-interface);
+  color: var(--color-gray-500);
+}
+
+/*Карточка*/
+
+.cardBody {
+  display: flex;
+  justify-content: space-between;
+
+  gap: 16px;
+}
+
+.rightHalf {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.smallHeader {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  gap: 10px;
+}
+
+.smallHeader p {
+  font: var(--inter-9-5-400);
+  color: var(--color-gray-650);
+  text-align: right;
+}
+
+.buttonContainer {
+  display: flex;
+  gap: 8px;
+}
+
+.rejectButton, .approveButton {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+}
+
+.rejectButton {
+  color: var(--color-red)
+}
+
+.approveButton {
+  color: white;
+  background-color: var(--color-brand-green);
+  border-radius: 6px;
+}
+
+.checkIcon {
+  width: 12px;
+  height: 8px;
+}
+

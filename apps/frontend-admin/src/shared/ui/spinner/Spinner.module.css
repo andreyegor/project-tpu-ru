@@ -1,0 +1,29 @@
+.spinner {
+  --size: 28px;
+
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+
+  width: var(--size);
+  aspect-ratio: 1;
+
+  animation: spin_clockwise 0.8s linear infinite;
+
+  &::after {
+    content: '';
+
+    width: 100%;
+    aspect-ratio: 1;
+    border: 2px solid var(--outline-strong);
+    border-radius: 50%;
+    border-top-color: var(--primary-color);
+  }
+}
+
+@keyframes spin_clockwise {
+  to {
+    rotate: 1turn;
+  }
+}

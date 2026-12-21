@@ -1,0 +1,247 @@
+.mainInfo {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background-color: var(--color-gray-50);
+  border-radius: 32px;
+}
+
+.infoGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  grid-template-rows: 1fr min-content;
+  gap: 10px;
+}
+
+.mainInfoContainer {
+  grid-row: 1;
+  grid-column: 1;
+
+  display: flex;
+  gap: 24px;
+
+  padding: 16px;
+
+  background-color: white;
+  border-radius: 16px;
+
+  border: 1px solid transparent;
+
+  background-image: linear-gradient(to top, var(--color-white), var(--color-white)), var(--grad-brand);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+}
+
+.avatarContainer {
+  width: 70px;
+  height: 70px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-gray-150);
+  border: 1px solid var(--color-gray-200);
+  border-radius: 50%;
+}
+
+.avatar, .userIcon {
+  border-radius: 50%;
+  width: 70px;
+  height: 70px;
+  min-width: 70px;
+  min-height: 70px;
+}
+
+.nameContainer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  gap: 6px;
+  padding: 4px 0;
+  justify-content: center;
+}
+
+.name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  width: 100%;
+}
+
+.name p {
+  font: var(--ALS-16-400);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group {
+  width: 100%;
+  font: var(--body-small-platform);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editBody {
+
+  grid-column: 1;
+  grid-row: 2;
+
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: start;
+}
+
+.editBody p {
+  font: var(--body-small-platform);
+  color: var(--color-gray-600);
+}
+
+.appearance {
+  font: var(--inter-13-400);
+  width: 113px;
+}
+
+.outEditButton {
+  font: var(--inter-12-500);
+  color: var(--color-brand-violet);
+  box-shadow: var(--shadow-0-2-4);
+  background-color: white;
+  padding: 14px 36px 15px 36px;
+  border-radius: 50px;
+}
+
+.secondInfoContainer {
+  grid-row: 1 / 3;
+  grid-column: 2;
+
+  display: flex;
+
+  justify-content: space-between;
+  flex-direction: column;
+
+  background-color: white;
+  border-radius: 16px;
+  padding: 24px;
+  border: 1px dashed var(--color-gray-250);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px
+}
+
+.contactsText {
+  display: flex;
+  flex-direction: column;
+
+  gap: 6px;
+}
+
+.contactsText h1 {
+  font: var(--field-title-big-interface);
+  color: var(--color-brand-black)
+}
+
+.contactsText p {
+  font: var(--body-small-platform);
+  color: var(--color-gray-650)
+}
+
+.emailContainer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  background-color: var(--color-gray-100);
+  border-radius: 12px;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.emailContainer p {
+  font: var(--inter-14-500);
+  color: var(--color-gray-900);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+
+.infoLabel {
+  display: flex;
+  gap: 10px;
+  width: 67%;
+  align-items: center;
+}
+
+.infoLabel p {
+  font: var(--body-small-platform);
+  color: var(--color-gray-600);
+}
+
+.bigInfoIcon {
+  width: 27px;
+  height: 27px;
+  overflow: visible;
+  flex: none;
+  padding: 1px;
+}
+
+.status {
+  position: absolute;
+  padding: 2px 8px 4px 8px;
+  background-color: var(--color-brand-green);
+  border-radius: 28px;
+  bottom: -2px;
+  right: 0;
+  color: white;
+}
+
+@media (max-width: 768px) {
+
+  .mainInfo {
+    width: 100%;
+    padding: 16px;
+  }
+  .infoGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .mainInfoContainer {
+    grid-column: 1;
+    grid-row: 1;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .secondInfoContainer {
+    grid-column: 1;
+    grid-row: 2;
+    min-width: 0;
+    padding: 16px;
+  }
+
+  .editBody {
+    grid-column: 1;
+    grid-row: 3;
+    min-width: 0;
+  }
+
+}
+

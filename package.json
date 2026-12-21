@@ -1,0 +1,15 @@
+{
+  "name": "project-tpu-ru",
+  "private": true,
+  "packageManager": "pnpm@10.34.10",
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "generate:api": "openapi-typescript contracts/openapi.yaml --output packages/api-client/src/schema.ts",
+    "build": "pnpm --filter './apps/*' run build",
+    "type-check": "pnpm --filter './apps/*' run type-check"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "~5.9.3"
+  }
+}

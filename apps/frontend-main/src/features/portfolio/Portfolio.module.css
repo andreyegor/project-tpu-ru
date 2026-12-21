@@ -1,0 +1,165 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  background-color: var(--color-gray-900);
+  border-radius: 20px;
+
+  position: relative;
+  overflow: hidden;
+}
+
+.container h3 {
+  font: var(--section-title-interface);
+  color: white;
+  z-index: 2;
+
+}
+
+.body {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr 1fr;
+
+
+}
+
+.body > p {
+  width: 100%;
+  font: var(--body-small-platform);
+  color: var(--color-gray-500);
+  padding-right: 24px;
+
+}
+
+.inputWrapper {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 12px 12px 16px;
+  background-color: white;
+  border: 1px solid white;
+  border-radius: 16px;
+  height: fit-content;
+
+
+}
+
+.validContainer{
+  display: flex;
+  width: 100%;
+  flex-grow: 1;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 2;
+}
+
+.input {
+  font: var(--body-small-platform);
+  color: var(--color-gray-500);
+
+  outline: none;
+
+  width: 100%;
+  border: none;
+
+
+
+  background-color: white;
+
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 16px;
+}
+
+.buttonContainer {
+  display: flex;
+  gap: 12px
+}
+
+.cancelButton {
+  color: var(--color-gray-500);
+  font: var(--inter-11-600);
+}
+
+.deleteButton {
+  color: var(--color-red, #e53e3e);
+  font: var(--inter-11-600);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.deleteButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.saveButton {
+  padding: 8px 12px 9px 12px;
+  background-color: var(--color-brand-green);
+  border-radius: 8px;
+
+  font: var(--inter-11-600);
+  color: white;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.saveButton p {
+  text-decoration: none ;
+}
+
+.backIcon {
+  fill: white;
+  transform: rotateY(180deg);
+  height: 9px;
+}
+
+.errorText {
+  color: var(--color-red);
+  font: var(--inter-12-400);
+}
+
+.errorState {
+  border-color: var(--color-red) !important;
+}
+
+.image {
+  position: absolute;
+  top: 0;
+  right: 64px;
+
+  border-radius: 16px;
+
+  width: 400px;
+
+}
+
+@media (max-width: 768px) {
+  .container {
+    margin-bottom: 16px;
+  }
+
+  .body {
+    grid-template-columns: 1fr;
+  }
+
+  .validContainer {
+    grid-column: 1 / -1;
+  }
+
+  .input {
+    overflow: hidden;
+    padding-right: 24px;
+  }
+
+  .image {
+    z-index: 1;
+    left: 207px;
+    top: -53px;
+    opacity: 0.7;
+  }
+}

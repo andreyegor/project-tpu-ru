@@ -1,0 +1,15 @@
+.mainContainer {
+  font-size: large;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  height: 100vh;
+  justify-content: center;
+  align-items: center;
+}
+
+.loginButton {
+  width: 150px;
+  height: 50px;
+  border: 3px solid red;
+}

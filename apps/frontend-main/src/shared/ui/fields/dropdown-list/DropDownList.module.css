@@ -1,0 +1,101 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 700px;
+}
+
+.label {
+  font: var(--field-title-big-interface);
+  color: var(--color-gray-900);
+}
+
+.selectContainer {
+  position: relative;
+}
+
+.trigger {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px;
+  border: 1px solid #E0E2E7;
+  border-radius: 16px;
+  background-color: #fff;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+}
+
+.triggerActive {
+  border-color: var(--color-brand-violet);
+}
+
+.triggerText {
+  font: var(--body-text-platform);
+  color: var(--color-gray-900);
+}
+
+.caret {
+  transition: transform 0.2s ease-in-out;
+}
+
+.caretOpen {
+  transform: rotate(180deg);
+}
+
+.dropdown {
+  position: relative;
+  margin-top: 8px;
+  background: white;
+  border: 1px solid var(--color-gray-100);
+  border-radius: 16px;
+  padding: 8px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 250px;
+  overflow-y: auto;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  padding: 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.2s;
+}
+
+.option:hover {
+  background-color: var(--color-gray-50);
+}
+
+.optionSelected {
+  border-color: var(--color-brand-violet);
+}
+
+.optionText {
+  font: var(--body-text-platform);
+  color: var(--color-gray-500);
+  transition: color 0.2s;
+}
+
+.optionSelected .optionText {
+  color: var(--color-brand-violet);
+}
+
+.triggerError {
+  border-color: var(--color-red, #e53e3e);
+}
+
+.triggerPlaceholder {
+  color: var(--color-gray-400);
+}
+
+.errorText {
+  font: var(--OS-14-500);
+  color: var(--color-red, #e53e3e);
+}

@@ -1,0 +1,14 @@
+.container {
+  width: 100%;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.slot {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--outline-color);
+  padding: 14px 16px;
+}

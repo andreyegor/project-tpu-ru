@@ -1,0 +1,155 @@
+.snippet {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.searchIcon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.content {
+  height: 100%;
+
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.searchWrapper {
+  position: relative;
+
+  &:focus-within .userList {
+    visibility: visible;
+  }
+}
+
+.userList {
+  visibility: hidden;
+
+  position: absolute;
+  translate: 0 100%;
+  bottom: -5px;
+
+  width: 100%;
+  min-height: calc(6em + 48px);
+  z-index: 2;
+
+  gap: 4px;
+
+  &.loading {
+    gap: 8px;
+  }
+}
+
+.skeleton {
+  height: 2em;
+}
+
+.user {
+  display: flex;
+  justify-content: flex-start;
+
+  padding: 8px 10px;
+  border-radius: var(--radius-xs);
+  color: var(--text-color);
+  text-align: left;
+
+  &:hover {
+    background-color: var(--surface-subtle);
+  }
+
+  & p {
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.chosenUserList {
+  height: auto;
+  min-height: 52px;
+  max-height: 220px;
+  align-content: start;
+  overflow-y: auto;
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--outline-color);
+  padding: 10px;
+
+  background-color: var(--bg-color);
+}
+
+.emptyHint {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: auto 0;
+}
+
+.chosenUser {
+  height: max-content;
+
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  padding: 5px 10px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--outline-color);
+  background-color: var(--surface-subtle);
+  font-size: 13px;
+}
+
+.removeButton {
+  position: relative;
+  display: inline-block;
+
+  aspect-ratio: 1;
+  height: 13px;
+  opacity: 0.65;
+  transition: opacity 0.15s ease;
+
+  &:hover {
+    opacity: 1;
+  }
+
+  &::after,
+  &::before {
+    content: '';
+
+    position: absolute;
+    top: 50%;
+    left: 0;
+
+    width: 100%;
+    height: 1.5px;
+
+    background-color: var(--text-color);
+    border-radius: 1px;
+  }
+
+  &::after {
+    transform: translateY(-50%) rotate(-45deg);
+  }
+
+  &::before {
+    transform: translateY(-50%) rotate(45deg);
+  }
+}
+
+.submitButton {
+  align-self: flex-end;
+}
+
+.card {
+  height: auto;
+  min-height: 0;
+}

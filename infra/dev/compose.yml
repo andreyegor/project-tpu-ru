@@ -1,0 +1,85 @@
+services:
+  postgres:
+    build:
+      dockerfile: db.dockerfile
+    restart: always
+    volumes:
+      - pg-data:/var/lib/postgresql
+    environment:
+      - "POSTGRES_USER=docker"
+      - "POSTGRES_PASSWORD=docker"
+      - "POSTGRES_DB=mydb"
+    command: ["postgres", "-c", "shared_preload_libraries=pg_cron", "-c", "cron.database_name=mydb"]
+    expose:
+      - 5432
+
+  dbgate:
+    image: dbgate/dbgate:7.0.6
+    depends_on:
+      - postgres
+    restart: always
+    ports:
+      - 8081:3000
+    environment:
+      CONNECTIONS: pg1
+      LABEL_pg1: PostgreSQL
+      SERVER_pg1: postgres
+      PORT_pg1: "5432"
+      USER_pg1: docker
+      PASSWORD_pg1: docker
+      ENGINE_pg1: postgres@dbgate-plugin-postgres
+      DBGATE_JWT_SECRET: "supersecretkey123"
+      LOGIN: admin
+      PASSWORD: qwert
+    volumes:
+      - dbgate-data:/root/.dbgate
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.15
+    restart: always
+    expose:
+      - 7700
+    volumes:
+      - meili-data:/meili_data
+    environment:
+      - MEILI_MASTER_KEY=${MEILISEARCH_API_KEY}
+      - MEILI_ENV=production
+
+  sentence-transformer:
+    image: michaelf34/infinity:latest-cpu
+    platform: linux/amd64
+    restart: always
+    command: ["v2", "--model-id", "cointegrated/rubert-tiny2", "--port", "7997", "--engine", "torch", "--no-model-warmup"]
+    expose:
+      - 7997
+    volumes:
+      - infinity-cache:/app/.cache
+
+  backend:
+    image: andreevegortpu/showcase-backend:${BACKEND_TAG:-dev}
+    depends_on:
+      - postgres
+      - meilisearch
+      - sentence-transformer
+    restart: always
+    ports:
+      - 8083:8080
+    env_file:
+      - ./.env
+    volumes:
+      - backend-uploads:/app/uploads
+
+  scalar:
+    image: scalarapi/api-reference:latest
+    ports:
+      - 8082:8080
+    environment:
+      API_REFERENCE_CONFIG: '{"sources":[{"url":"/dev/docs-file/openapi.yaml"}]}'
+    restart: always
+
+volumes:
+  pg-data:
+  dbgate-data:
+  meili-data:
+  infinity-cache:
+  backend-uploads:

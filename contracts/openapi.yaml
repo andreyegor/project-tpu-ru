@@ -1,0 +1,6330 @@
+openapi: 3.1.0
+info:
+  title: Апи бекенда витрины проектов тпу
+  version: 0.0.1
+servers:
+- url: https://tpu.community.design/dev/api
+- url: http://localhost:8080/api
+paths:
+  /auth/login:
+    post:
+      tags:
+      - auth
+      operationId: postAuthLogin
+      parameters:
+      - name: Origin
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CodeReq'
+        required: true
+      responses:
+        '200':
+          description: ''
+          headers:
+            Set-Cookie:
+              required: true
+              schema:
+                type: string
+        '400':
+          description: Ошибка валидации запроса. Убедись, что все обязательные поля
+            (code, codeVerifier) ​​заполнены и не пусты.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request
+        '502':
+          description: API ТПУ вернул неполные данные пользователя (например, отсутствует
+            email или ФИО). Аккаунт не привязан к профилю ТПУ (такое оказывается бывает).
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: UPSTREAM_INVALID_JSON
+                msg: API ТПУ вернул неполные данные пользователя (например, отсутствует
+                  email или ФИО). Аккаунт не привязан к профилю ТПУ (такое оказывается
+                  бывает).
+        '504':
+          description: Запрос к API ТПУ истек по времени. Вероятно он сейчас лежит)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: UPSTREAM_TIMEOUT
+                msg: External auth provider timeout
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /auth/refresh:
+    post:
+      tags:
+      - auth
+      operationId: postAuthRefresh
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      - name: refreshToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          headers:
+            Set-Cookie:
+              required: true
+              schema:
+                type: string
+        '403':
+          description: Рефреш токен отсутствует или невалиден. Нужно залогиниться.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_COOKIE
+                msg: Refresh token cookie missing or invalid
+        '422':
+          description: Сессия не найдена или истекла. Нужно залогиниться.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: SESSION_NOT_FOUND
+                msg: Session not found or expired
+        '502':
+          description: API ТПУ вернул ошибку или недействительный ответ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: UPSTREAM_ERROR
+                msg: External auth provider error
+        '504':
+          description: Запрос к API ТПУ истек по времени. Вероятно он сейчас лежит)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: UPSTREAM_TIMEOUT
+                msg: External auth provider timeout
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /auth/logout:
+    post:
+      tags:
+      - auth
+      operationId: postAuthLogout
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      - name: refreshToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          headers:
+            Set-Cookie:
+              required: true
+              schema:
+                type: string
+        '403':
+          description: Отсутствует или недействителен рефреш токен. Запрос на выход
+            отклонен. (что? да!)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_COOKIE
+                msg: Refresh token cookie missing or invalid
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /users/{targetId}:
+    get:
+      tags:
+      - user
+      operationId: getUsersTargetid
+      parameters:
+      - name: targetId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: Профиль пользователя. Поле roles содержит структуры разных
+            ролей.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          description: 'Invalid value for: path parameter targetId'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '422':
+          description: Пользователь не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: USER_NOT_FOUND
+                msg: User not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /users:
+    get:
+      tags:
+      - user
+      operationId: getUsers
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          default: 0
+          type: integer
+          format: int32
+          minimum: 0
+      - name: limit
+        in: query
+        required: false
+        schema:
+          default: 20
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 50
+      - name: query
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Список карточек пользователей
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FindUserCardResponse'
+        '400':
+          description: 'Invalid value for: query parameter offset, Invalid value for:
+            query parameter limit'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '422':
+          description: Пользователь не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: USER_NOT_FOUND
+                msg: User not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /partners:
+    get:
+      tags:
+      - partners
+      operationId: getPartners
+      parameters:
+      - name: query
+        in: query
+        description: Поисковый запрос
+        required: false
+        schema:
+          default: ''
+          type: string
+      - name: offset
+        in: query
+        description: Смещение
+        required: false
+        schema:
+          default: 0
+          type: integer
+          format: int32
+          minimum: 0
+      - name: limit
+        in: query
+        description: Лимит результатов
+        required: false
+        schema:
+          default: 10
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerListResponse'
+        '400':
+          description: 'Invalid value for: query parameter offset, Invalid value for:
+            query parameter limit'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '422':
+          description: Партнёр не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PARTNER_NOT_FOUND
+                msg: Partner not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    post:
+      tags:
+      - partners
+      operationId: postPartners
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для создания партнера
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePartnerRequest'
+        required: true
+      responses:
+        '200':
+          description: Созданный партнер
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatePartnerResponse'
+        '400':
+          description: Ошибка валидации партнёра или неверный формат тела запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: КОД_ПЕНИС
+                msg: Inappropriate phrase found
+        '403':
+          description: Недостаточно прав на создание нового партнёра. Нужна роль Admin.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: Only admin can manage partners
+        '422':
+          description: Указанный партнёр не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PARTNER_NOT_FOUND
+                msg: Partner not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /partners/{partnerId}:
+    get:
+      tags:
+      - partners
+      operationId: getPartnersPartnerid
+      parameters:
+      - name: partnerId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerResponse'
+        '422':
+          description: Партнёр не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PARTNER_NOT_FOUND
+                msg: Partner not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}:
+    get:
+      tags:
+      - project
+      operationId: getProjectsProjectid
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+        '422':
+          description: Проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    delete:
+      tags:
+      - project
+      operationId: deleteProjectsProjectid
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Проект успешно удален
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    patch:
+      tags:
+      - project
+      operationId: patchProjectsProjectid
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для обновления проекта
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectRequest'
+        required: true
+      responses:
+        '200':
+          description: Обновленный проект
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects:
+    get:
+      tags:
+      - project
+      operationId: getProjects
+      parameters:
+      - name: q
+        in: query
+        description: Текстовый запрос
+        required: false
+        schema:
+          default: ''
+          type: string
+      - name: projectType
+        in: query
+        description: 'Фильтр по типу проекта: Study | Case | Real'
+        required: false
+        schema:
+          default: []
+          type: array
+          items:
+            type: string
+      - name: status
+        in: query
+        description: Фильтр по статусу (можно несколько). Для статусов кроме Recruiting/RecruitmentCompleted/InProgress/Completed
+          нужна capability CanSearchAnyProjects
+        required: false
+        schema:
+          default: []
+          type: array
+          items:
+            type: string
+      - name: tagId
+        in: query
+        description: Фильтр по ID тега (можно несколько)
+        required: false
+        schema:
+          default: []
+          type: array
+          items:
+            type: string
+      - name: roleTypeId
+        in: query
+        description: Фильтр по ID типа роли (можно несколько)
+        required: false
+        schema:
+          default: []
+          type: array
+          items:
+            type: string
+      - name: userId
+        in: query
+        description: Фильтр по ID участника роли (можно несколько)
+        required: false
+        schema:
+          default: []
+          type: array
+          items:
+            type: integer
+            format: int32
+      - name: managerId
+        in: query
+        description: Фильтр по ID менеджера проекта (можно несколько)
+        required: false
+        schema:
+          default: []
+          type: array
+          items:
+            type: integer
+            format: int32
+      - name: sort
+        in: query
+        description: 'Сортировка: relevance | created_asc | created_desc'
+        required: false
+        schema:
+          default: relevance
+          type: string
+      - name: offset
+        in: query
+        description: Смещение
+        required: false
+        schema:
+          default: 0
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: Лимит (макс. 100)
+        required: false
+        schema:
+          default: 20
+          type: integer
+          format: int32
+      - name: onlyApplied
+        in: query
+        description: Только проекты, на которые текущий пользователь подал заявку
+        required: false
+        schema:
+          default: false
+          type: boolean
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectSearchResponse'
+        '400':
+          description: 'Invalid value for: query parameter userId, Invalid value for:
+            query parameter managerId, Invalid value for: query parameter offset,
+            Invalid value for: query parameter limit, Invalid value for: query parameter
+            onlyApplied'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '422':
+          description: Проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    post:
+      tags:
+      - project
+      operationId: postProjects
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для создания проекта
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProjectRequest'
+        required: true
+      responses:
+        '200':
+          description: Id созданного проекта
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateProjectResponse'
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/team:
+    get:
+      tags:
+      - project
+      operationId: getProjectsProjectidTeam
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Список участников проекта
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserCard'
+        '422':
+          description: Проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /skills:
+    get:
+      tags:
+      - skills
+      operationId: getSkills
+      parameters:
+      - name: query
+        in: query
+        description: Поисковый запрос
+        required: false
+        schema:
+          default: ''
+          type: string
+      - name: roleType
+        in: query
+        description: Фильтр по типу роли
+        required: false
+        schema:
+          type: string
+      - name: offset
+        in: query
+        description: Смещение
+        required: false
+        schema:
+          default: 0
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: Лимит результатов
+        required: false
+        schema:
+          default: 10
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Skill'
+        '400':
+          description: Ошибка валидации параметров поиска.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_INPUT
+                msg: Invalid input parameters
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    post:
+      tags:
+      - skills
+      operationId: postSkills
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для создания скилла
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSkillPayload'
+        required: true
+      responses:
+        '200':
+          description: Id cозданного скилла
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateSkillOutputPayload'
+        '400':
+          description: Ошибка валидации данных скилла.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_INPUT
+                msg: Invalid input parameters
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /skills/{skillId}:
+    get:
+      tags:
+      - skills
+      operationId: getSkillsSkillid
+      parameters:
+      - name: skillId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+        '422':
+          description: Скилл не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: SKILL_NOT_FOUND
+                msg: Skill not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    put:
+      tags:
+      - skills
+      operationId: putSkillsSkillid
+      parameters:
+      - name: skillId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для обновления скилла
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSkillPayload'
+        required: true
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Ошибка валидации данных скилла.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_INPUT
+                msg: Invalid input parameters
+        '404':
+          description: Скилл для обновления не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: SKILL_NOT_FOUND
+                msg: Skill not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    delete:
+      tags:
+      - skills
+      operationId: deleteSkillsSkillid
+      parameters:
+      - name: skillId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: ''
+        '422':
+          description: Скилл для удаления не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: SKILL_NOT_FOUND
+                msg: Skill not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /sprints/current:
+    get:
+      tags:
+      - sprint
+      operationId: getSprintsCurrent
+      responses:
+        '200':
+          description: Текущие активные спринты
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SprintResponse'
+        '400':
+          description: Invalid month parameter.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_MONTH
+                msg: Month must be between 1 and 12
+        '422':
+          description: Sprint not found.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: SPRINT_NOT_FOUND
+                msg: Sprint not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /sprints:
+    get:
+      tags:
+      - sprint
+      operationId: getSprints
+      parameters:
+      - name: year
+        in: query
+        description: Год (например, 2026)
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: month
+        in: query
+        description: Месяц (1-12)
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: Список спринтов за указанный период
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SprintResponse'
+        '400':
+          description: Invalid month parameter.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_MONTH
+                msg: Month must be between 1 and 12
+        '422':
+          description: Sprint not found.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: SPRINT_NOT_FOUND
+                msg: Sprint not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/sprints:
+    get:
+      tags:
+      - sprint
+      operationId: getProjectsProjectidSprints
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Список спринтов проекта
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SprintResponse'
+        '400':
+          description: Invalid month parameter.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_MONTH
+                msg: Month must be between 1 and 12
+        '422':
+          description: Sprint not found.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: SPRINT_NOT_FOUND
+                msg: Sprint not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /tags:
+    get:
+      tags:
+      - tags
+      operationId: getTags
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TagGroupWithTagsResponse'
+        '422':
+          description: Тег не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: TAG_NOT_FOUND
+                msg: Tag not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    post:
+      tags:
+      - tags
+      operationId: postTags
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для создания тега
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTagRequest'
+        required: true
+      responses:
+        '200':
+          description: Созданный тег
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateTagResponse'
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление тегами. Нужна роль с CanEditTags.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit tags
+        '409':
+          description: A non-empty tag group cannot be deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CONFLICT
+                msg: A non-empty tag group cannot be deleted
+        '422':
+          description: Тег не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: TAG_NOT_FOUND
+                msg: Tag not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /tags/{tagId}:
+    get:
+      tags:
+      - tags
+      operationId: getTagsTagid
+      parameters:
+      - name: tagId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectTag'
+        '422':
+          description: Тег не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: TAG_NOT_FOUND
+                msg: Tag not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    put:
+      tags:
+      - tags
+      operationId: putTagsTagid
+      parameters:
+      - name: tagId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для обновления тега
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTagRequest'
+        required: true
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление тегами. Нужна роль с CanEditTags.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit tags
+        '409':
+          description: A non-empty tag group cannot be deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CONFLICT
+                msg: A non-empty tag group cannot be deleted
+        '422':
+          description: Тег не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: TAG_NOT_FOUND
+                msg: Tag not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    delete:
+      tags:
+      - tags
+      operationId: deleteTagsTagid
+      parameters:
+      - name: tagId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление тегами. Нужна роль с CanEditTags.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit tags
+        '409':
+          description: A non-empty tag group cannot be deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CONFLICT
+                msg: A non-empty tag group cannot be deleted
+        '422':
+          description: Тег не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: TAG_NOT_FOUND
+                msg: Tag not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /tag-groups:
+    get:
+      tags:
+      - tag-groups
+      operationId: getTag-groups
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TagGroup'
+        '422':
+          description: Тег не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: TAG_NOT_FOUND
+                msg: Tag not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    post:
+      tags:
+      - tag-groups
+      operationId: postTag-groups
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для создания группы тегов
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTagGroupRequest'
+        required: true
+      responses:
+        '200':
+          description: Созданная группа тегов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateTagGroupResponse'
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление тегами. Нужна роль с CanEditTags.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit tags
+        '409':
+          description: A non-empty tag group cannot be deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CONFLICT
+                msg: A non-empty tag group cannot be deleted
+        '422':
+          description: Тег не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: TAG_NOT_FOUND
+                msg: Tag not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /tag-groups/{groupId}:
+    get:
+      tags:
+      - tag-groups
+      operationId: getTag-groupsGroupid
+      parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagGroup'
+        '422':
+          description: Тег не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: TAG_NOT_FOUND
+                msg: Tag not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    put:
+      tags:
+      - tag-groups
+      operationId: putTag-groupsGroupid
+      parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для обновления группы тегов
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTagGroupRequest'
+        required: true
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление тегами. Нужна роль с CanEditTags.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit tags
+        '409':
+          description: A non-empty tag group cannot be deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CONFLICT
+                msg: A non-empty tag group cannot be deleted
+        '422':
+          description: Тег не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: TAG_NOT_FOUND
+                msg: Tag not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    delete:
+      tags:
+      - tag-groups
+      operationId: deleteTag-groupsGroupid
+      parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление тегами. Нужна роль с CanEditTags.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit tags
+        '409':
+          description: A non-empty tag group cannot be deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CONFLICT
+                msg: A non-empty tag group cannot be deleted
+        '422':
+          description: Тег не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: TAG_NOT_FOUND
+                msg: Tag not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /platforms:
+    get:
+      tags:
+      - platforms
+      operationId: getPlatforms
+      parameters:
+      - name: category
+        in: query
+        description: Фильтр по категории платформ
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlatformCategoryWithPlatformsResponse'
+        '422':
+          description: Платформа не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PLATFORM_NOT_FOUND
+                msg: Platform not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    post:
+      tags:
+      - platforms
+      operationId: postPlatforms
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для создания платформы
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePlatformRequest'
+        required: true
+      responses:
+        '200':
+          description: Созданная платформа
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatePlatformResponse'
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление платформами. Нужна роль с CanEditPlatforms.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit platforms
+        '409':
+          description: A platform in use by a project cannot be deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CONFLICT
+                msg: A platform in use by a project cannot be deleted
+        '422':
+          description: Платформа не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PLATFORM_NOT_FOUND
+                msg: Platform not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /platforms/{platformId}:
+    get:
+      tags:
+      - platforms
+      operationId: getPlatformsPlatformid
+      parameters:
+      - name: platformId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Platform'
+        '422':
+          description: Платформа не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PLATFORM_NOT_FOUND
+                msg: Platform not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    put:
+      tags:
+      - platforms
+      operationId: putPlatformsPlatformid
+      parameters:
+      - name: platformId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для обновления платформы
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePlatformRequest'
+        required: true
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление платформами. Нужна роль с CanEditPlatforms.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit platforms
+        '409':
+          description: A platform in use by a project cannot be deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CONFLICT
+                msg: A platform in use by a project cannot be deleted
+        '422':
+          description: Платформа не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PLATFORM_NOT_FOUND
+                msg: Platform not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    delete:
+      tags:
+      - platforms
+      operationId: deletePlatformsPlatformid
+      parameters:
+      - name: platformId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление платформами. Нужна роль с CanEditPlatforms.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit platforms
+        '409':
+          description: A platform in use by a project cannot be deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CONFLICT
+                msg: A platform in use by a project cannot be deleted
+        '422':
+          description: Платформа не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PLATFORM_NOT_FOUND
+                msg: Platform not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /role-types:
+    get:
+      tags:
+      - role-types
+      operationId: getRole-types
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectRoleType'
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление типами ролей. Нужна роль с
+            CanManageProjectRoleTypes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to manage project role types
+        '422':
+          description: Тип роли не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: ROLE_TYPE_NOT_FOUND
+                msg: Project role type not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    post:
+      tags:
+      - role-types
+      operationId: postRole-types
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для создания типа роли
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProjectRoleTypeRequest'
+        required: true
+      responses:
+        '200':
+          description: Созданный тип роли
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateProjectRoleTypeResponse'
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление типами ролей. Нужна роль с
+            CanManageProjectRoleTypes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to manage project role types
+        '422':
+          description: Тип роли не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: ROLE_TYPE_NOT_FOUND
+                msg: Project role type not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/checkpoints/{checkpointId}:
+    get:
+      tags:
+      - checkpoint
+      operationId: getProjectsCheckpointsCheckpointid
+      parameters:
+      - name: checkpointId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectCheckpoints'
+        '403':
+          description: You do not have permission to edit checkpoints.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit checkpoints
+        '404':
+          description: Checkpoint not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_NOT_FOUND
+                msg: Checkpoint not found
+        '409':
+          description: Checkpoint date ranges must not overlap.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_OVERLAP
+                msg: Checkpoint date range overlaps an existing checkpoint
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    put:
+      tags:
+      - checkpoint
+      operationId: putProjectsCheckpointsCheckpointid
+      parameters:
+      - name: checkpointId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Чекпоинты для обновления
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCheckpointPayload'
+        required: true
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: integer
+                format: int32
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: You do not have permission to edit checkpoints.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit checkpoints
+        '404':
+          description: Checkpoint not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_NOT_FOUND
+                msg: Checkpoint not found
+        '409':
+          description: Checkpoint date ranges must not overlap.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_OVERLAP
+                msg: Checkpoint date range overlaps an existing checkpoint
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    delete:
+      tags:
+      - checkpoint
+      operationId: deleteProjectsCheckpointsCheckpointid
+      parameters:
+      - name: checkpointId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: integer
+                format: int32
+        '403':
+          description: You do not have permission to edit checkpoints.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit checkpoints
+        '404':
+          description: Checkpoint not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_NOT_FOUND
+                msg: Checkpoint not found
+        '409':
+          description: Checkpoint date ranges must not overlap.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_OVERLAP
+                msg: Checkpoint date range overlaps an existing checkpoint
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/checkpoints/current:
+    get:
+      tags:
+      - checkpoint
+      operationId: getProjectsCheckpointsCurrent
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectCheckpoints'
+        '403':
+          description: You do not have permission to edit checkpoints.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit checkpoints
+        '404':
+          description: Checkpoint not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_NOT_FOUND
+                msg: Checkpoint not found
+        '409':
+          description: Checkpoint date ranges must not overlap.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_OVERLAP
+                msg: Checkpoint date range overlaps an existing checkpoint
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /auth/status:
+    get:
+      tags:
+      - auth
+      operationId: getAuthStatus
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserIDResp'
+        '401':
+          description: Отсутствует или недействителен access token. Требуется авторизация.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: AUTHORIZATION_FAILED
+                msg: Access token cookie is missing or invalid. Authorization failed
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /users/me:
+    get:
+      tags:
+      - user
+      operationId: getUsersMe
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Профиль текущего пользователя. Поле roles содержит структуры
+            разных ролей.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '403':
+          description: Отсутствует или недействителен access token. Требуется авторизация.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: AUTHORIZATION_FAILED
+                msg: Access token cookie is missing or invalid. Authorization failed
+        '422':
+          description: Пользователь не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: USER_NOT_FOUND
+                msg: User not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    patch:
+      tags:
+      - user
+      operationId: patchUsersMe
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Поля профиля для частичного обновления
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileMetaRequest'
+        required: true
+      responses:
+        '200':
+          description: Профиль обновлен
+        '400':
+          description: 'Ошибка валидации запроса, возможные коды: КОД_ПЕНИС, INVALID_LENGTH'
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: КОД_ПЕНИС
+                msg: 'Inappropriate phrase found: ${word}'
+        '403':
+          description: Отсутствует или недействителен access token. Требуется авторизация.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: AUTHORIZATION_FAILED
+                msg: Access token cookie is missing or invalid. Authorization failed
+        '422':
+          description: Пользователь не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: USER_NOT_FOUND
+                msg: User not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /users/me/profilePicture:
+    put:
+      tags:
+      - user
+      operationId: putUsersMeProfilepicture
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: URL кастомного аватара (например, из POST /files/upload). После
+          установки аватар перестаёт синхронизироваться c API университета. null очищает
+          аватар.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfilePictureRequest'
+        required: true
+      responses:
+        '200':
+          description: Аватар обновлен
+        '400':
+          description: 'Ошибка валидации запроса, возможные коды: КОД_ПЕНИС, INVALID_LENGTH'
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: КОД_ПЕНИС
+                msg: 'Inappropriate phrase found: ${word}'
+        '403':
+          description: Отсутствует или недействителен access token. Требуется авторизация.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: AUTHORIZATION_FAILED
+                msg: Access token cookie is missing or invalid. Authorization failed
+        '422':
+          description: Пользователь не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: USER_NOT_FOUND
+                msg: User not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /users/{targetId}/roles/{roleName}:
+    put:
+      tags:
+      - user
+      operationId: putUsersTargetidRolesRolename
+      parameters:
+      - name: targetId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: roleName
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '204':
+          description: Роль назначена
+        '400':
+          description: 'Ошибка назначения роли. Возможные коды: AUTO_MANAGED, INSUFFICIENT_PERMISSIONS,
+            UNKNOWN_ROLE.'
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: AUTO_MANAGED
+                msg: Role {роль} is managed automatically by the system and cannot
+                  be set manually
+        '401':
+          description: Отсутствует или недействителен access token. Требуется авторизация.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: AUTHORIZATION_FAILED
+                msg: Access token cookie is missing or invalid. Authorization failed
+        '422':
+          description: Пользователь не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: USER_NOT_FOUND
+                msg: User not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    delete:
+      tags:
+      - user
+      operationId: deleteUsersTargetidRolesRolename
+      parameters:
+      - name: targetId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: roleName
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Роль отозвана
+        '400':
+          description: 'Ошибка отзыва роли. Возможные коды: ADMIN_SUICIDE, AUTO_MANAGED,
+            INSUFFICIENT_PERMISSIONS, UNSUPPORTED_ROLE.'
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
+                - $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: ADMIN_SUICIDE
+                msg: You cannot revoke your own administrator capabilities
+        '403':
+          description: Отсутствует или недействителен access token. Требуется авторизация.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: AUTHORIZATION_FAILED
+                msg: Access token cookie is missing or invalid. Authorization failed
+        '422':
+          description: Пользователь не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: USER_NOT_FOUND
+                msg: User not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/status/{status}:
+    post:
+      tags:
+      - project
+      operationId: postProjectsProjectidStatusStatus
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: status
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Опциональный комментарий модератора (обязателен только для переходов
+          в NeedsRework и Rejected)
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectStatusRequest'
+        required: false
+      responses:
+        '204':
+          description: Статус проекта успешно изменен
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/review:
+    get:
+      tags:
+      - project
+      operationId: getProjectsProjectidReview
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Комментарий модератора к проекту
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModeratorCommentResponse'
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/promoted:
+    patch:
+      tags:
+      - project
+      operationId: patchProjectsProjectidPromoted
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Обновление статуса продвижения проекта
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromoteProjectRequest'
+        required: true
+      responses:
+        '204':
+          description: Статус продвижения успешно обновлен
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/like:
+    post:
+      tags:
+      - project
+      operationId: postProjectsProjectidLike
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Лайк поставлен
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    delete:
+      tags:
+      - project
+      operationId: deleteProjectsProjectidLike
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Лайк убран
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /me/projects/liked:
+    get:
+      tags:
+      - project
+      operationId: getMeProjectsLiked
+      parameters:
+      - name: offset
+        in: query
+        description: Смещение
+        required: false
+        schema:
+          default: 0
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: Лимит (макс. 100)
+        required: false
+        schema:
+          default: 20
+          type: integer
+          format: int32
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Лайкнутые проекты текущего пользователя
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectSearchResponse'
+        '400':
+          description: 'Invalid value for: query parameter offset, Invalid value for:
+            query parameter limit'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '422':
+          description: Проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /me/projects/managed:
+    get:
+      tags:
+      - project
+      operationId: getMeProjectsManaged
+      parameters:
+      - name: offset
+        in: query
+        description: Смещение
+        required: false
+        schema:
+          default: 0
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: Лимит (макс. 100)
+        required: false
+        schema:
+          default: 20
+          type: integer
+          format: int32
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Проекты, которыми управляет текущий пользователь
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectSearchResponse'
+        '400':
+          description: 'Invalid value for: query parameter offset, Invalid value for:
+            query parameter limit'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '422':
+          description: Проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /me/projects/participating:
+    get:
+      tags:
+      - project
+      operationId: getMeProjectsParticipating
+      parameters:
+      - name: offset
+        in: query
+        description: Смещение
+        required: false
+        schema:
+          default: 0
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: Лимит (макс. 100)
+        required: false
+        schema:
+          default: 20
+          type: integer
+          format: int32
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Проекты, в которых участвует текущий пользователь
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectSearchResponse'
+        '400':
+          description: 'Invalid value for: query parameter offset, Invalid value for:
+            query parameter limit'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '422':
+          description: Проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /me/projects/applied:
+    get:
+      tags:
+      - project
+      operationId: getMeProjectsApplied
+      parameters:
+      - name: offset
+        in: query
+        description: Смещение
+        required: false
+        schema:
+          default: 0
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: Лимит (макс. 100)
+        required: false
+        schema:
+          default: 20
+          type: integer
+          format: int32
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Проекты, на которые текущий пользователь подал заявку
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectSearchResponse'
+        '400':
+          description: 'Invalid value for: query parameter offset, Invalid value for:
+            query parameter limit'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '422':
+          description: Проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /me/projects/draft:
+    get:
+      tags:
+      - project
+      operationId: getMeProjectsDraft
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Черновик проекта текущего пользователя
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectDraftResponse'
+        '422':
+          description: Проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    put:
+      tags:
+      - project
+      operationId: putMeProjectsDraft
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Произвольный JSON черновика (не валидируется)
+        content:
+          application/json:
+            schema: {}
+        required: true
+      responses:
+        '204':
+          description: Черновик сохранен
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '422':
+          description: Проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    delete:
+      tags:
+      - project
+      operationId: deleteMeProjectsDraft
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Черновик удален
+        '422':
+          description: Проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/team/{userId}:
+    delete:
+      tags:
+      - project
+      operationId: deleteProjectsProjectidTeamUserid
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Студент успешно исключен из команды проекта
+        '400':
+          description: 'Invalid value for: path parameter userId'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '422':
+          description: Проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/proposals:
+    get:
+      tags:
+      - project
+      operationId: getProjectsProposals
+      parameters:
+      - name: offset
+        in: query
+        description: Смещение
+        required: false
+        schema:
+          default: 0
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: Лимит (макс. 100)
+        required: false
+        schema:
+          default: 20
+          type: integer
+          format: int32
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Список ожидающих заявок на обновление проектов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalListResponse'
+        '400':
+          description: 'Invalid value for: query parameter offset, Invalid value for:
+            query parameter limit'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/proposal:
+    get:
+      tags:
+      - project
+      operationId: getProjectsProjectidProposal
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Ожидающая заявка на обновление проекта
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalResponse'
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    delete:
+      tags:
+      - project
+      operationId: deleteProjectsProjectidProposal
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Заявка на обновление успешно отозвана
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/proposals/{proposalId}/review:
+    post:
+      tags:
+      - project
+      operationId: postProjectsProposalsProposalidReview
+      parameters:
+      - name: proposalId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: 'Вердикт модератора: Approved или Rejected (с комментарием)'
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewProposalRequest'
+        required: true
+      responses:
+        '204':
+          description: Вердикт по заявке успешно вынесен
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/my-proposal:
+    get:
+      tags:
+      - project
+      operationId: getProjectsProjectidMy-proposal
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Ожидающая заявка автора на обновление проекта
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalResponse'
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    delete:
+      tags:
+      - project
+      operationId: deleteProjectsProjectidMy-proposal
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Заявка автора на обновление успешно отозвана
+        '403':
+          description: Недостаточно прав на создание нового проекта.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You can't manage projects
+        '422':
+          description: Указанный проект не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: PROJECT_NOT_FOUND
+                msg: PROJECT not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /role-types/{roleTypeId}:
+    put:
+      tags:
+      - role-types
+      operationId: putRole-typesRoletypeid
+      parameters:
+      - name: roleTypeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для обновления типа роли
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectRoleTypeRequest'
+        required: true
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление типами ролей. Нужна роль с
+            CanManageProjectRoleTypes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to manage project role types
+        '422':
+          description: Тип роли не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: ROLE_TYPE_NOT_FOUND
+                msg: Project role type not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    delete:
+      tags:
+      - role-types
+      operationId: deleteRole-typesRoletypeid
+      parameters:
+      - name: roleTypeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Ошибка валидации запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INVALID_REQ
+                msg: Invalid request body or validation failed
+        '403':
+          description: Недостаточно прав на управление типами ролей. Нужна роль с
+            CanManageProjectRoleTypes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to manage project role types
+        '422':
+          description: Тип роли не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: ROLE_TYPE_NOT_FOUND
+                msg: Project role type not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/checkpoints:
+    get:
+      tags:
+      - checkpoint
+      operationId: getProjectsCheckpoints
+      parameters:
+      - name: offset
+        in: query
+        description: Offset for pagination
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: Limit for pagination
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckpointListResponse'
+        '400':
+          description: 'Invalid value for: query parameter offset, Invalid value for:
+            query parameter limit'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: You do not have permission to edit checkpoints.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit checkpoints
+        '404':
+          description: Checkpoint not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_NOT_FOUND
+                msg: Checkpoint not found
+        '409':
+          description: Checkpoint date ranges must not overlap.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_OVERLAP
+                msg: Checkpoint date range overlaps an existing checkpoint
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    post:
+      tags:
+      - checkpoint
+      operationId: postProjectsCheckpoints
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Чекпоинты для создания
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCheckpointPayload'
+        required: true
+      responses:
+        '200':
+          description: ID созданного набора чекпоинтов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateCheckpointResponse'
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: You do not have permission to edit checkpoints.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to edit checkpoints
+        '404':
+          description: Checkpoint not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_NOT_FOUND
+                msg: Checkpoint not found
+        '409':
+          description: Checkpoint date ranges must not overlap.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: CHECKPOINT_OVERLAP
+                msg: Checkpoint date range overlaps an existing checkpoint
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /applications:
+    get:
+      tags:
+      - application
+      operationId: getApplications
+      parameters:
+      - name: mode
+        in: query
+        description: AsStudent — мои заявки, AsOwner — заявки на мои проекты
+        required: true
+        schema:
+          type: string
+      - name: type
+        in: query
+        description: 'Фильтр по типу: Application или Invitation (опционально)'
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        description: Фильтр по статусу заявки (опционально)
+        required: false
+        schema:
+          type: string
+      - name: projectId
+        in: query
+        description: Фильтр по проекту (опционально)
+        required: false
+        schema:
+          type: string
+      - name: offset
+        in: query
+        description: Смещение для пагинации
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        description: Лимит для пагинации
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Список заявок
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListApplicationsResponse'
+        '400':
+          description: Ошибка валидации.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: ROLE_FULL
+                msg: No free spots available on this role
+        '403':
+          description: Недостаточно прав или заявка принадлежит другому проекту.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to do this.
+        '422':
+          description: Заявка или роль не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: APPLICATION_NOT_FOUND
+                msg: Application not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+    post:
+      tags:
+      - application
+      operationId: postApplications
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Данные для создания заявки или приглашения на роль
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateApplicationRequest'
+        required: true
+      responses:
+        '200':
+          description: ID созданной заявки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateApplicationResponse'
+        '400':
+          description: Ошибка валидации.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: ROLE_FULL
+                msg: No free spots available on this role
+        '403':
+          description: Недостаточно прав или заявка принадлежит другому проекту.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to do this.
+        '422':
+          description: Заявка или роль не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: APPLICATION_NOT_FOUND
+                msg: Application not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /applications/{applicationId}/status/{status}:
+    post:
+      tags:
+      - application
+      operationId: postApplicationsApplicationidStatusStatus
+      parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: status
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Статус заявки успешно обновлён
+        '400':
+          description: Ошибка валидации.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: ROLE_FULL
+                msg: No free spots available on this role
+        '403':
+          description: Недостаточно прав или заявка принадлежит другому проекту.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: INSUFFICIENT_PERMISSIONS
+                msg: You do not have permission to do this.
+        '422':
+          description: Заявка или роль не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: APPLICATION_NOT_FOUND
+                msg: Application not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /files/upload:
+    post:
+      tags:
+      - files
+      operationId: postFilesUpload
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: URL загруженного изображения
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadResponse'
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/sprints/{sprintId}/grading-status:
+    get:
+      tags:
+      - timesheet
+      operationId: getProjectsProjectidSprintsSprintidGrading-status
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: sprintId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Матрица оценивания студентов за спринт
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SprintGradingStatusResponse'
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/timesheet/summary:
+    get:
+      tags:
+      - timesheet
+      operationId: getProjectsProjectidTimesheetSummary
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Сводная ведомость часов студентов по всем спринтам проекта
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectTimesheetSummaryResponse'
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /projects/{projectId}/sprints/{sprintId}/hours:
+    post:
+      tags:
+      - timesheet
+      operationId: postProjectsProjectidSprintsSprintidHours
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: sprintId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Пакетная передача часов студентов за недели спринта
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitSprintHoursPayload'
+        required: true
+      responses:
+        '204':
+          description: Часы успешно сохранены
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /admin/projects/{projectId}/unblock:
+    post:
+      tags:
+      - timesheet
+      operationId: postAdminProjectsProjectidUnblock
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Проект успешно временно разблокирован
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /complaints:
+    post:
+      tags:
+      - complaint
+      operationId: postComplaints
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Жалоба на профиль студента
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FileComplaintRequest'
+        required: true
+      responses:
+        '200':
+          description: ID зарегистрированной жалобы
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileComplaintResponse'
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '422':
+          description: Жалоба не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: COMPLAINT_NOT_FOUND
+                msg: Complaint not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /moderation/complaints:
+    get:
+      tags:
+      - complaint
+      operationId: getModerationComplaints
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          default: 0
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        required: false
+        schema:
+          default: 20
+          type: integer
+          format: int32
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Список ожидающих рассмотрения жалоб
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComplaintSearchResponse'
+        '400':
+          description: 'Invalid value for: query parameter offset, Invalid value for:
+            query parameter limit'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '422':
+          description: Жалоба не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: COMPLAINT_NOT_FOUND
+                msg: Complaint not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /moderation/complaints/{id}:
+    put:
+      tags:
+      - complaint
+      operationId: putModerationComplaintsId
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      requestBody:
+        description: Решение модератора по жалобе
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveComplaintRequest'
+        required: true
+      responses:
+        '204':
+          description: Жалоба обработана
+        '400':
+          description: 'Invalid value for: body'
+          content:
+            text/plain:
+              schema:
+                type: string
+        '422':
+          description: Жалоба не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: COMPLAINT_NOT_FOUND
+                msg: Complaint not found
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /users/me/scores:
+    get:
+      tags:
+      - score
+      operationId: getUsersMeScores
+      parameters:
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Текущий баланс баллов авторизованного пользователя
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentScoreResponse'
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+  /users/{targetId}/scores:
+    get:
+      tags:
+      - score
+      operationId: getUsersTargetidScores
+      parameters:
+      - name: targetId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: accessToken
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Текущий баланс баллов пользователя (доступно самому пользователю
+            или администратору)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentScoreResponse'
+        '400':
+          description: 'Invalid value for: path parameter targetId'
+          content:
+            text/plain:
+              schema:
+                type: string
+        default:
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+components:
+  schemas:
+    AdminUseCase:
+      title: AdminUseCase
+      type: object
+    AudienceSegment:
+      title: AudienceSegment
+      type: object
+      required:
+      - title
+      - description
+      properties:
+        title:
+          type: string
+        minAge:
+          type: integer
+          format: int32
+        maxAge:
+          type: integer
+          format: int32
+        description:
+          type: string
+    AudienceSegmentUpdate:
+      title: AudienceSegmentUpdate
+      type: object
+      required:
+      - title
+      - description
+      properties:
+        title:
+          type: string
+        minAge:
+          type: integer
+          format: int32
+        maxAge:
+          type: integer
+          format: int32
+        description:
+          type: string
+    Case:
+      title: Case
+      type: object
+      required:
+      - partnerId
+      - meta
+      - checkpoints
+      - prdMeta
+      - primaryTagId
+      - type
+      properties:
+        partnerId:
+          description: 'Уникальный идентификатор партнера (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
+        meta:
+          $ref: '#/components/schemas/ProjectMeta'
+        roles:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/CreateProjectRolePayload'
+        checkpoints:
+          description: 'Уникальный идентификатор набора чекпоинтов (NanoId, 16 символов,
+            алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
+        customCheckpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
+        prdMeta:
+          $ref: '#/components/schemas/CasePrdMeta'
+        primaryTagId:
+          type: string
+        tagIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        repository:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        taskTracker:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        otherPlatforms:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        type:
+          type: string
+          const: Case
+    Case1:
+      title: Case
+      type: object
+      required:
+      - type
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleUpdateDto'
+        roleIdsToDelete:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        primaryTagId:
+          type: string
+        tagIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        repository:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        taskTracker:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        otherPlatforms:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        customCheckpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
+        prdMeta:
+          $ref: '#/components/schemas/UpdateCasePrdMeta'
+        type:
+          type: string
+          const: Case
+    CasePrdMeta:
+      title: CasePrdMeta
+      type: object
+      required:
+      - prerequisites
+      - projectGoal
+      - problemStatement
+      properties:
+        prerequisites:
+          type: string
+        audience:
+          type: array
+          items:
+            $ref: '#/components/schemas/AudienceSegment'
+        projectGoal:
+          type: string
+        functional:
+          type: array
+          items:
+            type: string
+        problemStatement:
+          type: string
+    CaseProjectResponse:
+      title: CaseProjectResponse
+      type: object
+      required:
+      - id
+      - ownerId
+      - partner
+      - status
+      - meta
+      - checkpoints
+      - primaryTag
+      - prdMeta
+      - isPromoted
+      properties:
+        id:
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        ownerId:
+          type: integer
+          format: int32
+        partner:
+          $ref: '#/components/schemas/ProjectPartner'
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+        meta:
+          $ref: '#/components/schemas/ProjectMeta'
+        checkpoints:
+          $ref: '#/components/schemas/ProjectCheckpoints'
+        customCheckpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
+        roles:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ProjectRoleView'
+        primaryTag:
+          $ref: '#/components/schemas/ProjectTag'
+        tags:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ProjectTag'
+        prdMeta:
+          $ref: '#/components/schemas/CasePrdMeta'
+        repository:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        taskTracker:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        otherPlatforms:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        isPromoted:
+          type: boolean
+        isLikedByMe:
+          type: boolean
+        hasPendingProposal:
+          type: boolean
+    CheckpointListResponse:
+      title: CheckpointListResponse
+      type: object
+      required:
+      - total
+      - offset
+      - limit
+      properties:
+        checkpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoints'
+        total:
+          type: integer
+          format: int64
+        offset:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+    CodeReq:
+      title: CodeReq
+      type: object
+      required:
+      - code
+      - codeVerifier
+      properties:
+        code:
+          type: string
+        codeVerifier:
+          type: string
+    Complaint:
+      title: Complaint
+      type: object
+      required:
+      - id
+      - reporterId
+      - targetUserId
+      - reason
+      - status
+      - createdAt
+      properties:
+        id:
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        reporterId:
+          type: integer
+          format: int32
+        targetUserId:
+          type: integer
+          format: int32
+        reason:
+          type: string
+        status:
+          $ref: '#/components/schemas/ComplaintStatus'
+        createdAt:
+          type: string
+          format: date-time
+        resolvedAt:
+          type: string
+          format: date-time
+        resolvedBy:
+          type: integer
+          format: int32
+    ComplaintSearchResponse:
+      title: ComplaintSearchResponse
+      type: object
+      required:
+      - total
+      - offset
+      - limit
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Complaint'
+        total:
+          type: integer
+          format: int64
+        offset:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+    ComplaintStatus:
+      title: ComplaintStatus
+      type: string
+      enum:
+      - Dismissed
+      - Pending
+      - Resolved
+    CreateApplicationRequest:
+      title: CreateApplicationRequest
+      type: object
+      required:
+      - roleId
+      - type
+      properties:
+        roleId:
+          type: string
+        type:
+          $ref: '#/components/schemas/ProjectRoleApplicationType'
+        studentId:
+          type: integer
+          format: int32
+    CreateApplicationResponse:
+      title: CreateApplicationResponse
+      type: object
+      required:
+      - applicationId
+      properties:
+        applicationId:
+          description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+    CreateCheckpointPayload:
+      title: CreateCheckpointPayload
+      type: object
+      properties:
+        checkpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
+    CreateCheckpointResponse:
+      title: CreateCheckpointResponse
+      type: object
+      required:
+      - checkpointId
+      properties:
+        checkpointId:
+          description: 'Уникальный идентификатор набора чекпоинтов (NanoId, 16 символов,
+            алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
+    CreatePartnerRequest:
+      title: CreatePartnerRequest
+      type: object
+      required:
+      - name
+      properties:
+        name:
+          type: string
+        profilePicture:
+          type: string
+    CreatePartnerResponse:
+      title: CreatePartnerResponse
+      type: object
+      required:
+      - partnerId
+      properties:
+        partnerId:
+          description: 'Уникальный идентификатор партнера (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
+    CreatePlatformRequest:
+      title: CreatePlatformRequest
+      type: object
+      required:
+      - name
+      - category
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+          enum:
+          - Repository
+          - TaskTracker
+          - OtherPlatforms
+    CreatePlatformResponse:
+      title: CreatePlatformResponse
+      type: object
+      required:
+      - platformId
+      properties:
+        platformId:
+          type: string
+    CreateProjectRequest:
+      title: CreateProjectRequest
+      oneOf:
+      - $ref: '#/components/schemas/Case'
+      - $ref: '#/components/schemas/Real'
+      - $ref: '#/components/schemas/Study'
+      discriminator:
+        propertyName: type
+        mapping:
+          Case: '#/components/schemas/Case'
+          Real: '#/components/schemas/Real'
+          Study: '#/components/schemas/Study'
+    CreateProjectResponse:
+      title: CreateProjectResponse
+      type: object
+      required:
+      - projectId
+      properties:
+        projectId:
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+    CreateProjectRolePayload:
+      title: CreateProjectRolePayload
+      type: object
+      required:
+      - roleTypeId
+      - placesCount
+      - minPlacesCount
+      properties:
+        roleTypeId:
+          type: string
+        placesCount:
+          type: integer
+          format: int32
+        minPlacesCount:
+          type: integer
+          format: int32
+        skillIds:
+          type: array
+          uniqueItems: true
+          items:
+            description: 'Уникальный идентификатор скила (NanoId, 16 символов, алфавит:
+              "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+            type: string
+            format: nanoid
+    CreateProjectRoleTypeRequest:
+      title: CreateProjectRoleTypeRequest
+      type: object
+      required:
+      - name
+      properties:
+        name:
+          type: string
+    CreateProjectRoleTypeResponse:
+      title: CreateProjectRoleTypeResponse
+      type: object
+      required:
+      - roleTypeId
+      properties:
+        roleTypeId:
+          type: string
+    CreateSkillOutputPayload:
+      title: CreateSkillOutputPayload
+      type: object
+      required:
+      - skillId
+      properties:
+        skillId:
+          description: 'Уникальный идентификатор скила (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+    CreateSkillPayload:
+      title: CreateSkillPayload
+      type: object
+      required:
+      - skillName
+      - roleTypeId
+      properties:
+        skillName:
+          type: string
+        roleTypeId:
+          type: string
+    CreateTagGroupRequest:
+      title: CreateTagGroupRequest
+      type: object
+      required:
+      - groupName
+      properties:
+        groupName:
+          type: string
+    CreateTagGroupResponse:
+      title: CreateTagGroupResponse
+      type: object
+      required:
+      - groupId
+      properties:
+        groupId:
+          type: string
+    CreateTagRequest:
+      title: CreateTagRequest
+      type: object
+      required:
+      - tagName
+      - groupId
+      properties:
+        tagName:
+          type: string
+        groupId:
+          type: string
+    CreateTagResponse:
+      title: CreateTagResponse
+      type: object
+      required:
+      - tagId
+      properties:
+        tagId:
+          type: string
+    CuratorUseCase:
+      title: CuratorUseCase
+      type: object
+    DefaultUseCase:
+      title: DefaultUseCase
+      type: object
+    DtoAudienceSegmentUpdate:
+      title: DtoAudienceSegmentUpdate
+      type: object
+      required:
+      - title
+      - description
+      properties:
+        title:
+          type: string
+        minAge:
+          type: integer
+          format: int32
+        maxAge:
+          type: integer
+          format: int32
+        description:
+          type: string
+    ErrorPayload:
+      title: ErrorPayload
+      type: object
+      required:
+      - code
+      - msg
+      properties:
+        code:
+          type: string
+        msg:
+          type: string
+    FileComplaintRequest:
+      title: FileComplaintRequest
+      type: object
+      required:
+      - targetUserId
+      - reason
+      properties:
+        targetUserId:
+          type: integer
+          format: int32
+        reason:
+          type: string
+    FileComplaintResponse:
+      title: FileComplaintResponse
+      type: object
+      required:
+      - id
+      properties:
+        id:
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+    FindUserCardResponse:
+      title: FindUserCardResponse
+      type: object
+      required:
+      - total
+      - offset
+      - limit
+      properties:
+        users:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserCard'
+        total:
+          type: integer
+          format: int32
+        offset:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+    GradingState:
+      title: GradingState
+      type: string
+      enum:
+      - BlockedOverdue
+      - Closed
+      - DangerNeedsGrading
+      - LockedBeforeMidweek
+      - Open
+      - WarningNeedsGrading
+    ListApplicationsResponse:
+      title: ListApplicationsResponse
+      type: object
+      required:
+      - total
+      - offset
+      - limit
+      properties:
+        applications:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectRoleApplication'
+        total:
+          type: integer
+          format: int64
+        offset:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+    Map_RoleResponseUpdate:
+      title: Map_RoleResponseUpdate
+      type: object
+      additionalProperties:
+        $ref: '#/components/schemas/RoleResponseUpdate'
+    MentorUseCase:
+      title: MentorUseCase
+      type: object
+    ModeratorCommentResponse:
+      title: ModeratorCommentResponse
+      type: object
+      properties:
+        comment:
+          type: string
+    ModeratorUseCase:
+      title: ModeratorUseCase
+      type: object
+    PartnerListResponse:
+      title: PartnerListResponse
+      type: object
+      required:
+      - total
+      - offset
+      - limit
+      properties:
+        partners:
+          type: array
+          items:
+            $ref: '#/components/schemas/PartnerResponse'
+        total:
+          type: integer
+          format: int64
+        offset:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+    PartnerResponse:
+      title: PartnerResponse
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          description: 'Уникальный идентификатор партнера (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
+        name:
+          type: string
+        profilePicture:
+          type: string
+    Platform:
+      title: Platform
+      type: object
+      required:
+      - platformId
+      - name
+      - category
+      properties:
+        platformId:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          enum:
+          - Repository
+          - TaskTracker
+          - OtherPlatforms
+    PlatformCategoryWithPlatformsResponse:
+      title: PlatformCategoryWithPlatformsResponse
+      type: object
+      required:
+      - category
+      properties:
+        category:
+          type: string
+          enum:
+          - Repository
+          - TaskTracker
+          - OtherPlatforms
+        platforms:
+          type: array
+          items:
+            $ref: '#/components/schemas/Platform'
+    ProjectCheckpoint:
+      title: ProjectCheckpoint
+      type: object
+      required:
+      - title
+      - deadline
+      properties:
+        title:
+          type: string
+        deadline:
+          type: string
+          format: date
+    ProjectCheckpoints:
+      title: ProjectCheckpoints
+      type: object
+      required:
+      - id
+      properties:
+        id:
+          description: 'Уникальный идентификатор набора чекпоинтов (NanoId, 16 символов,
+            алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
+        checkpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
+    ProjectDraftResponse:
+      title: ProjectDraftResponse
+      type: object
+      required:
+      - data
+      - updatedAt
+      properties:
+        data: {}
+        updatedAt:
+          type: string
+          format: date-time
+    ProjectMeta:
+      title: ProjectMeta
+      type: object
+      required:
+      - title
+      - description
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+    ProjectPartner:
+      title: ProjectPartner
+      type: object
+      required:
+      - projectPartnerId
+      - name
+      properties:
+        projectPartnerId:
+          description: 'Уникальный идентификатор партнера (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
+        name:
+          type: string
+        profilePicture:
+          type: string
+    ProjectPlatformLink:
+      title: ProjectPlatformLink
+      type: object
+      required:
+      - platformId
+      - name
+      - url
+      properties:
+        platformId:
+          type: string
+        name:
+          type: string
+        url:
+          type: string
+    ProjectResponse:
+      title: ProjectResponse
+      oneOf:
+      - $ref: '#/components/schemas/CaseProjectResponse'
+      - $ref: '#/components/schemas/RealProjectResponse'
+      - $ref: '#/components/schemas/StudyProjectResponse'
+    ProjectRoleApplication:
+      title: ProjectRoleApplication
+      type: object
+      required:
+      - applicationID
+      - studentID
+      - roleID
+      - projectID
+      - createdAt
+      - status
+      - applicationType
+      properties:
+        applicationID:
+          description: 'Уникальный идентификатор проекта (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        studentID:
+          type: integer
+          format: int32
+        roleID:
+          type: string
+        projectID:
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        createdAt:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/ProjectRoleApplicationStatus'
+        applicationType:
+          $ref: '#/components/schemas/ProjectRoleApplicationType'
+    ProjectRoleApplicationStatus:
+      title: ProjectRoleApplicationStatus
+      type: string
+      enum:
+      - Approved
+      - Cancelled
+      - Closed
+      - Pending
+      - Rejected
+    ProjectRoleApplicationType:
+      title: ProjectRoleApplicationType
+      type: string
+      enum:
+      - Application
+      - Invitation
+    ProjectRoleType:
+      title: ProjectRoleType
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    ProjectRoleView:
+      title: ProjectRoleView
+      type: object
+      required:
+      - roleId
+      - roleType
+      - placesCount
+      - minPlacesCount
+      - applicationsCount
+      - relevance
+      properties:
+        roleId:
+          type: string
+        roleType:
+          $ref: '#/components/schemas/ProjectRoleType'
+        placesCount:
+          type: integer
+          format: int32
+        minPlacesCount:
+          type: integer
+          format: int32
+        places:
+          type: array
+          uniqueItems: true
+          items:
+            type: integer
+            format: int32
+        skills:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Skill'
+        applicationsCount:
+          type: integer
+          format: int32
+        isAppliedByMe:
+          type: boolean
+        relevance:
+          type: number
+          format: double
+    ProjectSearchResponse:
+      title: ProjectSearchResponse
+      type: object
+      required:
+      - total
+      - offset
+      - limit
+      properties:
+        hits:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectResponse'
+        total:
+          type: integer
+          format: int64
+        offset:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+    ProjectStatus:
+      title: ProjectStatus
+      type: string
+      enum:
+      - Completed
+      - InProgress
+      - NeedsRework
+      - NotImplemented
+      - Pending
+      - Recruiting
+      - RecruitmentCompleted
+      - Rejected
+    ProjectTag:
+      title: ProjectTag
+      type: object
+      required:
+      - tagId
+      - tagName
+      - groupId
+      properties:
+        tagId:
+          type: string
+        tagName:
+          type: string
+        groupId:
+          type: string
+    ProjectTimesheetSummaryResponse:
+      title: ProjectTimesheetSummaryResponse
+      type: object
+      required:
+      - projectId
+      properties:
+        projectId:
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        students:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentTimesheetSummary'
+    PromoteProjectRequest:
+      title: PromoteProjectRequest
+      type: object
+      required:
+      - isPromoted
+      properties:
+        isPromoted:
+          type: boolean
+    ProposalListResponse:
+      title: ProposalListResponse
+      type: object
+      required:
+      - total
+      - offset
+      - limit
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProposalResponse'
+        total:
+          type: integer
+          format: int64
+        offset:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+    ProposalResponse:
+      title: ProposalResponse
+      type: object
+      required:
+      - id
+      - projectId
+      - authorId
+      - patch
+      - status
+      - createdAt
+      properties:
+        id:
+          description: Уникальный идентификатор заявки на изменение проекта (NanoId,
+            16 символов)
+          type: string
+          format: nanoid
+        projectId:
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        authorId:
+          type: integer
+          format: int32
+        patch:
+          $ref: '#/components/schemas/UpdateProjectRequest'
+        status:
+          $ref: '#/components/schemas/ProposalStatus'
+        moderatorId:
+          type: integer
+          format: int32
+        moderatorComment:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        reviewedAt:
+          type: string
+          format: date-time
+    ProposalStatus:
+      title: ProposalStatus
+      type: string
+      enum:
+      - Approved
+      - Pending
+      - Rejected
+    Real:
+      title: Real
+      type: object
+      required:
+      - partnerId
+      - meta
+      - checkpoints
+      - prdMeta
+      - primaryTagId
+      - type
+      properties:
+        partnerId:
+          description: 'Уникальный идентификатор партнера (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
+        meta:
+          $ref: '#/components/schemas/ProjectMeta'
+        roles:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/CreateProjectRolePayload'
+        checkpoints:
+          description: 'Уникальный идентификатор набора чекпоинтов (NanoId, 16 символов,
+            алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
+        customCheckpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
+        prdMeta:
+          $ref: '#/components/schemas/RealPrdMeta'
+        primaryTagId:
+          type: string
+        tagIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        repository:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        taskTracker:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        otherPlatforms:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        type:
+          type: string
+          const: Real
+    Real1:
+      title: Real
+      type: object
+      required:
+      - type
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleUpdateDto'
+        roleIdsToDelete:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        primaryTagId:
+          type: string
+        tagIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        repository:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        taskTracker:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        otherPlatforms:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        customCheckpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
+        prdMeta:
+          $ref: '#/components/schemas/UpdateRealPrdMeta'
+        type:
+          type: string
+          const: Real
+    RealPrdMeta:
+      title: RealPrdMeta
+      type: object
+      required:
+      - productVision
+      - projectGoal
+      - businessGoal
+      properties:
+        productVision:
+          type: string
+        audience:
+          type: array
+          items:
+            $ref: '#/components/schemas/AudienceSegment'
+        projectGoal:
+          type: string
+        businessGoal:
+          type: string
+        functional:
+          type: array
+          items:
+            type: string
+        nonFunctional:
+          type: array
+          items:
+            type: string
+        businessMetrics:
+          type: array
+          items:
+            type: string
+        projectPlan:
+          type: array
+          items:
+            type: string
+    RealProjectResponse:
+      title: RealProjectResponse
+      type: object
+      required:
+      - id
+      - ownerId
+      - partner
+      - status
+      - meta
+      - checkpoints
+      - primaryTag
+      - prdMeta
+      - isPromoted
+      properties:
+        id:
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        ownerId:
+          type: integer
+          format: int32
+        partner:
+          $ref: '#/components/schemas/ProjectPartner'
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+        meta:
+          $ref: '#/components/schemas/ProjectMeta'
+        checkpoints:
+          $ref: '#/components/schemas/ProjectCheckpoints'
+        customCheckpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
+        roles:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ProjectRoleView'
+        primaryTag:
+          $ref: '#/components/schemas/ProjectTag'
+        tags:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ProjectTag'
+        prdMeta:
+          $ref: '#/components/schemas/RealPrdMeta'
+        repository:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        taskTracker:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        otherPlatforms:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        isPromoted:
+          type: boolean
+        isLikedByMe:
+          type: boolean
+        hasPendingProposal:
+          type: boolean
+    ResolveComplaintRequest:
+      title: ResolveComplaintRequest
+      type: object
+      required:
+      - status
+      properties:
+        status:
+          $ref: '#/components/schemas/ComplaintStatus'
+    ReviewProposalRequest:
+      title: ReviewProposalRequest
+      type: object
+      required:
+      - verdict
+      properties:
+        verdict:
+          $ref: '#/components/schemas/ProposalStatus'
+        comment:
+          type: string
+    RoleResponseUpdate:
+      title: RoleResponseUpdate
+      oneOf:
+      - $ref: '#/components/schemas/AdminUseCase'
+      - $ref: '#/components/schemas/CuratorUseCase'
+      - $ref: '#/components/schemas/DefaultUseCase'
+      - $ref: '#/components/schemas/MentorUseCase'
+      - $ref: '#/components/schemas/ModeratorUseCase'
+      - $ref: '#/components/schemas/RoopUseCase'
+      - $ref: '#/components/schemas/StudentUseCase'
+      - $ref: '#/components/schemas/TeacherUseCase'
+    RoleUpdateDto:
+      title: RoleUpdateDto
+      type: object
+      required:
+      - roleTypeId
+      - placesCount
+      - minPlacesCount
+      properties:
+        roleId:
+          type: string
+        roleTypeId:
+          type: string
+        placesCount:
+          type: integer
+          format: int32
+        minPlacesCount:
+          type: integer
+          format: int32
+    RoopUseCase:
+      title: RoopUseCase
+      type: object
+    Skill:
+      title: Skill
+      type: object
+      required:
+      - skillId
+      - skillName
+      - roleTypeId
+      properties:
+        skillId:
+          description: 'Уникальный идентификатор скила (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        skillName:
+          type: string
+        roleTypeId:
+          type: string
+    SprintGradingStatusResponse:
+      title: SprintGradingStatusResponse
+      type: object
+      required:
+      - sprintId
+      - overallState
+      properties:
+        sprintId:
+          description: Уникальный идентификатор спринта (формат YYYYMM_S1|YYYYMM_S2,
+            например "202609_S1")
+          type: string
+          format: sprint-id
+        overallState:
+          $ref: '#/components/schemas/GradingState'
+        students:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentGradingStatus'
+    SprintResponse:
+      title: SprintResponse
+      type: object
+      required:
+      - id
+      - startDate
+      - endDate
+      - isCurrent
+      properties:
+        id:
+          description: Уникальный идентификатор спринта (формат YYYYMM_S1|YYYYMM_S2,
+            например "202609_S1")
+          type: string
+          format: sprint-id
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        isCurrent:
+          type: boolean
+    StudentGradingStatus:
+      title: StudentGradingStatus
+      type: object
+      required:
+      - studentId
+      - studentName
+      properties:
+        studentId:
+          type: integer
+          format: int32
+        studentName:
+          type: string
+        weeks:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeekGradingStatus'
+    StudentHoursInput:
+      title: StudentHoursInput
+      type: object
+      required:
+      - studentId
+      - weekNumber
+      - hours
+      properties:
+        studentId:
+          type: integer
+          format: int32
+        weekNumber:
+          type: integer
+          format: int32
+        hours:
+          type: integer
+          format: int32
+    StudentMeta:
+      title: StudentMeta
+      type: object
+      required:
+      - group
+      properties:
+        group:
+          type: string
+    StudentScoreResponse:
+      title: StudentScoreResponse
+      type: object
+      required:
+      - userId
+      - totalScore
+      properties:
+        userId:
+          type: integer
+          format: int32
+        totalScore:
+          type: integer
+          format: int32
+    StudentSprintHoursSummary:
+      title: StudentSprintHoursSummary
+      type: object
+      required:
+      - sprintId
+      - totalHours
+      properties:
+        sprintId:
+          description: Уникальный идентификатор спринта (формат YYYYMM_S1|YYYYMM_S2,
+            например "202609_S1")
+          type: string
+          format: sprint-id
+        hoursByWeeks:
+          type: array
+          items:
+            type: integer
+            format: int32
+        totalHours:
+          type: integer
+          format: int32
+    StudentTimesheetSummary:
+      title: StudentTimesheetSummary
+      type: object
+      required:
+      - studentId
+      - studentName
+      - totalHours
+      properties:
+        studentId:
+          type: integer
+          format: int32
+        studentName:
+          type: string
+        totalHours:
+          type: integer
+          format: int32
+        sprints:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentSprintHoursSummary'
+    StudentUseCase:
+      title: StudentUseCase
+      type: object
+      required:
+      - course
+      - school
+      - meta
+      properties:
+        course:
+          type: string
+        school:
+          type: string
+        meta:
+          $ref: '#/components/schemas/StudentMeta'
+    Study:
+      title: Study
+      type: object
+      required:
+      - partnerId
+      - meta
+      - checkpoints
+      - prdMeta
+      - primaryTagId
+      - type
+      properties:
+        partnerId:
+          description: 'Уникальный идентификатор партнера (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
+        meta:
+          $ref: '#/components/schemas/ProjectMeta'
+        roles:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/CreateProjectRolePayload'
+        checkpoints:
+          description: 'Уникальный идентификатор набора чекпоинтов (NanoId, 16 символов,
+            алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
+        customCheckpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
+        prdMeta:
+          $ref: '#/components/schemas/StudyPrdMeta'
+        primaryTagId:
+          type: string
+        tagIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        repository:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        taskTracker:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        otherPlatforms:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        type:
+          type: string
+          const: Study
+    Study1:
+      title: Study
+      type: object
+      required:
+      - type
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleUpdateDto'
+        roleIdsToDelete:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        primaryTagId:
+          type: string
+        tagIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        repository:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        taskTracker:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        otherPlatforms:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        customCheckpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
+        prdMeta:
+          $ref: '#/components/schemas/UpdateStudyPrdMeta'
+        type:
+          type: string
+          const: Study
+    StudyPrdMeta:
+      title: StudyPrdMeta
+      type: object
+      required:
+      - prerequisites
+      - projectGoal
+      properties:
+        prerequisites:
+          type: string
+        projectGoal:
+          type: string
+        keyFunctionality:
+          type: array
+          items:
+            type: string
+    StudyProjectResponse:
+      title: StudyProjectResponse
+      type: object
+      required:
+      - id
+      - ownerId
+      - partner
+      - status
+      - meta
+      - checkpoints
+      - primaryTag
+      - prdMeta
+      - isPromoted
+      properties:
+        id:
+          description: 'Уникальный идентификатор проекта (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        ownerId:
+          type: integer
+          format: int32
+        partner:
+          $ref: '#/components/schemas/ProjectPartner'
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+        meta:
+          $ref: '#/components/schemas/ProjectMeta'
+        checkpoints:
+          $ref: '#/components/schemas/ProjectCheckpoints'
+        customCheckpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
+        roles:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ProjectRoleView'
+        primaryTag:
+          $ref: '#/components/schemas/ProjectTag'
+        tags:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ProjectTag'
+        prdMeta:
+          $ref: '#/components/schemas/StudyPrdMeta'
+        repository:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        taskTracker:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        otherPlatforms:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPlatformLink'
+        isPromoted:
+          type: boolean
+        isLikedByMe:
+          type: boolean
+        hasPendingProposal:
+          type: boolean
+    SubmitSprintHoursPayload:
+      title: SubmitSprintHoursPayload
+      type: object
+      properties:
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentHoursInput'
+    TagGroup:
+      title: TagGroup
+      type: object
+      required:
+      - groupId
+      - groupName
+      properties:
+        groupId:
+          type: string
+        groupName:
+          type: string
+    TagGroupWithTagsResponse:
+      title: TagGroupWithTagsResponse
+      type: object
+      required:
+      - groupId
+      - groupName
+      properties:
+        groupId:
+          type: string
+        groupName:
+          type: string
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectTag'
+    TeacherUseCase:
+      title: TeacherUseCase
+      type: object
+    UpdateCasePrdMeta:
+      title: UpdateCasePrdMeta
+      type: object
+      required:
+      - prerequisites
+      - projectGoal
+      - problemStatement
+      properties:
+        prerequisites:
+          type: string
+        audience:
+          type: array
+          items:
+            $ref: '#/components/schemas/AudienceSegmentUpdate'
+        projectGoal:
+          type: string
+        functional:
+          type: array
+          items:
+            type: string
+        problemStatement:
+          type: string
+    UpdateCheckpointPayload:
+      title: UpdateCheckpointPayload
+      type: object
+      properties:
+        checkpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectCheckpoint'
+    UpdatePlatformRequest:
+      title: UpdatePlatformRequest
+      type: object
+      required:
+      - platformId
+      - name
+      - category
+      properties:
+        platformId:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          enum:
+          - Repository
+          - TaskTracker
+          - OtherPlatforms
+    UpdateProfileMetaRequest:
+      title: UpdateProfileMetaRequest
+      type: object
+      properties:
+        bio:
+          type: string
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserRoleTypeSkillIds'
+        messengers:
+          $ref: '#/components/schemas/UserMessengers'
+        portfolioLink:
+          type: string
+        interests:
+          type: string
+    UpdateProfilePictureRequest:
+      title: UpdateProfilePictureRequest
+      type: object
+      properties:
+        profilePicture:
+          type: string
+    UpdateProjectRequest:
+      title: UpdateProjectRequest
+      oneOf:
+      - $ref: '#/components/schemas/Case1'
+      - $ref: '#/components/schemas/Real1'
+      - $ref: '#/components/schemas/Study1'
+      discriminator:
+        propertyName: type
+        mapping:
+          Case: '#/components/schemas/Case1'
+          Real: '#/components/schemas/Real1'
+          Study: '#/components/schemas/Study1'
+    UpdateProjectRoleTypeRequest:
+      title: UpdateProjectRoleTypeRequest
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    UpdateProjectStatusRequest:
+      title: UpdateProjectStatusRequest
+      type: object
+      properties:
+        comment:
+          type: string
+    UpdateRealPrdMeta:
+      title: UpdateRealPrdMeta
+      type: object
+      required:
+      - productVision
+      - projectGoal
+      - businessGoal
+      properties:
+        productVision:
+          type: string
+        audience:
+          type: array
+          items:
+            $ref: '#/components/schemas/DtoAudienceSegmentUpdate'
+        projectGoal:
+          type: string
+        businessGoal:
+          type: string
+        functional:
+          type: array
+          items:
+            type: string
+        nonFunctional:
+          type: array
+          items:
+            type: string
+        businessMetrics:
+          type: array
+          items:
+            type: string
+        projectPlan:
+          type: array
+          items:
+            type: string
+    UpdateSkillPayload:
+      title: UpdateSkillPayload
+      type: object
+      required:
+      - skillId
+      - skillName
+      - roleTypeId
+      properties:
+        skillId:
+          description: 'Уникальный идентификатор скила (NanoId, 16 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+          type: string
+          format: nanoid
+        skillName:
+          type: string
+        roleTypeId:
+          type: string
+    UpdateStudyPrdMeta:
+      title: UpdateStudyPrdMeta
+      type: object
+      required:
+      - prerequisites
+      - projectGoal
+      properties:
+        prerequisites:
+          type: string
+        projectGoal:
+          type: string
+        keyFunctionality:
+          type: array
+          items:
+            type: string
+    UpdateTagGroupRequest:
+      title: UpdateTagGroupRequest
+      type: object
+      required:
+      - groupId
+      - groupName
+      properties:
+        groupId:
+          type: string
+        groupName:
+          type: string
+    UpdateTagRequest:
+      title: UpdateTagRequest
+      type: object
+      required:
+      - tagId
+      - tagName
+      - groupId
+      properties:
+        tagId:
+          type: string
+        tagName:
+          type: string
+        groupId:
+          type: string
+    UploadResponse:
+      title: UploadResponse
+      type: object
+      required:
+      - url
+      properties:
+        url:
+          type: string
+    UserCard:
+      title: UserCard
+      type: object
+      required:
+      - userId
+      - email
+      - meta
+      properties:
+        userId:
+          type: integer
+          format: int32
+        email:
+          type: string
+        profilePicture:
+          type: string
+        roles:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        meta:
+          $ref: '#/components/schemas/UserCardResponseMeta'
+    UserCardResponseMeta:
+      title: UserCardResponseMeta
+      type: object
+      required:
+      - firstName
+      - lastName
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+    UserIDResp:
+      title: UserIDResp
+      type: object
+      required:
+      - userID
+      properties:
+        userID:
+          type: integer
+          format: int32
+    UserMessengers:
+      title: UserMessengers
+      type: object
+      properties:
+        telegram:
+          type: string
+        vk:
+          type: string
+        element:
+          type: string
+    UserMeta:
+      title: UserMeta
+      type: object
+      required:
+      - firstName
+      - lastName
+      - bio
+      - messengers
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        patronym:
+          type: string
+        bio:
+          type: string
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserRoleTypeSkills'
+        messengers:
+          $ref: '#/components/schemas/UserMessengers'
+        portfolioLink:
+          type: string
+        interests:
+          type: string
+    UserResponse:
+      title: UserResponse
+      type: object
+      required:
+      - userId
+      - email
+      - roles
+      - meta
+      properties:
+        userId:
+          type: integer
+          format: int32
+        email:
+          type: string
+        profilePicture:
+          type: string
+        capabilities:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        roles:
+          $ref: '#/components/schemas/Map_RoleResponseUpdate'
+        meta:
+          $ref: '#/components/schemas/UserMeta'
+    UserRoleTypeSkillIds:
+      title: UserRoleTypeSkillIds
+      type: object
+      required:
+      - roleTypeId
+      properties:
+        roleTypeId:
+          type: string
+        skillIds:
+          type: array
+          items:
+            description: 'Уникальный идентификатор скила (NanoId, 16 символов, алфавит:
+              "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")")'
+            type: string
+            format: nanoid
+    UserRoleTypeSkills:
+      title: UserRoleTypeSkills
+      type: object
+      required:
+      - roleTypeId
+      - roleTypeName
+      properties:
+        roleTypeId:
+          type: string
+        roleTypeName:
+          type: string
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/Skill'
+    WeekGradingStatus:
+      title: WeekGradingStatus
+      type: object
+      required:
+      - weekNumber
+      - state
+      properties:
+        weekNumber:
+          type: integer
+          format: int32
+        hours:
+          type: integer
+          format: int32
+        state:
+          $ref: '#/components/schemas/GradingState'

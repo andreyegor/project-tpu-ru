@@ -1,0 +1,150 @@
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: auto;
+  scrollbar-width: none;
+}
+
+.main::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+.pageTitle {
+  margin: 0;
+}
+
+.summaryStrip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background-color: var(--sec-color);
+  border: 1px solid var(--outline-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.metricCell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 20px;
+  text-decoration: none;
+  color: inherit;
+  border-right: 1px solid var(--outline-color);
+  transition: background-color 0.15s ease;
+
+  &:last-child {
+    border-right: none;
+  }
+
+  &:hover {
+    background-color: var(--surface-subtle);
+  }
+}
+
+.metricLabel {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.metricValue {
+  font-size: 26px;
+  line-height: 1.15;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-color);
+}
+
+.toneWarn {
+  color: var(--orange-color);
+}
+
+.toneGood {
+  color: var(--primary-color);
+}
+
+.toneBad {
+  color: var(--light-red-color);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.sectionPanel {
+  min-width: 0;
+  background-color: var(--sec-color);
+  border: 1px solid var(--outline-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.sectionHeader {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--outline-color);
+}
+
+.linkList {
+  display: flex;
+  flex-direction: column;
+}
+
+.linkRow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--outline-color);
+  text-decoration: none;
+  color: var(--text-color);
+  transition: background-color 0.15s ease;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    background-color: var(--surface-subtle);
+  }
+}
+
+.linkTitle {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.linkHint {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+@media (max-width: 1000px) {
+  .summaryStrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .metricCell:nth-child(2) {
+    border-right: none;
+  }
+
+  .metricCell:nth-child(1),
+  .metricCell:nth-child(2) {
+    border-bottom: 1px solid var(--outline-color);
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

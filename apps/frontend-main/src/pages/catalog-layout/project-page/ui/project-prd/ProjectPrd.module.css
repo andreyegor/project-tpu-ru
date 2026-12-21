@@ -1,0 +1,164 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  background-color: white;
+  border-radius: 20px;
+  gap: 48px;
+  min-width: 0;
+}
+
+.smallBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.title {
+  font: var(--section-title-interface);
+  color: var(--color-brand-black);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.bodyText {
+  font: var(--body-text-platform);
+  color: var(--color-gray-900);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.description {
+  font: var(--body-small-platform);
+  color: var(--color-gray-600);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.audienceItem {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border: 1px solid var(--color-gray-350);
+  border-radius: 16px;
+  min-width: 0;
+}
+
+.audienceTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.segment {
+  font: var(--label-interface);
+  color: var(--color-brand-violet);
+  width: fit-content;
+  border: 1px solid var(--color-brand-violet);
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+.audienceBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 2px;
+  min-width: 0;
+}
+
+.audienceGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.miniBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.subtitle {
+  font: var(--field-title-small-interface);
+  color: var(--color-gray-500)
+}
+
+.reqList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px
+}
+
+.funcBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 24px 16px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--color-gray-350);
+  min-width: 0;
+}
+
+.funcList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fun, .metric {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.index {
+  font: var(--body-text-platform);
+  color: var(--color-gray-900);
+  min-width: 18px;
+}
+
+.fun p {
+  color: var(--color-gray-600);
+}
+
+.funcTitleFill {
+  background-color: var(--color-brand-violet);
+  color: white
+}
+
+.checkIcon {
+  color: var(--color-gray-400);
+}
+
+.checkIcon path {
+  stroke-width: 1px;
+}
+
+@media (max-width: 1280px) {
+  .container {
+    gap: 36px
+  }
+}
+
+@media (max-width: 768px) {
+
+  .audienceGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+

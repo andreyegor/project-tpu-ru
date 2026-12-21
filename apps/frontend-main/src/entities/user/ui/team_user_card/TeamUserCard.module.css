@@ -1,0 +1,148 @@
+.leftHalf {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.clickable {
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.clickable:hover {
+  opacity: 0.85;
+}
+
+.avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.userIcon {
+  width: 48px;
+  height: 48px;
+  min-width: 40px;
+  min-height: 40px;
+}
+
+.infoBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  justify-content: start;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.name {
+  font: var(--body-text-platform);
+  color: var(--color-gray-900);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.moreInfo {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  align-items: center;
+  overflow: hidden;
+  width: 100%;
+}
+
+.moreInfo p {
+  font: var(--field-label-interface);
+  color: var(--color-gray-600);
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.course {
+  flex-shrink: 0;
+  width: auto;
+}
+
+.rolesText {
+  min-width: 0;
+  flex: 1 1 auto;
+  width: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rolesWithIcon {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.rolesWithIcon .rolesText {
+  flex: 1 1 auto;
+}
+
+.verticalSeparator {
+  width: 1px;
+  height: 12px;
+  background-color: var(--color-gray-100);
+  flex-shrink: 0;
+}
+
+.alsFont {
+  font: var(--ALS-13-700);
+  color: var(--color-gray-900)
+}
+
+.bodyText {
+  font: var(--body-text-platform);
+  color: var(--color-gray-900);
+}
+
+.openSans {
+  font: var(--inter-12-500);
+  color: var(--color-gray-750);
+}
+
+.bodySmall {
+  font: var(--body-text-platform);
+  color: var(--color-gray-900);
+}
+
+.smallOS {
+  font: var(--OS-10-400);
+  color: var(--color-gray-900);
+}
+
+.bigOS {
+  font: var(--OS-12-350);
+  color: var(--color-gray-600);
+}
+
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.twoLinesContainer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  gap: 2px
+}

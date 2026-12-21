@@ -1,0 +1,116 @@
+.card {
+  position: relative;
+  overflow: hidden;
+
+  display: flex;
+  flex-direction: column;
+
+  box-shadow: var(--card-drop-shadow);
+
+  border-radius: 20px;
+  background-color: var(--color-white);
+
+  &.clickable {
+    cursor: pointer;
+  }
+
+  &.clickable:focus-visible {
+    outline: 2px solid var(--color-brand-violet);
+    outline-offset: 2px;
+  }
+}
+
+.header {
+  flex-shrink: 0;
+  height: 66px;
+
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+
+  padding: 16px 16px 24px;
+}
+
+.content {
+  flex-grow: 1;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+
+  padding: 24px 16px 16px;
+
+  &.small {
+    padding: 24px;
+    gap: 16px;
+  }
+}
+
+.main {
+  flex-grow: 1;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.short {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.promotedBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--color-brand-violet);
+  color: var(--color-brand-violet);
+  background: var(--color-white);
+  font: var(--inter-11-500, 500 11px/1.2 Inter, sans-serif);
+  white-space: nowrap;
+}
+
+.id {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+
+  min-width: 0;
+
+  & .label,
+  & .value {
+    display: block;
+
+    font: var(--font-inter);
+    font-weight: 400;
+
+    color: var(--color-gray-600);
+  }
+
+  & .label {
+    font-size: 11px;
+  }
+
+  & .value {
+    font-size: 13px;
+  }
+}
+
+.title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  max-width: 100%;
+
+  font: var(--card-title-platform);
+  color: var(--color-gray-900);
+}
