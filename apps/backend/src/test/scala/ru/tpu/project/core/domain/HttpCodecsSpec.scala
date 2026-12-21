@@ -14,15 +14,34 @@ import sttp.tapir.DecodeResult
 import java.time.Instant
 
 import ru.tpu.project.core.Fixtures.*
+import ru.tpu.project.core.algebra.client.search.SearchSort
+import ru.tpu.project.core.algebra.crypto.Hasher
 import ru.tpu.project.core.domain.common.id.NanoId
+import ru.tpu.project.core.domain.common.strings.*
+import ru.tpu.project.core.domain.complaint.ComplaintId
+import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.ProjectStatus
 import ru.tpu.project.core.domain.project.ProjectType
+import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
+import ru.tpu.project.core.domain.project.platform.PlatformCategory
+import ru.tpu.project.core.domain.project.platform.PlatformId
+import ru.tpu.project.core.domain.project.proposal.*
+import ru.tpu.project.core.domain.project.role.*
+import ru.tpu.project.core.domain.project.role.application.*
 import ru.tpu.project.core.domain.project.sprint.*
 import ru.tpu.project.core.domain.project.sprint.dto.*
 import ru.tpu.project.core.domain.score.*
+import ru.tpu.project.core.domain.session.SessionAccessToken
+import ru.tpu.project.core.domain.session.SessionRefreshToken
+import ru.tpu.project.core.domain.skill.Skill
+import ru.tpu.project.core.domain.skill.SkillId
 import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.core.domain.user.UserMeta
+import ru.tpu.project.core.domain.user.UserRoleTypeSkills
 import ru.tpu.project.core.domain.user.roles.student.Course
+import ru.tpu.project.core.service.application.ApplicationListMode
 import ru.tpu.project.core.service.project.UpdateProjectRequest
+import ru.tpu.project.infra.crypto.Sha256Hasher
 
 class HttpCodecsSpec extends FunSuite:
   private def roundTrip[A: Encoder: Decoder](value: A)(using munit.Location): Json =
@@ -113,3 +132,91 @@ class HttpCodecsSpec extends FunSuite:
     assertEquals(history.findAllByKey("isCredit"), List(true.asJson, false.asJson))
     assertEquals(history.findAllByKey("adminId"), List(adminId.asJson))
     assertEquals(history.findAllByKey("sprintId"), List(first.sprintId.asJson))
+
+  test("short project and complaint IDs cannot be substituted for long catalogue and application IDs"):
+    val short = "abc01-_X"
+    val long = short * 2
+    def check[A: Encoder: Decoder](read: String => Option[A], good: String, wrongLength: String)(using munit.Location): Unit =
+      assertEquals(roundTrip(read(good).get), good.asJson)
+      assertEquals(read(wrongLength), None)
+      assertEquals(read(good.dropRight(1) + "!"), None)
+    check(ProjectId.fromString, short, long)
+    check(ComplaintId.fromString, short, long)
+    check(ProjectCheckpointId.fromString, long, short)
+    check(ProposalId.fromString, long, short)
+    check(TransactionId.fromString, long, short)
+    check(PlatformId.fromString, long, short)
+    check(ProjectRoleApplicationId.fromString, long, short)
+    check(SkillId.fromString, long, short)
+    url(PlatformId.unsafe(long), long, short, long + "a")
+    url(ProjectRoleTypeId.unsafe(long), long, short, long + "a")
+    url(TransactionId.unsafe(long), long)
+
+  test("query and JSON decoders agree on application status and type"):
+    val decoder = QueryParamDecoder[ProjectRoleApplicationStatus]
+    ProjectRoleApplicationStatus.values.foreach: status =>
+      url(status, status.name, "Withdrawn")
+      assertEquals(decoder.decode(QueryParameterValue(status.name)).toOption, Some(status))
+      assertEquals(roundTrip(status), status.name.asJson)
+    assert(decoder.decode(QueryParameterValue("Withdrawn")).isInvalid)
+    assert("Withdrawn".asJson.as[ProjectRoleApplicationStatus].isLeft)
+    ProjectRoleApplicationType.values.foreach: kind =>
+      url(kind, kind.name, "Unknown")
+      assertEquals(roundTrip(kind), kind.name.asJson)
+    assert("Unknown".asJson.as[ProjectRoleApplicationType].isLeft)
+    ApplicationListMode.values.foreach(mode => url(mode, mode.toString, "All"))
+
+  test("search sorting, platform and proposal filters reject unrecognised values"):
+    url(SearchSort.CreatedAtAsc, "created_asc", "createdAt")
+    url(SearchSort.CreatedAtDesc, "created_desc", "desc")
+    url(SearchSort.Relevance, "relevance", "")
+    PlatformCategory.values.foreach: category =>
+      url(category, category.toString, "Git")
+      assertEquals(roundTrip(category), category.toString.asJson)
+    ProposalStatus.values.foreach: status =>
+      url(status, status.str, "Closed")
+      assertEquals(ProposalStatus.fromString(status.str.toLowerCase(java.util.Locale.ROOT)), Some(status))
+      assertEquals(roundTrip(status), status.str.asJson)
+    assert("Unknown".asJson.as[ProposalStatus].isLeft)
+    assert("Git".asJson.as[PlatformCategory].isLeft)
+
+  test("session token codecs preserve values and refresh checks match only the original session"):
+    given Hasher = Sha256Hasher.impl
+    val token = SessionRefreshToken("fixture-refresh")
+    val access = SessionAccessToken("fixture-access")
+    val stored = token.hash
+    assert(token.verify(stored))
+    assert(!SessionRefreshToken("other").verify(stored))
+    assertEquals(roundTrip(token), token.value.asJson)
+    assertEquals(roundTrip(access), access.value.asJson)
+    url(token, token.value)
+    url(access, access.value)
+
+  test("profile contacts and skills preserve nested role IDs and reject malformed links"):
+    val role = project.roles.head.roleType
+    val skill = Skill(SkillId.random, SafeString.unsafe("Scala"), role.id)
+    val profile = student.meta.copy(
+      portfolioLink = Some(Link.unsafe("https://example.org/work")),
+      skills = List(UserRoleTypeSkills(role.id, role.name, List(skill)))
+    )
+    val encoded = roundTrip(profile)
+    assertEquals(encoded.findAllByKey("skillId"), List(skill.skillId.asJson))
+    assert(encoded.mapObject(_.add("portfolioLink", "ftp://example.org/work".asJson)).as[UserMeta].isLeft)
+    val _ = intercept[IllegalArgumentException](Link.unsafe("ftp://example.org/work"))
+    val _ = intercept[IllegalArgumentException](Email.unsafe("not an email"))
+
+  test("a role accepts a full minimum and rejects a minimum above its capacity"):
+    val role = project.roles.head
+    val valid = ProjectRole.create(role.roleId, role.roleType, 1, 1, role.places, role.skills).toOption.get
+    val encoded = roundTrip(valid)
+    assertEquals(encoded.findAllByKey("places"), List(Json.arr(studentId.asJson)))
+    val invalid = ProjectRole.create(role.roleId, role.roleType, 1, 2, role.places, role.skills)
+    assertEquals(invalid.left.map(_.code), Left("INVALID_ROLE"))
+
+  test("sprint and override timestamps survive JSON with the deadlines and granting administrator intact"):
+    val grant = ProjectOverride(projectId, Instant.parse("2028-03-10T12:30:00Z"), adminId, Instant.parse("2028-02-25T12:30:00Z"))
+    assertEquals(roundTrip(grant).hcursor.get[String]("allowedUntil"), Right("2028-03-10T12:30:00Z"))
+    assertEquals(roundTrip(second).hcursor.get[String]("endDate"), Right("2024-02-29"))
+    val target = ScoreAmount.fromInt(60).toOption.get
+    val balance = StudentWallet.create(target, target, ScoreAmount.fromInt(3).toOption.get).toOption.get
+    assertEquals(roundTrip(balance).hcursor.get[Int]("storeCurrency"), Right(3))

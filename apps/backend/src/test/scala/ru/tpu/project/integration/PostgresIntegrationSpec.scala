@@ -4,7 +4,6 @@ import cats.effect.IO
 import doobie.implicits.*
 import io.circe.Json
 import io.circe.syntax.*
-import munit.CatsEffectSuite
 import org.http4s.*
 import org.http4s.Method.*
 import org.http4s.Status.*
@@ -14,15 +13,7 @@ import org.http4s.implicits.*
 import ru.tpu.project.core.service.project.ProjectResponse
 import ru.tpu.project.integration.TestApi.*
 
-class PostgresIntegrationSpec extends CatsEffectSuite:
-  override def munitIgnore: Boolean = !sys.env.contains("TPU_TEST_POSTGRES_PORT")
-  private val api = ResourceSuiteLocalFixture("postgres", TestApi.resource)
-  override def munitFixtures = if munitIgnore then Nil else List(api)
-
-  private def scenario(name: String)(run: TestApi => IO[Unit])(using munit.Location): Unit =
-    test(name):
-      val backend = api()
-      backend.reset *> run(backend)
+class PostgresIntegrationSpec extends RepositoryScenarios:
 
   scenario("login, rotation and logout persist single-use refresh sessions"): backend =>
     def post(path: Uri, cookies: List[ResponseCookie]) =
