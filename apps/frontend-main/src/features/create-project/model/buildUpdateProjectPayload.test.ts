@@ -66,11 +66,12 @@ const makeDto = (project: ProjectCardData, overrides: Partial<CreateProjectDto> 
   }) as CreateProjectDto
 
 describe('buildUpdateProjectPayload', () => {
-  it('sends only title when only the title changes', () => {
+  it('sends only type discriminator and title when only the title changes', () => {
     const original = makeProject()
     const next = makeDto(original, { meta: { ...original.meta, title: 'Новое название' } })
 
     expect(buildUpdateProjectPayload(next, original, original.roles)).toEqual({
+      type: 'Study',
       title: 'Новое название',
     })
   })
@@ -82,13 +83,14 @@ describe('buildUpdateProjectPayload', () => {
     expect(buildUpdateProjectPayload(next, original, original.roles)).toEqual({})
   })
 
-  it('attaches existing roleId when roles actually change', () => {
+  it('attaches existing roleId and type when roles actually change', () => {
     const original = makeProject()
     const next = makeDto(original, {
       roles: [{ roleTypeId: 'frontend', placesCount: 3, minPlacesCount: 1, skillIds: ['sk-1'] }],
     })
 
     expect(buildUpdateProjectPayload(next, original, original.roles)).toEqual({
+      type: 'Study',
       roles: [{ roleId: 'role-row-1', roleTypeId: 'frontend', placesCount: 3, minPlacesCount: 1, skillIds: ['sk-1'] }],
     })
   })
