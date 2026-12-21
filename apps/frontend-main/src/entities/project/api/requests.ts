@@ -96,8 +96,9 @@ export const projectApi = {
     return data.projectId
   },
 
-  updateProject: async (projectId: string, payload: Record<string, unknown>): Promise<void> => {
-    await api.patch(ENDPOINTS.PROJECT_BY_ID(projectId), payload)
+  updateProject: async (projectId: string, payload: Record<string, unknown>): Promise<ProjectCardData> => {
+    const { data } = await api.patch<ProjectDto>(ENDPOINTS.PROJECT_BY_ID(projectId), payload)
+    return mapProjectDtoToEntity(data)
   },
 
   likeProject: async (projectId: string): Promise<void> => {

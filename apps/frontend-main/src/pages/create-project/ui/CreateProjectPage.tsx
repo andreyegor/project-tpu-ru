@@ -81,7 +81,6 @@ interface CreateProjectWizardFormProps {
   isDraftLoading?: boolean;
   editProjectId?: string | null;
   editOriginalProject?: ProjectCardData | null;
-  editOriginalRoles?: { roleId: string; roleTypeId?: string }[];
   hasCreatePermission?: boolean;
 }
 
@@ -92,7 +91,6 @@ function CreateProjectWizardForm({
   isDraftLoading,
   editProjectId,
   editOriginalProject,
-  editOriginalRoles,
   hasCreatePermission = true,
 }: CreateProjectWizardFormProps) {
   const navigate = useNavigate();
@@ -103,7 +101,7 @@ function CreateProjectWizardForm({
   const [saveStatus, setSaveStatus] = useState<StatusType | 'idle'>('idle');
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitNotice, setSubmitNotice] = useState<string | null>(null);
-  const [savedForResubmit, setSavedForResubmit] = useState(false);
+  const [savedProject, setSavedProject] = useState<ProjectCardData | null>(null);
 
   const { mutate: saveDraft } = useSaveDraft();
   const { mutate: deleteDraftMutation } = useDeleteDraft();
@@ -151,15 +149,16 @@ function CreateProjectWizardForm({
           setProjectStatus({ projectId: editProjectId, status: 'Pending' }, {
             onSuccess: discardDraftAndLeave,
             onError: () => {
-              setSavedForResubmit(true);
               setSubmitNotice('Изменения сохранены.');
               setSubmitError('Изменения сохранены, но повторная отправка на модерацию не удалась. Нажмите кнопку ещё раз, чтобы отправить сохранённую версию.');
             },
           });
         };
 
-        const patchPayload = buildUpdateProjectPayload(values, editOriginalProject, editOriginalRoles ?? []);
-        if (savedForResubmit || Object.keys(patchPayload).length === 0) {
+        // A status retry can follow new edits, even while the detail query is refetching.
+        const baseline = savedProject ?? editOriginalProject;
+        const patchPayload = buildUpdateProjectPayload(values, baseline, baseline.roles);
+        if (Object.keys(patchPayload).length === 0) {
           resubmitOnly();
           return;
         }
@@ -168,8 +167,8 @@ function CreateProjectWizardForm({
           projectId: editProjectId,
           payload: { type: values.type, ...patchPayload },
         }, {
-          onSuccess: () => {
-            setSavedForResubmit(true);
+          onSuccess: (updated) => {
+            setSavedProject(updated);
             setSubmitNotice('Изменения сохранены.');
             resubmitOnly();
           },
@@ -261,10 +260,12 @@ function CreateProjectWizardForm({
   useEffect(() => {
     if (pageStep !== 'fill') return;
 
+    let previousValues = form.state.values;
     const subscription = form.store.subscribe(() => {
-      if (savedForResubmit) {
-        setSavedForResubmit(false);
+      if (previousValues !== form.state.values) {
+        previousValues = form.state.values;
         setSubmitNotice(null);
+        setSubmitError(null);
       }
       if (draftDiscardedRef.current) return;
       // Clear previous timer
@@ -457,7 +458,7 @@ function CreateProjectWizardForm({
             onSaveDraft={handleSaveDraft}
             isEditMode={Boolean(editProjectId)}
             canSubmit={tagsReady && (Boolean(editProjectId) || hasCreatePermission)}
-            submitLabel={savedForResubmit && submitError ? 'Отправить повторно' : undefined}
+            submitLabel={submitNotice && submitError ? 'Отправить повторно' : undefined}
             submitError={
               submitError ??
               (!editProjectId && !hasCreatePermission
@@ -554,7 +555,6 @@ export function CreateProjectPage() {
       isDraftLoading={editProjectId ? isProjectLoading : isDraftLoading}
       editProjectId={editProjectId}
       editOriginalProject={projectData ?? null}
-      editOriginalRoles={projectData?.roles ?? []}
       hasCreatePermission={hasCreatePermission}
     />
   );

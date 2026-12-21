@@ -272,15 +272,16 @@ it('повторяет автосохранение после ошибки и �
   expect(requests(putDraft)[0].body).toEqual(requests(putDraft)[1].body)
 })
 
+const originalProject = {
+  ...study, meta, prdMeta: prd, status: 'NeedsRework',
+  repository: [{ platformId: 'repo', name: 'Git', url: repository.link }],
+  taskTracker: [{ platformId: 'tracker', name: 'Доска', url: tracker.link }]
+}
 const editing = {
   ...wizard,
-  'GET /projects/project1': {
-    ...study, meta, prdMeta: prd, status: 'NeedsRework',
-    repository: [{ platformId: 'repo', name: 'Git', url: repository.link }],
-    taskTracker: [{ platformId: 'tracker', name: 'Доска', url: tracker.link }]
-  },
+  'GET /projects/project1': originalProject,
   'GET /projects/project1/review': { comment: 'Уточните название' },
-  'PATCH /projects/project1': null,
+  'PATCH /projects/project1': { ...originalProject, meta: { ...meta, title: meta.title + ' ТПУ' } },
   'POST /projects/project1/status/Pending': null
 }
 
@@ -407,18 +408,10 @@ it('снимает обязательность у копии компетенц
   }))
 })
 
-it.fails.each([meta.title + ' Томск', meta.title])('сохраняет новые правки перед повторной отправкой на модерацию — %s', async nextTitle => {
+it.each([meta.title + ' Томск', meta.title])('сохраняет новые правки перед повторной отправкой на модерацию — %s', async nextTitle => {
   const status = 'POST /projects/project1/status/Pending'
-  const original = editing['GET /projects/project1']
-  let saved = original
-  const { user, requests, routes, calls } = await editProject({
-    [status]: failure(503),
-    'GET /projects/project1': () => saved,
-    'PATCH /projects/project1': () => {
-      saved = { ...original, meta: { ...meta, title: meta.title + ' ТПУ' } }
-      return saved
-    }
-  })
+  // GET may still show the old title when PATCH has already returned the new card.
+  const { user, requests, routes, calls } = await editProject({ [status]: failure(503) })
   expect(await screen.findByRole('alert')).toHaveTextContent('Изменения сохранены')
   const field = screen.getByText('Название проекта')
   await user.click(within(field.parentElement!).getByRole('button'))
@@ -426,7 +419,9 @@ it.fails.each([meta.title + ' Томск', meta.title])('сохраняет но
   routes[status] = null
   await user.click(screen.getByRole('button', { name: 'Проверка информации' }))
   expect(await screen.findByText(nextTitle)).toBeVisible()
-  await user.click(screen.getByRole('button', { name: /Отправить (повторно|на модерацию)/ }))
+  routes['PATCH /projects/project1'] = { ...originalProject, meta: { ...meta, title: nextTitle } }
+  expect(screen.queryByRole('alert')).toBeNull()
+  await user.click(screen.getByRole('button', { name: submitLabel }))
   await waitFor(() => expect(requests(status)).toHaveLength(2))
   const changes = calls.filter(r => r.key.startsWith('PATCH ') || r.key === status)
   expect(changes.map(r => r.key)).toEqual(['PATCH /projects/project1', status, 'PATCH /projects/project1', status])
