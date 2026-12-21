@@ -181,10 +181,6 @@ class PostgresIntegrationSpec extends CatsEffectSuite:
 
   scenario("checkpoint periods are inclusive, sorted by deadline and checked for overlap on create and update"): backend =>
     import backend.*
-    // The public interpreter consumes PUT/DELETE on the same path with 405.
-    // Exercise the protected HTTP handler directly until the route composition is fixed.
-    val protectedRoutes = ru.tpu.project.http.routes.checkpoint.CheckpointRoutes.authed(modules.checkpointService, modules.tokensBuilder)
-    val editor = new ClientAs(Some(ru.tpu.project.core.domain.user.UserId(1)), protectedRoutes.orNotFound)
     val path = "/projects/checkpoints"
     def period(from: String, to: String) = json(s"""{"checkpoints":[{"title":"Конец","deadline":"$to"},{"title":"Старт","deadline":"$from"}]}""")
     val initial = period("2090-02-01", "2090-02-28")
@@ -194,15 +190,15 @@ class PostgresIntegrationSpec extends CatsEffectSuite:
       id <- admin.create(path, initial, "checkpointId")
       _ <- admin.error(POST, path, Conflict, "CHECKPOINT_OVERLAP", overlap)
       next <- admin.create(path, period("2090-03-01", "2090-03-31"), "checkpointId")
-      _ <- editor.error(PUT, s"$path/$next", Conflict, "CHECKPOINT_OVERLAP", overlap)
-      _ <- editor.request(PUT, s"$path/$id", period("2090-02-01", "2090-02-25"))
+      _ <- admin.error(PUT, s"$path/$next", Conflict, "CHECKPOINT_OVERLAP", overlap)
+      _ <- admin.request(PUT, s"$path/$id", period("2090-02-01", "2090-02-25"))
       read <- guest.request(GET, s"$path/$id")
       _ <- assertIO(guest.request(GET, s"$path/current"), read)
       _ = assertEquals(read.field[List[Json]]("checkpoints").map(_.field[String]("deadline")), List("2090-02-01", "2090-02-25"))
       page <- admin.request(GET, s"$path?offset=0&limit=1")
       _ = assertEquals(page.field[Int]("total"), 2)
       _ = assertEquals(page.field[List[Json]]("checkpoints").size, 1)
-      _ <- editor.request(DELETE, s"$path/$id")
+      _ <- admin.request(DELETE, s"$path/$id")
       _ <- guest.error(GET, s"$path/$id", NotFound, "CHECKPOINT_NOT_FOUND")
       current <- guest.request(GET, s"$path/current")
     yield assertEquals(current.field[String]("id"), next)
@@ -752,19 +748,16 @@ class PostgresIntegrationSpec extends CatsEffectSuite:
     yield ()
 
   List(PUT, DELETE).foreach: method =>
-    test(s"the assembled application dispatches $method to the checkpoint editor".fail):
-      val backend = api()
+    scenario(s"checkpoint $method is restricted to users with editing permission"): backend =>
       import backend.*
       val body = if method == PUT then ProjectData.checkpoints else Json.Null
       for
-        _ <- reset
         id <- admin.create("/projects/checkpoints", ProjectData.checkpoints, "checkpointId")
         path = s"/projects/checkpoints/$id"
-        changed <- admin.request(method, path, body)
-        _ = assertEquals(changed.asNumber.flatMap(_.toInt), Some(1))
         _ <- student.error(method, path, Forbidden, "INSUFFICIENT_PERMISSIONS", body)
         _ <- guest.error(method, path, Forbidden, "AUTHORIZATION_FAILED", body)
-      yield ()
+        changed <- admin.request(method, path, body)
+      yield assertEquals(changed.asNumber.flatMap(_.toInt), Some(1))
 
   // This handler is not mounted by Routes.make. Exercise the isolated handler and its real repository.
   scenario("the standalone settings service persists moderation mode changes by an admin only"): backend =>

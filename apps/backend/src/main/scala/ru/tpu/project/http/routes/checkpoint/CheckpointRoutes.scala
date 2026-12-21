@@ -78,7 +78,10 @@ object CheckpointRoutes:
       deleteCheckpointEndpoint
     ).map(_.tag("checkpoint"))
 
-  def public[F[_]: Async](checkpointService: CheckpointService[F]): HttpRoutes[F] =
+  def routes[F[_]: Async](
+    checkpointService: CheckpointService[F],
+    tokensBuilder: TokensBuilder[F]
+  ): HttpRoutes[F] =
     val getCheckpointServer = getCheckpointEndpoint
       .serverLogic { checkpointIdStr =>
         val checkpointId = ProjectCheckpointId.unsafe(checkpointIdStr)
@@ -90,13 +93,6 @@ object CheckpointRoutes:
 
     val getCurrentCheckpointServer = getCurrentCheckpointEndpoint
       .serverLogic(_ => checkpointService.getCurrent.value.map(_.leftMap(_.toTapir)))
-
-    serverInterpreter[F].toRoutes(List(getCurrentCheckpointServer, getCheckpointServer))
-
-  def authed[F[_]: Async](
-    checkpointService: CheckpointService[F],
-    tokensBuilder: TokensBuilder[F]
-  ): HttpRoutes[F] =
 
     val listCheckpointsServer = listCheckpointsEndpoint
       .securityIn(accessCookieInput)
@@ -140,13 +136,14 @@ object CheckpointRoutes:
           .map(_.leftMap(_.toTapir))
       }
 
+    // Tapir must see every method on /checkpoints/{id} before it can return 405.
     serverInterpreter[F].toRoutes(
-      List(listCheckpointsServer, createCheckpointServer,
-        updateCheckpointServer, deleteCheckpointServer)
+      List(
+        getCurrentCheckpointServer,
+        getCheckpointServer,
+        listCheckpointsServer,
+        createCheckpointServer,
+        updateCheckpointServer,
+        deleteCheckpointServer
+      )
     )
-
-  def routes[F[_]: Async](
-    checkpointService: CheckpointService[F],
-    tokensBuilder: TokensBuilder[F]
-  ): HttpRoutes[F] =
-    public(checkpointService) <+> authed(checkpointService, tokensBuilder)
