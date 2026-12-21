@@ -287,14 +287,17 @@ export function SprintScoresModal({ participant, onClose }: SprintScoresModalPro
                         </tr>
                       </thead>
                       <tbody>
-                        {mergedStudentRows.map(row => (
+                        {mergedStudentRows.map((row, rowIdx) => (
                           <tr key={row.sprintId} className={row.isCurrent ? styles.currentRow : ''}>
                             <td>
-                              <div className={styles.sprintCell}>
-                                <span className={styles.sprintId}>{row.sprintId}</span>
-                                {row.isCurrent ? (
-                                  <span className={styles.currentBadge}>Текущий</span>
-                                ) : null}
+                              <div className={styles.sprintTitleBlock} title={row.sprintId}>
+                                <div className={styles.sprintCell}>
+                                  <span className={styles.sprintName}>Спринт {rowIdx + 1}</span>
+                                  {row.isCurrent ? (
+                                    <span className={styles.currentBadge}>Текущий</span>
+                                  ) : null}
+                                </div>
+                                <span className={styles.sprintIdSub}>{row.sprintId}</span>
                               </div>
                             </td>
                             <td className={styles.periodCell}>
@@ -352,13 +355,16 @@ export function SprintScoresModal({ participant, onClose }: SprintScoresModalPro
                     <thead>
                       <tr>
                         <th>Участник</th>
-                        {teamSprintIds.map(sprintId => (
-                          <th key={sprintId} className={styles.numCell}>
+                        {teamSprintIds.map((sprintId, sprintIdx) => (
+                          <th key={sprintId} className={styles.numCell} title={sprintId}>
                             <div className={styles.sprintHeader}>
-                              <span>{sprintId}</span>
-                              {currentSprintIds.has(sprintId) ? (
-                                <span className={styles.currentBadge}>Текущий</span>
-                              ) : null}
+                              <div className={styles.sprintHeaderTop}>
+                                <span className={styles.sprintName}>Спринт {sprintIdx + 1}</span>
+                                {currentSprintIds.has(sprintId) ? (
+                                  <span className={styles.currentBadge}>Текущий</span>
+                                ) : null}
+                              </div>
+                              <span className={styles.sprintIdSub}>{sprintId}</span>
                             </div>
                           </th>
                         ))}
