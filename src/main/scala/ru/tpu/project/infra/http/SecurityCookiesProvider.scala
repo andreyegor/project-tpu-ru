@@ -3,7 +3,6 @@ package ru.tpu.project.infra.http
 import org.http4s.Request
 import org.http4s.ResponseCookie
 import org.http4s.SameSite
-
 import ru.tpu.project.core.algebra.http.SecurityCookiesProvider
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.session.SessionRefreshToken
@@ -53,15 +52,15 @@ object SecurityCookiesProvider:
       createDevelopmentCookie(
         accessCookieName,
         token.value,
-        None,
+        Some("/"),
         Some(60 * 60)
       )
     def createRefreshCookie(token: SessionRefreshToken): ResponseCookie =
       createDevelopmentCookie(
         refreshCookieName,
         token.value,
-        None,
-        Some(6 * 31 * 24 * 60 * 60)
+        Some("/"),
+        Some(31 * 24 * 60 * 60)
       )
     def findAccessCookie(request: Request[?]): Option[SessionAccessToken] =
       request.cookies
@@ -76,7 +75,7 @@ object SecurityCookiesProvider:
       createDevelopmentCookie(
         accessCookieName,
         "",
-        None,
+        Some("/"),
         Some(0)
       )
 
@@ -84,7 +83,7 @@ object SecurityCookiesProvider:
       createDevelopmentCookie(
         refreshCookieName,
         "",
-        None,
+        Some("/"),
         Some(0)
       )
   private val accessCookieName = "accessToken"
@@ -116,6 +115,6 @@ object SecurityCookiesProvider:
       path = path,
       maxAge = maxAgeSeconds,
       httpOnly = true,
-      secure = true,
-      sameSite = Some(SameSite.None)
+      secure = false,
+      sameSite = Some(SameSite.Lax)
     )

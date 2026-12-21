@@ -11,14 +11,13 @@ import org.http4s.ember.client.EmberClientBuilder
 import org.http4s.ember.server.EmberServerBuilder
 import org.typelevel.log4cats.Logger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
-import scala.annotation.unused
-import scala.concurrent.duration.*
-
 import ru.tpu.project.*
 import ru.tpu.project.core.job.*
 import ru.tpu.project.infra.client.infinity.InfinityConfig
 import ru.tpu.project.infra.client.meilisearch.MeilisearchConfig
-import ru.tpu.project.infra.client.tpu.TPUAPIConfig
+
+import scala.annotation.unused
+import scala.concurrent.duration.*
 
 object ShowcasebackendServer:
   def run[F[_]: Async: Network]: F[Nothing] = {
@@ -68,7 +67,7 @@ object ShowcasebackendServer:
       )(_ => Async[F].unit)
       _ <- Resource.make(
         Async[F].start(
-          (Stream.emit(()) ++ Stream.awakeEvery[F](5.minutes))
+          (Stream.emit(()) ++ Stream.awakeDelay[F](15.seconds))
             .evalMap { _ =>
               UpdateVectorsJob.run(
                 modules.projectRepo,
@@ -150,26 +149,6 @@ object ShowcasebackendServer:
       jdbc <- envOrFail("JDBC_DATABASE_URL")
       tokensKey <- envOrFail("TOKENS_SECRET_KEY")
       tokensEncryptionKey <- envOrFail("TOKENS_ENCRYPTION_KEY")
-      apiDomain <- envOrFail("TPU_API_DOMAIN").map(
-        Uri.unsafeFromString(_)
-      )
-      oauthDomain <- envOrFail("TPU_OAUTH_DOMAIN").map(
-        Uri.unsafeFromString(_)
-      )
-      oauthRedirectUri <- envOrFail(
-        "TPU_OAUTH_REDIRECT_URI"
-      ).map(Uri.unsafeFromString(_))
-      apiKey <- envOrFail("TPU_API_KEY")
-      oAuthClientID <- envOrFail("TPU_OAUTH_CLIENT_ID")
-      oAuthClientSecret <- envOrFail("TPU_OAUTH_CLIENT_SECRET")
-      apiConfig = TPUAPIConfig(
-        apiDomain,
-        oauthDomain,
-        oauthRedirectUri,
-        apiKey,
-        oAuthClientID,
-        oAuthClientSecret
-      )
       meiliHost <- envOrFail("MEILISEARCH_HOST").map(Uri.unsafeFromString(_))
       meiliKey <- envOrFail("MEILISEARCH_API_KEY")
       meiliConfig = MeilisearchConfig(meiliHost, meiliKey)
@@ -180,5 +159,5 @@ object ShowcasebackendServer:
     } yield
       (
         Repository.Secrets(jdbc),
-        ModulesBuilder.Secrets(tokensKey, tokensEncryptionKey, apiConfig, meiliConfig, infinityConfig, uploadDir, publicBaseUrl)
+        ModulesBuilder.Secrets(tokensKey, tokensEncryptionKey, meiliConfig, infinityConfig, uploadDir, publicBaseUrl)
       )

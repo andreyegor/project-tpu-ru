@@ -1,3 +1,5 @@
+name: tpu-local-dev
+
 services:
   postgres:
     build:
@@ -10,6 +12,11 @@ services:
       - "POSTGRES_PASSWORD=docker"
       - "POSTGRES_DB=mydb"
     command: ["postgres", "-c", "shared_preload_libraries=pg_cron", "-c", "cron.database_name=mydb"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "docker", "-d", "mydb"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
     expose:
       - 5432
 
@@ -19,7 +26,7 @@ services:
       - postgres
     restart: always
     ports:
-      - 8081:3000
+      - "127.0.0.1:${DBGATE_PORT:-8081}:3000"
     environment:
       CONNECTIONS: pg1
       LABEL_pg1: PostgreSQL
@@ -46,44 +53,165 @@ services:
     image: michaelf34/infinity:latest-cpu
     platform: linux/amd64
     restart: always
-    command: ["v2", "--model-id", "cointegrated/rubert-tiny2", "--port", "7997", "--engine", "torch", "--no-model-warmup"]
+    command: ["v2", "--model-id", "cointegrated/rubert-tiny2", "--port", "7997", "--engine", "torch"]
     expose:
       - 7997
     volumes:
       - infinity-cache:/app/.cache
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:7997/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20m
 
   backend:
     image: sbtscala/scala-sbt:eclipse-temurin-alpine-25.0.1_8_1.12.9_2.13.18
     depends_on:
-      - postgres
-      - meilisearch
-      - sentence-transformer
+      postgres:
+        condition: service_healthy
+      meilisearch:
+        condition: service_started
+      sentence-transformer:
+        condition: service_healthy
     restart: always
     working_dir: /app
     volumes:
-      - ../:/app
+      - ../src:/app/src:ro
+      - ../build.sbt:/app/build.sbt:ro
+      - ../project/build.properties:/app/project/build.properties:ro
+      - ../project/plugins.sbt:/app/project/plugins.sbt:ro
+      - backend-target:/app/target
+      - backend-uploads:/app/uploads
       - sbt-cache:/root/.cache/coursier
       - sbt-ivy:/root/.ivy2
       - sbt-config:/root/.sbt
-    command: sbt "~runMain ru.tpu.project.app.run.local.Main"
+    # runMain блокирует следующий проход watch, пока сервер обслуживает запросы.
+    stdin_open: true
+    command:
+      - sbt
+      - -Dsbt.watch.mode=polling
+      - 'set reStart / mainClass := Some("ru.tpu.project.app.run.local.Main")'
+      - "~reStart"
     ports:
-      - 8080:8080
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
     env_file:
       - ./.env
+    environment:
+      # Uploaded URLs must pass the Link validator when submitted as profile pictures.
+      PUBLIC_BASE_URL: "http://127.0.0.1:${BACKEND_PORT:-8080}"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/sprints/current"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 35m
 
   scalar:
     image: scalarapi/api-reference:latest
     ports:
-      - 8082:8080
+      - "127.0.0.1:${SCALAR_PORT:-8082}:8080"
     volumes:
       - ../openapi.yaml:/docs/openapi.yaml
     restart: always
 
+  oauth-stub:
+    build:
+      context: oauth-stub
+      dockerfile: Dockerfile
+    restart: always
+    ports:
+      - "127.0.0.1:${OAUTH_STUB_PORT:-8083}:8000"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  frontend:
+    build:
+      dockerfile: frontend.dockerfile
+    depends_on:
+      - backend
+      - oauth-stub
+    restart: always
+    working_dir: /app
+    volumes:
+      - ../frontend-main:/app
+      - frontend-node-modules:/app/node_modules
+      - ./vite.config.local.ts:/app/vite.config.ts:ro
+    environment:
+      - "VITE_API_BASE_URL=/api"
+      - "VITE_API_PROJECTS_URL=/projects"
+      - "VITE_API_PROJECTS_REVIEW_URL=/review"
+      - "VITE_OAUTH_AUTHORIZE_URL=http://localhost:${OAUTH_STUB_PORT:-8083}/authorize"
+      - "VITE_TPU_OAUTH_CLIENT_ID=local-showcase"
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:5173"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5173/"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5m
+    command: >-
+      sh -c "npm ci --no-audit --no-fund --loglevel=error &&
+      exec npm run dev"
+
+  admin:
+    build:
+      dockerfile: admin.dockerfile
+    depends_on:
+      - backend
+      - oauth-stub
+    restart: always
+    working_dir: /app
+    volumes:
+      - ../frontend-admin:/app
+      - admin-node-modules:/app/node_modules
+      - ./vite.config.admin.local.ts:/app/vite.config.ts:ro
+    environment:
+      - "VITE_API_BASE_URL=/api"
+      - "VITE_OAUTH_AUTHORIZE_URL=http://localhost:${OAUTH_STUB_PORT:-8083}/authorize"
+      - "VITE_TPU_OAUTH_CLIENT_ID=local-showcase"
+      - "VITE_REF_POST_LOGIN=/auth/login"
+      - "VITE_REF_GET_AUTH_STATUS=/auth/status"
+      - "VITE_REF_GET_ME_DATA=/users/me"
+      - "VITE_REF_POST_RELOGIN=/auth/refresh"
+      - "VITE_REF_POST_LOGOUT=/auth/logout"
+      - "VITE_REF_GET_USERS=/users"
+      - "VITE_REF_ROLES=/roles"
+      - "VITE_REF_GET_PROJECTS=/projects"
+      - "VITE_API_TAGS_URL=/tags"
+      - "VITE_API_TAG_GROUPS_URL=/tag-groups"
+      - "VITE_API_PARTNERS_URL=/partners"
+      - "VITE_API_PROJECT_ROLES_URL=/role-types"
+      - "VITE_API_CHECKPOINTS_URL=/projects/checkpoints"
+      - "VITE_API_SKILLS_URL=/skills"
+      - "VITE_API_PLATFORMS_URL=/platforms"
+      - "VITE_API_COMPLAINTS_URL=/moderation/complaints"
+      - "VITE_API_FILES_URL=/files/upload"
+    ports:
+      - "127.0.0.1:${ADMIN_PORT:-5174}:5174"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5174/"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5m
+    command: >-
+      sh -c "npm ci --no-audit --no-fund --loglevel=error &&
+      exec npm run dev"
+
 volumes:
   pg-data:
+  backend-target:
+  backend-uploads:
   dbgate-data:
   sbt-cache:
   sbt-ivy:
   sbt-config:
   meili-data:
   infinity-cache:
+  frontend-node-modules:
+  admin-node-modules:

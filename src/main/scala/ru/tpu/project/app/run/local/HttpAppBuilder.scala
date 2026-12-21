@@ -12,10 +12,10 @@ import org.http4s.server.middleware.Logger as Http4sLogger
 import org.http4s.server.middleware.RequestId
 import org.http4s.server.middleware.ResponseTiming
 import org.typelevel.log4cats.Logger
-import scala.concurrent.duration.*
-
 import ru.tpu.project.app.domain.Modules
 import ru.tpu.project.core.domain.error.ErrorPayload
+
+import scala.concurrent.duration.*
 
 object HttpAppBuilder:
   def build[F[_]: Async](
@@ -23,17 +23,9 @@ object HttpAppBuilder:
   )(using
     L: Logger[F]
   ): F[HttpApp[F]] =
-    // val allowedHosts = List("localhost", "127.0.0.1", "host.docker.internal")
-    // val allowedPorts = List(3000, 5173, 8081)
-    // val allowedOrigins =
-    //   (for
-    //     scheme <- List(Uri.Scheme.http, Uri.Scheme.https)
-    //     host <- allowedHosts
-    //     port <- allowedPorts
-    //   yield Origin.Host(scheme, Uri.RegName(host), Some(port))).toSet
-
+    val loopbackHosts = Set("localhost", "127.0.0.1", "::1")
     val corsMiddleware = CORS.policy
-      .withAllowOriginAll
+      .withAllowOriginHost(origin => loopbackHosts.contains(origin.host.value))
       .withMaxAge(1.day)
 
     val routes = Routes.make(modules)
@@ -60,11 +52,18 @@ object HttpAppBuilder:
     // Переписать на что-то более понятное и подробное
     // val withReqId: HttpApp[F] = RequestId.httpApp(baseApp)
 
-    val withLogger = Http4sLogger.httpApp(
-      logHeaders = true,
-      logBody = true,
-      logAction = Some((msg: String) => L.info(msg))
-    )(baseApp)
+    def logged(includeBody: Boolean): HttpApp[F] =
+      Http4sLogger.httpApp(
+        logHeaders = false,
+        logBody = includeBody,
+        logAction = Some((msg: String) => L.info(msg))
+      )(baseApp)
+
+    val authLogger = logged(includeBody = false)
+    val debugLogger = logged(includeBody = true)
+    val withLogger = HttpApp[F]: request =>
+      if request.uri.path.renderString.startsWith("/api/auth/") then authLogger.run(request)
+      else debugLogger.run(request)
 
     val withTiming = ResponseTiming.apply(withLogger)
 

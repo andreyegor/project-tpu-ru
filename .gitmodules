@@ -1,0 +1,7 @@
+[submodule "frontend-main"]
+	path = frontend-main
+	url = https://github.com/Mys2018/ProjectShowcaseTPU
+[submodule "frontend-admin"]
+	path = frontend-admin
+	url = https://github.com/Mys2018/ProjectShowcaseTPUAdmin
+	branch = develop
