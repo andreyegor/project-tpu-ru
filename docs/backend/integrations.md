@@ -50,6 +50,9 @@ curl -q -fsS -G "http://127.0.0.1:${BACKEND_PORT:-8080}/api/projects" \
   с `vectors_outdated = TRUE`. Для каждого объекта готовит два текста,
   отдельно по навыкам и по содержимому. [Клиент Infinity](../../apps/backend/src/main/scala/ru/tpu/project/infra/client/infinity/InfinityEmbeddingClient.scala)
   отправляет `POST /embeddings` и восстанавливает порядок результатов по `index`.
+  Для каждого текста нужен один результат с уникальным индексом от 0 до числа
+  текстов минус один. Все векторы должны быть непустыми и одной размерности.
+  При нарушении этих условий клиент отклоняет весь ответ до записи данных.
   Задача сохраняет векторы в PostgreSQL и передаёт документы проектов в Meilisearch.
   При наличии обоих векторов используется их покомпонентное среднее.
 
@@ -79,7 +82,7 @@ python3 infra/local/local-stand.py logs backend sentence-transformer meilisearch
 | --- | --- |
 | `MEILI_ERROR`, `MEILI_TIMEOUT`, `Failed to patch Meilisearch settings` | Доступность узла из сети бэкенда и права ключа на индекс. [MeilisearchRawClient](../../apps/backend/src/main/scala/ru/tpu/project/infra/client/meilisearch/MeilisearchRawClient.scala) регистрирует сбой настройки без остановки сервера. |
 | `INFINITY_TIMEOUT`, `INFINITY_ERROR` | Готовность модели и журналы `sentence-transformer`. В [local](../../apps/backend/src/main/scala/ru/tpu/project/app/run/local/ModulesBuilder.scala) клиент Infinity имеет таймаут 10 минут. |
-| `VECTOR_COUNT_MISMATCH` или ошибка размерности | Проверьте число ответов на тексты и размерность. [InfinityConfig](../../apps/backend/src/main/scala/ru/tpu/project/infra/client/infinity/InfinityConfig.scala) передаёт `sentence-transformers/all-mpnet-base-v2`, а [локальный Compose](../../infra/local/compose.yml) и [dev](../../infra/dev/compose.yml) загружают `cointegrated/rubert-tiny2`. Для БД и индекса ожидается 312 чисел. При замене образа проверьте реальный ответ. |
+| `VECTOR_COUNT_MISMATCH`, `INFINITY_INVALID_JSON` или ошибка размерности | Проверьте число ответов на тексты и размерность. [InfinityConfig](../../apps/backend/src/main/scala/ru/tpu/project/infra/client/infinity/InfinityConfig.scala) передаёт `sentence-transformers/all-mpnet-base-v2`, а [локальный Compose](../../infra/local/compose.yml) и [dev](../../infra/dev/compose.yml) загружают `cointegrated/rubert-tiny2`. Для БД и индекса ожидается 312 чисел. При замене образа проверьте реальный ответ. |
 | Векторы рассчитаны, но документ не находится | Проверьте выполнение задач самого Meilisearch. HTTP-успех при отправке пакета подтверждает его приём. Завершение индексации проверяйте повторным поиском. |
 
 ## Обновление пользователей

@@ -67,7 +67,7 @@ class SyncProjectSearchJobSpec extends CatsEffectSuite, Stubs:
       assertEquals(search.indexMany.times, 0)
       assertEquals(users.findOutdatedIds.times, 0)
 
-  test("missing project results never mark a partial batch as updated or publish it to search".fail):
+  test("missing project results never mark a partial batch as updated or publish it to search"):
     import org.http4s.*
     import org.http4s.client.Client
     import org.http4s.implicits.*

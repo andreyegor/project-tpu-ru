@@ -52,17 +52,17 @@ class InfinityEmbeddingClientSpec extends CatsEffectSuite:
     "negative" -> List(-1, 0),
     "gap" -> List(0, 2)
   ).foreach: (kind, indices) =>
-    test(s"the client rejects $kind result indices before associating vectors with texts".fail):
+    test(s"the client rejects $kind result indices before associating vectors with texts"):
       val items = indices.map(i => s"""{"index":$i,"embedding":[0.4,0.8]}""").mkString(",")
       response(s"""{"data":[$items]}""").map: result =>
         val expected = if indices.size == 2 then "INFINITY_INVALID_JSON" else "VECTOR_COUNT_MISMATCH"
         assertEquals(result.left.map(_.code), Left(expected))
 
-  test("a valid JSON document with missing fields is reported as an invalid Infinity response".fail):
+  test("a valid JSON document with missing fields is reported as an invalid Infinity response"):
     response("""{"data":[{"index":0}]}""").map: result =>
       assertEquals(result.left.map(_.code), Left("INFINITY_INVALID_JSON"))
 
-  test("paired embeddings must have a nonzero common dimension before averaging".fail):
+  test("paired embeddings must have a nonzero common dimension before averaging"):
     import cats.syntax.all.*
     List(("[]", "[]"), ("[1,2]", "[3]")).traverse_ : (tags, text) =>
       response(s"""{"data":[{"index":0,"embedding":$tags},{"index":1,"embedding":$text}]}""").map: result =>
