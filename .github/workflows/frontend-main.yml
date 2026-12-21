@@ -1,0 +1,29 @@
+name: Frontend main
+
+on:
+  pull_request:
+    paths: &paths
+      - 'apps/frontend-main/**'
+      - 'packages/**'
+      - 'contracts/**'
+      - 'Makefile'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.npmrc'
+      - '.github/actions/install-workspace/**'
+      - '.github/workflows/frontend-main.yml'
+      - '.github/workflows/frontend-build.yml'
+  push:
+    branches: [dev, main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/frontend-build.yml
+    with:
+      app: frontend-main

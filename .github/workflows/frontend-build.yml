@@ -1,0 +1,28 @@
+name: Frontend checks
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      APP: ${{ inputs.app }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install-workspace
+      - run: make "test-$APP"
+      - name: Verify production build
+        run: |
+          make "build-$APP"
+          test -s "apps/$APP/dist/index.html"

@@ -1,0 +1,52 @@
+name: Backend
+
+on:
+  pull_request:
+    paths: &paths
+      - 'apps/backend/**'
+      - 'contracts/**'
+      - 'packages/api-client/**'
+      - 'infra/local/compose.yml'
+      - 'infra/dev/**'
+      - 'Makefile'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.npmrc'
+      - '.github/actions/install-workspace/**'
+      - '.github/workflows/backend.yml'
+  push:
+    branches: [dev, main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Validate Compose configuration
+        working-directory: infra/dev
+        run: |
+          ln -s .env.example .env
+          docker compose config --quiet
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: sbt
+      - uses: sbt/setup-sbt@v1
+      - uses: ./.github/actions/install-workspace
+      - run: make test-backend
+      - run: make check-api
+      - name: Check formatting and import order
+        working-directory: apps/backend
+        run: |
+          sbt "scalafmtAll; compile; Test/compile; scalafixAll"
+          git diff --exit-code -- src
