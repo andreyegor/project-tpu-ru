@@ -246,6 +246,20 @@ class TpuApiClientSpec extends CatsEffectSuite:
       assertEquals(data.school, School.ISHITR)
       assertEquals(data.course, Course.Third)
 
+  test("only TPU departments with a known ID confer a school, regardless of the department label"):
+    import cats.syntax.all.*
+    import ru.tpu.project.core.domain.user.roles.student.School
+    val expected = Map(
+      9171 -> School.BS, 9151 -> School.PISH, 7950 -> School.ISHITR, 7976 -> School.ISHNKB,
+      7870 -> School.ISHNPT, 8082 -> School.ISPR, 8021 -> School.ISHE, 7863 -> School.IYATS,
+      8118 -> School.ISHFVP, 8120 -> School.ISHKBMT, 9222 -> School.SHON
+    )
+    (0 :: expected.keys.toList).traverse_ : department =>
+      val http = infoClient(List(study(1, 1)), List(1 -> department))
+      val client = TPUAPIClient.impl(mockConfig, http, mockTokenEncryptor)
+      client.getStudentData(localSession).value.map: result =>
+        assertEquals(expectRight(result).map(_.school), expected.get(department), s"Department $department")
+
   test("a former student's data does not grant an active student role"):
     val http = infoClient(List(study(1, 4, graduation = 2005)), List(1 -> 7950))
     val client = TPUAPIClient.impl(mockConfig, http, mockTokenEncryptor)

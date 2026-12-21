@@ -10,6 +10,8 @@ import org.http4s.QueryParameterValue
 import sttp.tapir.Codec
 import sttp.tapir.CodecFormat
 import sttp.tapir.DecodeResult
+import sttp.tapir.Schema
+import sttp.tapir.SchemaType
 
 import java.time.Instant
 
@@ -30,6 +32,7 @@ import ru.tpu.project.core.domain.project.role.*
 import ru.tpu.project.core.domain.project.role.application.*
 import ru.tpu.project.core.domain.project.sprint.*
 import ru.tpu.project.core.domain.project.sprint.dto.*
+import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectDetailsUpdate
 import ru.tpu.project.core.domain.score.*
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.session.SessionRefreshToken
@@ -47,6 +50,16 @@ class HttpCodecsSpec extends FunSuite:
   private def roundTrip[A: Encoder: Decoder](value: A)(using munit.Location): Json =
     val json = value.asJson
     assertEquals(json.as[A], Right(value))
+    json
+
+  private def objectContract[A: Encoder: Decoder](value: A)(using schema: Schema[A], loc: munit.Location): Json =
+    val json = roundTrip(value)
+    val fields = json.asObject.getOrElse(fail(s"Expected an object, got $json")).keys.toSet
+    schema.schemaType match
+      case product: SchemaType.SProduct[?] =>
+        assertEquals(product.fields.map(_.name.encodedName).toSet, fields)
+      case _ => fail(s"Expected a product schema for $fields")
+    assertEquals(schema.applyValidation(value), Nil)
     json
 
   private def url[A](value: A, expected: String, invalid: String*)(using codec: Codec[String, A, CodecFormat.TextPlain], loc: munit.Location): Unit =
@@ -107,7 +120,7 @@ class HttpCodecsSpec extends FunSuite:
       StudentHoursInput(studentId, WeekNumber.First, hours(0)),
       StudentHoursInput(studentId, WeekNumber.Second, hours(40))
     )
-    val payload = roundTrip(SubmitSprintHoursPayload(records))
+    val payload = objectContract(SubmitSprintHoursPayload(records))
     List("weekNumber" -> 0, "weekNumber" -> 3, "hours" -> -1, "hours" -> 41).foreach: (field, value) =>
       val invalid = payload.hcursor.downField("records").downN(1).downField(field).set(value.asJson).top.get
       assert(invalid.as[SubmitSprintHoursPayload].isLeft, invalid)
@@ -117,10 +130,10 @@ class HttpCodecsSpec extends FunSuite:
       WeekGradingStatus(WeekNumber.First, Some(hours(0)), GradingState.Closed),
       WeekGradingStatus(WeekNumber.Second, None, GradingState.Open)
     )
-    val status = roundTrip(SprintGradingStatusResponse(first.sprintId, GradingState.Open, List(StudentGradingStatus(studentId, "Алексей", weeks))))
+    val status = objectContract(SprintGradingStatusResponse(first.sprintId, GradingState.Open, List(StudentGradingStatus(studentId, "Алексей", weeks))))
     assertEquals(status.findAllByKey("hours"), List(0.asJson, Json.Null))
     val sprint = StudentSprintHoursSummary(first.sprintId, List(Some(hours(0)), None), 0)
-    val totals = roundTrip(ProjectTimesheetSummaryResponse(projectId, List(StudentTimesheetSummary(studentId, "Алексей", 0, List(sprint)))))
+    val totals = objectContract(ProjectTimesheetSummaryResponse(projectId, List(StudentTimesheetSummary(studentId, "Алексей", 0, List(sprint)))))
     assertEquals(totals.findAllByKey("hoursByWeeks"), List(Json.arr(0.asJson, Json.Null)))
 
   test("wallet history retains the transaction origin, student and direction"):
@@ -128,7 +141,7 @@ class HttpCodecsSpec extends FunSuite:
     url(amount, amount.value.toString, "-1")
     val credit = ScoreTransaction(TransactionId.random, studentId, amount, true, TransactionType.EarnedFromSprint(first.sprintId, projectId, WeekNumber.First), Instant.EPOCH)
     val debit = credit.copy(id = TransactionId.random, isCredit = false, transactionType = TransactionType.AdminAdjustment("Исправление", adminId))
-    val history = roundTrip(List(credit, debit))
+    val history = Json.arr(objectContract(credit), objectContract(debit))
     assertEquals(history.findAllByKey("isCredit"), List(true.asJson, false.asJson))
     assertEquals(history.findAllByKey("adminId"), List(adminId.asJson))
     assertEquals(history.findAllByKey("sprintId"), List(first.sprintId.asJson))
@@ -208,15 +221,77 @@ class HttpCodecsSpec extends FunSuite:
   test("a role accepts a full minimum and rejects a minimum above its capacity"):
     val role = project.roles.head
     val valid = ProjectRole.create(role.roleId, role.roleType, 1, 1, role.places, role.skills).toOption.get
-    val encoded = roundTrip(valid)
+    val encoded = objectContract(valid)
     assertEquals(encoded.findAllByKey("places"), List(Json.arr(studentId.asJson)))
     val invalid = ProjectRole.create(role.roleId, role.roleType, 1, 2, role.places, role.skills)
     assertEquals(invalid.left.map(_.code), Left("INVALID_ROLE"))
 
   test("sprint and override timestamps survive JSON with the deadlines and granting administrator intact"):
     val grant = ProjectOverride(projectId, Instant.parse("2028-03-10T12:30:00Z"), adminId, Instant.parse("2028-02-25T12:30:00Z"))
-    assertEquals(roundTrip(grant).hcursor.get[String]("allowedUntil"), Right("2028-03-10T12:30:00Z"))
-    assertEquals(roundTrip(second).hcursor.get[String]("endDate"), Right("2024-02-29"))
+    assertEquals(objectContract(grant).hcursor.get[String]("allowedUntil"), Right("2028-03-10T12:30:00Z"))
+    assertEquals(objectContract(second).hcursor.get[String]("endDate"), Right("2024-02-29"))
     val target = ScoreAmount.fromInt(60).toOption.get
     val balance = StudentWallet.create(target, target, ScoreAmount.fromInt(3).toOption.get).toOption.get
-    assertEquals(roundTrip(balance).hcursor.get[Int]("storeCurrency"), Right(3))
+    assertEquals(objectContract(balance).hcursor.get[Int]("storeCurrency"), Right(3))
+
+  private def patch(kind: String, meta: Json): Json =
+    Json.obj("type" -> kind.asJson, "prdMeta" -> meta)
+
+  private def details(kind: String, meta: Json)(using munit.Location): DtoProjectDetailsUpdate =
+    val body = patch(kind, meta)
+    val request = body.as[UpdateProjectRequest].fold(e => fail(e.getMessage), identity)
+    assertEquals(roundTrip(request).deepDropNullValues, body)
+    request.toDetailsUpdate.getOrElse(fail(s"Missing $kind metadata"))
+
+  test("study project edits preserve the goal and up to six key features"):
+    def meta(length: Int, count: Int) = Json.obj(
+      "prerequisites" -> ("p" * length).asJson,
+      "projectGoal" -> ("g" * 100).asJson,
+      "keyFunctionality" -> List.fill(count)("f" * 30).asJson
+    )
+    List(meta(200, 0), meta(600, 6)).foreach: input =>
+      details("Study", input) match
+        case DtoProjectDetailsUpdate.Study(value) => assertEquals(objectContract(value), input)
+        case other => fail(s"Wrong project type $other")
+    List(meta(199, 1), meta(601, 1), meta(300, 7)).foreach: invalid =>
+      assert(patch("Study", invalid).as[UpdateProjectRequest].isLeft)
+
+  private val segment = Json.obj("title" -> "Студенты".asJson, "minAge" -> 18.asJson, "description" -> ("d" * 100).asJson)
+
+  test("case project edits retain one to three audience segments and optional age bounds"):
+    def meta(count: Int) = Json.obj(
+      "prerequisites" -> ("p" * 200).asJson,
+      "audience" -> List.fill(count)(segment).asJson,
+      "projectGoal" -> ("g" * 100).asJson,
+      "functional" -> List("f" * 50).asJson,
+      "problemStatement" -> ("s" * 100).asJson
+    )
+    List(1, 3).foreach: n =>
+      details("Case", meta(n)) match
+        case DtoProjectDetailsUpdate.Case(value) =>
+          assertEquals(objectContract(value).deepDropNullValues, meta(n))
+          assertEquals(objectContract(value.audience.value.head).deepDropNullValues, segment)
+        case other => fail(s"Wrong project type $other")
+    List(0, 4).foreach(n => assert(patch("Case", meta(n)).as[UpdateProjectRequest].isLeft))
+
+  test("real project edits keep business and technical goals separate and retain the plan order"):
+    val meta = Json.obj(
+      "productVision" -> ("v" * 100).asJson,
+      "audience" -> Json.arr(segment),
+      "projectGoal" -> ("g" * 100).asJson,
+      "businessGoal" -> ("b" * 100).asJson,
+      "functional" -> List("f" * 100).asJson,
+      "nonFunctional" -> List("n" * 100).asJson,
+      "businessMetrics" -> List("m" * 100).asJson,
+      "projectPlan" -> List("a" * 100, "z" * 100).asJson
+    )
+    details("Real", meta) match
+      case DtoProjectDetailsUpdate.Real(value) =>
+        assertEquals(value.projectGoal.value, "g" * 100)
+        assertEquals(value.businessGoal.value, "b" * 100)
+        assertEquals(value.functional.map(_.value), List("f" * 100))
+        assertEquals(value.nonFunctional.map(_.value), List("n" * 100))
+        assertEquals(value.businessMetrics.map(_.value), List("m" * 100))
+        assertEquals(value.projectPlan.map(_.value), List("a" * 100, "z" * 100))
+      case other => fail(s"Wrong project type $other")
+    assert(patch("Real", meta.mapObject(_.remove("businessGoal"))).as[UpdateProjectRequest].isLeft)
