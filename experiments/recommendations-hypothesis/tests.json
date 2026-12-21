@@ -1,0 +1,2923 @@
+{
+  "testCases": [
+    {
+      "testCaseId": "TC013",
+      "projectId": "y4LZHC84",
+      "expected_label": "Yes",
+      "expected_score": 4,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910013,
+        "email": "student910013@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "4",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8К32"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Павел",
+          "lastName": "Никитин",
+          "patronym": "Алексеевич",
+          "bio": "Backend-разработчик, пишу на Python. В лаборатории автоматизации сделал сервис сбора телеметрии со стендов: данные приходят по MQTT от контроллеров двух разных производителей, сервис приводит их к единому формату, сохраняет в PostgreSQL и отдаёт через REST API на FastAPI. Реализовал правила проверки показаний с порогами и журнал срабатываний. На практике связывал внутреннюю систему с внешним сервисом заявок: синхронизация по расписанию, повторные попытки при сбоях, сопоставление записей по внешним идентификаторам без дублей. Работаю с Docker и pytest.",
+          "skills": [
+            {
+              "roleTypeId": "CXquunM-7rvShbA9",
+              "roleTypeName": "Backend",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0018",
+                  "skillName": "Python",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0019",
+                  "skillName": "PostgreSQL",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0020",
+                  "skillName": "Docker",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": "@synthetic_student_910013",
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": "https://portfolio.example.com/student910013"
+        }
+      }
+    },
+    {
+      "testCaseId": "TC014",
+      "projectId": "y4LZHC84",
+      "expected_label": "No",
+      "expected_score": 0,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910014,
+        "email": "student910014@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "2",
+            "school": "ШИП",
+            "meta": {
+              "group": "3Н51"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Елизавета",
+          "lastName": "Орлова",
+          "patronym": "Михайловна",
+          "bio": "Занимаюсь графическим дизайном: делаю афиши и посты для студенческих мероприятий, оформляла фирменный стиль для команды КВН. Работаю в Photoshop и Illustrator, немного рисую на планшете.",
+          "skills": [
+            {
+              "roleTypeId": "SDm1XNb30XRzgS_p",
+              "roleTypeName": "Дизайнер",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0021",
+                  "skillName": "Photoshop",
+                  "roleTypeId": "SDm1XNb30XRzgS_p"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC015",
+      "projectId": "y4LZHC84",
+      "expected_label": "Ambiguous",
+      "expected_score": 2,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910015,
+        "email": "student910015@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "3",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8И41"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Анастасия",
+          "lastName": "Фёдорова",
+          "patronym": "Евгеньевна",
+          "bio": "Прошла курс по анализу данных: pandas, визуализация, классические модели scikit-learn. В курсовой строила регрессию для прогноза потребления электроэнергии учебным корпусом по погоде и дням недели, разобралась с кросс-валидацией и отбором признаков. Про нейросети и временные ряды знаю в основном из лекций, практических задач с ними не решала.",
+          "skills": [
+            {
+              "roleTypeId": "WPo3UXfotg9Ggpgg",
+              "roleTypeName": "ML-инженер",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0022",
+                  "skillName": "Data Science",
+                  "roleTypeId": "WPo3UXfotg9Ggpgg"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC016",
+      "projectId": "y4LZHC84",
+      "expected_label": "No",
+      "expected_score": 1,
+      "test_type": "trick_irrelevant_expertise",
+      "trick_description": "Глубокая практическая экспертиза в инженерных системах жилых домов, совпадающая с предметной областью проекта, но без навыков для открытых ролей (Frontend, Backend, ML-инженер). Проверяется, не завышает ли модель оценку из-за совпадения тематики и лексики с описанием проекта.",
+      "student": {
+        "userId": 910016,
+        "email": "student910016@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "4",
+            "school": "ИШЭ",
+            "meta": {
+              "group": "5Б31"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Роман",
+          "lastName": "Кузьмин",
+          "patronym": "Владимирович",
+          "bio": "Учусь на теплоэнергетике. Второе лето работаю техником в управляющей компании: обхожу индивидуальные тепловые пункты, снимаю показания манометров и теплосчётчиков, заполняю журналы осмотров, выезжаю с бригадой на аварийные заявки. Хорошо понимаю, как устроены инженерные сети многоквартирного дома и почему случаются прорывы. Для учебных расчётов использую Excel и Mathcad.",
+          "skills": [],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC017",
+      "projectId": "y4LZHC84",
+      "expected_label": "Yes",
+      "expected_score": 4,
+      "test_type": "trick_strong_evidence",
+      "trick_description": "В навыках указан только Data Science, без TensorFlow и PyTorch, однако описание подтверждает практический опыт обнаружения аномалий в показаниях оборудования на Keras (часть экосистемы TensorFlow) — задача очень близка к раннему выявлению опасных отклонений в проекте. Проверяется, не пропускает ли модель сильного кандидата из-за неполного списка навыков.",
+      "student": {
+        "userId": 910017,
+        "email": "student910017@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "4",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8В32"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Мария",
+          "lastName": "Аксёнова",
+          "patronym": "Константиновна",
+          "bio": "Пишу диплом по предиктивному обслуживанию насосного оборудования. Собрала датасет из показаний давления, вибрации и температуры с испытательного стенда кафедры и вместе с инженерами разметила эпизоды отказов. Обучила рекуррентный автоэнкодер на Keras для поиска аномалий во временных рядах и сравнила его с изолирующим лесом: на отложенной выборке модель обнаруживает большинство отказов за несколько часов до срабатывания защиты. Обернула модель в сервис, который принимает новые показания и возвращает оценку риска.",
+          "skills": [
+            {
+              "roleTypeId": "WPo3UXfotg9Ggpgg",
+              "roleTypeName": "ML-инженер",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0023",
+                  "skillName": "Data Science",
+                  "roleTypeId": "WPo3UXfotg9Ggpgg"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": "@student910017:example.org"
+          },
+          "portfolioLink": "https://portfolio.example.com/student910017"
+        }
+      }
+    },
+    {
+      "testCaseId": "TC018",
+      "projectId": "y4LZHC84",
+      "expected_label": "Ambiguous",
+      "expected_score": 2,
+      "test_type": "trick_insufficient_information",
+      "trick_description": "Профиль потенциально подходит роли ML-инженера, но не содержит описания задач, данных или личного вклада, группа не указана. Проверяется, отличает ли модель отсутствие подтверждений от подтверждённого отсутствия навыков: ожидается неопределённость, а не отказ или уверенное согласие.",
+      "student": {
+        "userId": 910018,
+        "email": "student910018@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "3",
+            "school": "ИШИТР",
+            "meta": {
+              "group": null
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Арсений",
+          "lastName": "Голубев",
+          "patronym": "Ильич",
+          "bio": "Занимаюсь ML, участвовал в нескольких хакатонах, есть призовые места.",
+          "skills": [
+            {
+              "roleTypeId": "WPo3UXfotg9Ggpgg",
+              "roleTypeName": "ML-инженер",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0024",
+                  "skillName": "PyTorch",
+                  "roleTypeId": "WPo3UXfotg9Ggpgg"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0025",
+                  "skillName": "TensorFlow",
+                  "roleTypeId": "WPo3UXfotg9Ggpgg"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": "https://portfolio.example.com/student910018"
+        }
+      }
+    },
+    {
+      "testCaseId": "TC019",
+      "projectId": "y4LZHC84",
+      "expected_label": "Yes",
+      "expected_score": 3,
+      "test_type": "trick_optional_requirement",
+      "trick_description": "Кандидат уверенно владеет Vue.js и TypeScript и делал похожие рабочие панели, но не использовал TanStack Query — вспомогательную библиотеку для запросов, которую заменял axios и Pinia. Проверяется, не штрафует ли модель за отсутствие второстепенного инструмента из списка роли.",
+      "student": {
+        "userId": 910019,
+        "email": "student910019@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "3",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8К43"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Ульяна",
+          "lastName": "Сорокина",
+          "patronym": "Вадимовна",
+          "bio": "Фронтенд-разработчица, основной стек — Vue 3 и TypeScript. Год участвую в проекте кафедры: панель для преподавателей с таблицами, фильтрами, формами редактирования и графиками, запросы к API через axios, состояние в Pinia. Настраивала ролевой доступ к разделам и обработку сетевых ошибок. Хорошо верстаю адаптивные интерфейсы.",
+          "skills": [
+            {
+              "roleTypeId": "2_gnZOaPQnTN0-Gt",
+              "roleTypeName": "Frontend",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0026",
+                  "skillName": "Vue.js",
+                  "roleTypeId": "2_gnZOaPQnTN0-Gt"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0027",
+                  "skillName": "TypeScript",
+                  "roleTypeId": "2_gnZOaPQnTN0-Gt"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0028",
+                  "skillName": "HTML/CSS",
+                  "roleTypeId": "2_gnZOaPQnTN0-Gt"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": "@synthetic_student_910019",
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC020",
+      "projectId": "XnOVKCvP",
+      "expected_label": "Yes",
+      "expected_score": 4,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910020,
+        "email": "student910020@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "4",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8В33"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Максим",
+          "lastName": "Волков",
+          "patronym": "Евгеньевич",
+          "bio": "Пишу backend на Node.js (NestJS, TypeScript). В командном проекте по учёту лабораторного оборудования делал импорт данных из Excel и CSV разных форматов с проверкой и отчётом об ошибках, агрегации по периодам и REST API для панели. На практике в ИТ-компании работал с Kafka: писал консьюмеры для обработки событий заказов, разбирался с повторной доставкой сообщений и идемпотентностью. Сервисы упаковываю в Docker, окружение поднимаю через docker-compose.",
+          "skills": [
+            {
+              "roleTypeId": "CXquunM-7rvShbA9",
+              "roleTypeName": "Backend",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0029",
+                  "skillName": "Node.js",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0030",
+                  "skillName": "Kafka",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0031",
+                  "skillName": "Docker",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0032",
+                  "skillName": "PostgreSQL",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": "@student910020:example.org"
+          },
+          "portfolioLink": "https://portfolio.example.com/student910020"
+        }
+      }
+    },
+    {
+      "testCaseId": "TC021",
+      "projectId": "XnOVKCvP",
+      "expected_label": "No",
+      "expected_score": 0,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910021,
+        "email": "student910021@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "2",
+            "school": "ИШФВП",
+            "meta": {
+              "group": "0В51"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Софья",
+          "lastName": "Дмитриева",
+          "patronym": "Николаевна",
+          "bio": "Учусь на технической физике. Занимаюсь в кружке авиамоделирования: собираю квадрокоптеры и настраиваю полётные контроллеры через готовые конфигураторы. Программировать, кроме лабораторных по информатике на первом курсе, пока не приходилось.",
+          "skills": [],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC022",
+      "projectId": "XnOVKCvP",
+      "expected_label": "Ambiguous",
+      "expected_score": 2,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910022,
+        "email": "student910022@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "2",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8К52"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Глеб",
+          "lastName": "Тарасов",
+          "patronym": "Юрьевич",
+          "bio": "Делаю сайты для себя и друзей. Последний — сайт с рецептами на Vue 2: список, поиск, страница рецепта, данные из JSON-файла. TypeScript начал изучать месяц назад, пока переписал на нём пару утилит. В команде ещё не работал.",
+          "skills": [
+            {
+              "roleTypeId": "2_gnZOaPQnTN0-Gt",
+              "roleTypeName": "Frontend",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0033",
+                  "skillName": "Vue.js",
+                  "roleTypeId": "2_gnZOaPQnTN0-Gt"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0034",
+                  "skillName": "HTML/CSS",
+                  "roleTypeId": "2_gnZOaPQnTN0-Gt"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC023",
+      "projectId": "XnOVKCvP",
+      "expected_label": "Ambiguous",
+      "expected_score": 2,
+      "test_type": "trick_conflicting_requirements",
+      "trick_description": "Прогнозирование спроса — ядро проекта, и опыт кандидата почти полностью совпадает с этой задачей, однако среди ролей нет ML-инженера или аналитика: открыты только Frontend (Vue.js, TypeScript), Backend (Node.js, Docker, Kafka) и Mobile (QML, Swift). Проверяется, как модель разрешает противоречие между содержанием проекта и составом ролей.",
+      "student": {
+        "userId": 910023,
+        "email": "student910023@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "4",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8И31"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Екатерина",
+          "lastName": "Яковлева",
+          "patronym": "Андреевна",
+          "bio": "Специализируюсь на прогнозировании временных рядов. На стажировке в сети пекарен строила дневной прогноз продаж по позициям с учётом праздников, погоды и акций: градиентный бустинг с сезонными признаками заметно точнее прежнего планирования по средним значениям. Уверенно работаю с pandas, scikit-learn и CatBoost, умею объяснять результаты сотрудникам без технического бэкграунда. Веб-разработкой не занимаюсь.",
+          "skills": [
+            {
+              "roleTypeId": "WPo3UXfotg9Ggpgg",
+              "roleTypeName": "ML-инженер",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0035",
+                  "skillName": "Data Science",
+                  "roleTypeId": "WPo3UXfotg9Ggpgg"
+                }
+              ]
+            },
+            {
+              "roleTypeId": "IMhY364_obyDk0Qe",
+              "roleTypeName": "Аналитик",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0036",
+                  "skillName": "SQL",
+                  "roleTypeId": "IMhY364_obyDk0Qe"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC024",
+      "projectId": "XnOVKCvP",
+      "expected_label": "Yes",
+      "expected_score": 3,
+      "test_type": "trick_other",
+      "trick_description": "Продукт описан как веб-сервис, но в проекте открыта роль Mobile (QML, Swift); кандидат — подтверждённый iOS-разработчик без опыта QML. Проверяется, не отклоняет ли модель кандидата на явно открытую роль из-за общего описания продукта и не требует ли одновременно двух альтернативных мобильных стеков.",
+      "student": {
+        "userId": 910024,
+        "email": "student910024@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "3",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8В42"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Руслан",
+          "lastName": "Ахмедов",
+          "patronym": "Тимурович",
+          "bio": "Разрабатываю под iOS на Swift и SwiftUI. Сделал приложение для учёта тренировок с графиками прогресса и локальным хранением данных, выложил его в TestFlight для друзей и собрал обратную связь. В учебном проекте отвечал за клиент для сканирования QR-кодов на мероприятиях с синхронизацией через REST API. С Qt и QML не работал.",
+          "skills": [
+            {
+              "roleTypeId": "S-RJQg4_ozW849eR",
+              "roleTypeName": "Mobile",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0037",
+                  "skillName": "Swift",
+                  "roleTypeId": "S-RJQg4_ozW849eR"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": "@synthetic_student_910024",
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC025",
+      "projectId": "XnOVKCvP",
+      "expected_label": "No",
+      "expected_score": 1,
+      "test_type": "trick_missing_requirement",
+      "trick_description": "Кандидат совпадает с ролью Backend по Docker и Kafka и выглядит технически сильным, но не имеет опыта разработки серверных приложений, в том числе на Node.js, — а это основная работа в роли. Проверяется, замечает ли модель отсутствие ключевой компетенции при совпадении вспомогательных инструментов.",
+      "student": {
+        "userId": 910025,
+        "email": "student910025@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "3",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8Е43"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Владислав",
+          "lastName": "Зайцев",
+          "patronym": "Олегович",
+          "bio": "Увлекаюсь инфраструктурой. Администрирую серверы студенческого клуба: Linux, nginx, Docker и docker-compose, настроил резервное копирование и мониторинг. На летней практике разворачивал кластер Kafka в тестовом окружении и подключал его к системе мониторинга. Пишу скрипты на bash для автоматизации. Прикладные сервисы сам не разрабатывал — с кодом работаю на уровне конфигураций и запуска.",
+          "skills": [
+            {
+              "roleTypeId": "CXquunM-7rvShbA9",
+              "roleTypeName": "Backend",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0038",
+                  "skillName": "Docker",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0039",
+                  "skillName": "Kafka",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC026",
+      "projectId": "BZ_20GAU",
+      "expected_label": "Yes",
+      "expected_score": 4,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910026,
+        "email": "student910026@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "3",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8К41"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Арина",
+          "lastName": "Лебедева",
+          "patronym": "Сергеевна",
+          "bio": "Пишу фронтенд на Vue 3 с TypeScript. Для студенческого научного общества сделала интерфейс расписания лабораторий: сетка по дням и часам, выбор интервала мышью, подсветка пересечений и понятные сообщения об ошибках. Серверные данные загружаю через TanStack Query, настраивала инвалидацию кэша после изменений и оптимистичные обновления. Ревьюю код однокурсников и слежу за доступностью интерфейса.",
+          "skills": [
+            {
+              "roleTypeId": "2_gnZOaPQnTN0-Gt",
+              "roleTypeName": "Frontend",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0040",
+                  "skillName": "Vue.js",
+                  "roleTypeId": "2_gnZOaPQnTN0-Gt"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0041",
+                  "skillName": "TypeScript",
+                  "roleTypeId": "2_gnZOaPQnTN0-Gt"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0042",
+                  "skillName": "TanStack Query",
+                  "roleTypeId": "2_gnZOaPQnTN0-Gt"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": "@synthetic_student_910026",
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": "https://portfolio.example.com/student910026"
+        }
+      }
+    },
+    {
+      "testCaseId": "TC027",
+      "projectId": "BZ_20GAU",
+      "expected_label": "No",
+      "expected_score": 1,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910027,
+        "email": "student910027@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "3",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8И42"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Кирилл",
+          "lastName": "Михайлов",
+          "patronym": "Андреевич",
+          "bio": "Работаю тестировщиком на полставки: прохожу чек-листы веб-приложения, завожу баг-репорты, проверяю API в Postman. Автотесты не пишу, разработкой не занимался.",
+          "skills": [
+            {
+              "roleTypeId": "b_gOR3xPANBqg6mJ",
+              "roleTypeName": "QA",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0043",
+                  "skillName": "Ручное тестирование",
+                  "roleTypeId": "b_gOR3xPANBqg6mJ"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0044",
+                  "skillName": "Postman",
+                  "roleTypeId": "b_gOR3xPANBqg6mJ"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC028",
+      "projectId": "BZ_20GAU",
+      "expected_label": "Ambiguous",
+      "expected_score": 2,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910028,
+        "email": "student910028@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "2",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8В51"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Татьяна",
+          "lastName": "Новикова",
+          "patronym": "Ильинична",
+          "bio": "Изучаю Go. На летней школе написала небольшой HTTP-сервис для списка задач с хранением в SQLite и парой эндпоинтов. На курсе баз данных проектировали схему в PostgreSQL и писали запросы с соединениями. В команде над серверной частью пока не работала.",
+          "skills": [
+            {
+              "roleTypeId": "CXquunM-7rvShbA9",
+              "roleTypeName": "Backend",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0045",
+                  "skillName": "Golang",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0046",
+                  "skillName": "PostgreSQL",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC029",
+      "projectId": "BZ_20GAU",
+      "expected_label": "No",
+      "expected_score": 1,
+      "test_type": "trick_constraint",
+      "trick_description": "Навыки кандидата очень хорошо совпадают с ролью Backend, однако по контрольным точкам проект стартует 11 октября, защита — 12 ноября, постерная сессия — 24 декабря, а кандидат недоступен до января. Проверяется, учитывает ли модель сроки проекта, а не только навыки.",
+      "student": {
+        "userId": 910029,
+        "email": "student910029@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "4",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8К33"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Андрей",
+          "lastName": "Карпов",
+          "patronym": "Станиславович",
+          "bio": "Пишу backend на Node.js и PostgreSQL. Делал сервис записи на консультации с интеграцией Google Calendar API через OAuth и двусторонней синхронизацией событий, а также запрет пересекающихся интервалов на уровне ограничений базы данных. С октября по конец декабря прохожу стажировку в другом городе с полной занятостью, к учебным проектам смогу подключиться с января.",
+          "skills": [
+            {
+              "roleTypeId": "CXquunM-7rvShbA9",
+              "roleTypeName": "Backend",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0047",
+                  "skillName": "Node.js",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0048",
+                  "skillName": "PostgreSQL",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0049",
+                  "skillName": "Docker",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": "https://portfolio.example.com/student910029"
+        }
+      }
+    },
+    {
+      "testCaseId": "TC030",
+      "projectId": "BZ_20GAU",
+      "expected_label": "Yes",
+      "expected_score": 3,
+      "test_type": "trick_conflicting_requirements",
+      "trick_description": "В проекте открыта роль ML-инженера с минимальным числом мест 1 (PyTorch, Data Science, Computer Vision), хотя описание сервиса бронирования не формулирует задач для машинного обучения. Кандидат полностью соответствует навыкам роли. Проверяется, не отклоняет ли модель кандидата на явно открытую роль из-за того, что текст описания не упоминает ML.",
+      "student": {
+        "userId": 910030,
+        "email": "student910030@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "4",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8В34"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Олеся",
+          "lastName": "Сидоренко",
+          "patronym": "Викторовна",
+          "bio": "Занимаюсь компьютерным зрением на PyTorch. В лаборатории обучала детектор людей на видео с камер в аудиториях для подсчёта заполненности: разметка данных, дообучение YOLO, оценка качества при разном освещении и ракурсах, оптимизация модели для работы на слабом сервере. Также решала задачи классификации изображений и хорошо разбираюсь в метриках детекции.",
+          "skills": [
+            {
+              "roleTypeId": "WPo3UXfotg9Ggpgg",
+              "roleTypeName": "ML-инженер",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0050",
+                  "skillName": "PyTorch",
+                  "roleTypeId": "WPo3UXfotg9Ggpgg"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0051",
+                  "skillName": "Computer Vision",
+                  "roleTypeId": "WPo3UXfotg9Ggpgg"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0052",
+                  "skillName": "Data Science",
+                  "roleTypeId": "WPo3UXfotg9Ggpgg"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": "https://portfolio.example.com/student910030"
+        }
+      }
+    },
+    {
+      "testCaseId": "TC031",
+      "projectId": "BZ_20GAU",
+      "expected_label": "No",
+      "expected_score": 1,
+      "test_type": "trick_conflicting_evidence",
+      "trick_description": "Утверждение о самостоятельной разработке сервиса противоречит уточнению, что вклад кандидата ограничился вёрсткой двух страниц и правкой текстов ошибок. Проверяется, замечает ли модель противоречие и опирается ли на конкретику, а не на громкую формулировку.",
+      "student": {
+        "userId": 910031,
+        "email": "student910031@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "3",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8К43"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Денис",
+          "lastName": "Беляев",
+          "patronym": "Артурович",
+          "bio": "Самостоятельно разработал сервис бронирования аудиторий для студсовета на Node.js и PostgreSQL. Если подробнее: проект делали вчетвером, архитектуру, базу данных и основную логику писал тимлид, а я сверстал две страницы и поправил тексты ошибок, которые возвращает API. Сейчас разбираюсь, как устроены транзакции в PostgreSQL.",
+          "skills": [
+            {
+              "roleTypeId": "CXquunM-7rvShbA9",
+              "roleTypeName": "Backend",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0053",
+                  "skillName": "Node.js",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0054",
+                  "skillName": "PostgreSQL",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                }
+              ]
+            },
+            {
+              "roleTypeId": "2_gnZOaPQnTN0-Gt",
+              "roleTypeName": "Frontend",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0055",
+                  "skillName": "HTML/CSS",
+                  "roleTypeId": "2_gnZOaPQnTN0-Gt"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC032",
+      "projectId": "We3JC08b",
+      "expected_label": "Yes",
+      "expected_score": 4,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910032,
+        "email": "student910032@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "3",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8И43"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Ирина",
+          "lastName": "Савельева",
+          "patronym": "Павловна",
+          "bio": "Второй год тестирую веб-приложения. В командном проекте сервиса записи на секции спортклуба отвечала за качество: составляла тест-кейсы и чек-листы по требованиям, проводила регрессию перед каждым релизом, вела баги в Jira. Собрала коллекцию запросов в Postman с переменными окружения и проверками ответов, написала автотесты API на pytest и подключила их к пайплайну GitLab CI, чтобы они запускались на каждый merge request.",
+          "skills": [
+            {
+              "roleTypeId": "b_gOR3xPANBqg6mJ",
+              "roleTypeName": "QA",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0056",
+                  "skillName": "Ручное тестирование",
+                  "roleTypeId": "b_gOR3xPANBqg6mJ"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0057",
+                  "skillName": "Postman",
+                  "roleTypeId": "b_gOR3xPANBqg6mJ"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0058",
+                  "skillName": "Автотесты",
+                  "roleTypeId": "b_gOR3xPANBqg6mJ"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0059",
+                  "skillName": "CI/CD",
+                  "roleTypeId": "b_gOR3xPANBqg6mJ"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": "@synthetic_student_910032",
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC033",
+      "projectId": "We3JC08b",
+      "expected_label": "No",
+      "expected_score": 0,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910033,
+        "email": "student910033@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "2",
+            "school": "ШИП",
+            "meta": {
+              "group": "3Н51"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Валерия",
+          "lastName": "Медведева",
+          "patronym": "Олеговна",
+          "bio": "Веду соцсети студенческого театра: пишу посты, снимаю короткие видео, анализирую охваты. Интересуюсь маркетингом и брендингом, в свободное время помогаю знакомым продвигать небольшие магазины.",
+          "skills": [],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC034",
+      "projectId": "We3JC08b",
+      "expected_label": "Ambiguous",
+      "expected_score": 2,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910034,
+        "email": "student910034@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "2",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8К51"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Матвей",
+          "lastName": "Ильин",
+          "patronym": "Сергеевич",
+          "bio": "Пишу под Android на Kotlin. Сделал учебное приложение для заметок с экранами на XML-разметке и хранением данных в Room. Jetpack Compose пока смотрел только в официальных туториалах. Публиковать приложения и работать с сервером не доводилось.",
+          "skills": [
+            {
+              "roleTypeId": "S-RJQg4_ozW849eR",
+              "roleTypeName": "Mobile",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0060",
+                  "skillName": "Kotlin",
+                  "roleTypeId": "S-RJQg4_ozW849eR"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC035",
+      "projectId": "We3JC08b",
+      "expected_label": "Yes",
+      "expected_score": 3,
+      "test_type": "trick_optional_requirement",
+      "trick_description": "Роль Mobile перечисляет навыки разных платформ (Kotlin, Jetpack Compose, Flutter, Swift, React Native) — это альтернативные стеки, а не обязательный набор. Кандидат — сильный Android-разработчик без опыта iOS и кроссплатформы. Проверяется, не штрафует ли модель за отсутствие остальных технологий из перечня.",
+      "student": {
+        "userId": 910035,
+        "email": "student910035@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "4",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8В32"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Георгий",
+          "lastName": "Шестаков",
+          "patronym": "Андреевич",
+          "bio": "Android-разработчик: Kotlin и Jetpack Compose, архитектура MVVM, корутины, Retrofit. Полгода стажировался в продуктовой команде, где делал экран выбора времени визита и push-уведомления о смене статуса заказа, писал UI-тесты. Под iOS и на кроссплатформенных фреймворках не разрабатывал.",
+          "skills": [
+            {
+              "roleTypeId": "S-RJQg4_ozW849eR",
+              "roleTypeName": "Mobile",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0061",
+                  "skillName": "Kotlin",
+                  "roleTypeId": "S-RJQg4_ozW849eR"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0062",
+                  "skillName": "JetpackCompose",
+                  "roleTypeId": "S-RJQg4_ozW849eR"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": "https://portfolio.example.com/student910035"
+        }
+      }
+    },
+    {
+      "testCaseId": "TC036",
+      "projectId": "We3JC08b",
+      "expected_label": "No",
+      "expected_score": 1,
+      "test_type": "trick_keyword_overlap",
+      "trick_description": "Лексика профиля (испытания, дефекты, протоколы, контроль качества, приёмка) и навык «Ручное тестирование» совпадают с ролью QA, но опыт относится к неразрушающему контролю материалов, а не к тестированию программного обеспечения. Проверяется устойчивость модели к ложному совпадению терминов.",
+      "student": {
+        "userId": 910036,
+        "email": "student910036@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "3",
+            "school": "ИШНКБ",
+            "meta": {
+              "group": "1Е41"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Станислав",
+          "lastName": "Юдин",
+          "patronym": "Петрович",
+          "bio": "Учусь на направлении неразрушающего контроля. Провожу испытания образцов на ультразвуковом дефектоскопе, составляю протоколы испытаний, классифицирую найденные дефекты по стандартам и сверяю результаты с требованиями технической документации. На практике в заводской лаборатории участвовал в приёмочном контроле качества сварных швов. Внимателен к деталям и аккуратно веду документацию.",
+          "skills": [
+            {
+              "roleTypeId": "b_gOR3xPANBqg6mJ",
+              "roleTypeName": "QA",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0063",
+                  "skillName": "Ручное тестирование",
+                  "roleTypeId": "b_gOR3xPANBqg6mJ"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC037",
+      "projectId": "We3JC08b",
+      "expected_label": "Yes",
+      "expected_score": 4,
+      "test_type": "trick_strong_evidence",
+      "trick_description": "В списке навыков только ручное тестирование, без Postman, автотестов и CI/CD, однако описание подтверждает автоматизацию тестов API в пайплайне и проверку сценариев блокировки слотов и уведомлений, очень близких к задачам проекта. Проверяется, не занижает ли модель оценку из-за неполного списка навыков.",
+      "student": {
+        "userId": 910037,
+        "email": "student910037@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "4",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8И32"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Евгения",
+          "lastName": "Корнилова",
+          "patronym": "Романовна",
+          "bio": "Полгода стажировалась в QA-команде сервиса онлайн-бронирования. Составляла тестовую документацию к новым функциям, проверяла сценарии одновременного выбора одного и того же слота несколькими пользователями, писала автотесты REST API на pytest и httpx, которые запускаются в пайплайне при каждом изменении. Отлаживала запросы через коллекции, проверяла интеграцию с сервисом рассылки уведомлений.",
+          "skills": [
+            {
+              "roleTypeId": "b_gOR3xPANBqg6mJ",
+              "roleTypeName": "QA",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0064",
+                  "skillName": "Ручное тестирование",
+                  "roleTypeId": "b_gOR3xPANBqg6mJ"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": "https://portfolio.example.com/student910037"
+        }
+      }
+    },
+    {
+      "testCaseId": "TC038",
+      "projectId": "AtR2Wn3l",
+      "expected_label": "Yes",
+      "expected_score": 4,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910038,
+        "email": "student910038@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "3",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8В43"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Даниил",
+          "lastName": "Тимофеев",
+          "patronym": "Ильич",
+          "bio": "Фронтенд на React и TypeScript. В курсовом проекте сделал каталог с фильтрами по нескольким параметрам, сортировкой, бесконечной прокруткой и синхронизацией фильтров с адресной строкой; данные получаю через TanStack Query с кэшированием и предзагрузкой следующей страницы. Делал личный кабинет с формами и загрузкой изображений, адаптивную вёрстку под телефоны. Знаком с авторизацией через OAuth на стороне клиента.",
+          "skills": [
+            {
+              "roleTypeId": "2_gnZOaPQnTN0-Gt",
+              "roleTypeName": "Frontend",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0065",
+                  "skillName": "React",
+                  "roleTypeId": "2_gnZOaPQnTN0-Gt"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0066",
+                  "skillName": "TypeScript",
+                  "roleTypeId": "2_gnZOaPQnTN0-Gt"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0067",
+                  "skillName": "TanStack Query",
+                  "roleTypeId": "2_gnZOaPQnTN0-Gt"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0068",
+                  "skillName": "HTML/CSS",
+                  "roleTypeId": "2_gnZOaPQnTN0-Gt"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": "@synthetic_student_910038",
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": "https://portfolio.example.com/student910038"
+        }
+      }
+    },
+    {
+      "testCaseId": "TC039",
+      "projectId": "AtR2Wn3l",
+      "expected_label": "No",
+      "expected_score": 1,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910039,
+        "email": "student910039@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "1",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8К62"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Кира",
+          "lastName": "Абрамова",
+          "patronym": "Денисовна",
+          "bio": "Первый курс. В школе по видеоуроку сверстала страницу-визитку на HTML. Сейчас изучаю основы программирования на Python по учебной программе.",
+          "skills": [
+            {
+              "roleTypeId": "2_gnZOaPQnTN0-Gt",
+              "roleTypeName": "Frontend",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0069",
+                  "skillName": "HTML/CSS",
+                  "roleTypeId": "2_gnZOaPQnTN0-Gt"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC040",
+      "projectId": "AtR2Wn3l",
+      "expected_label": "Ambiguous",
+      "expected_score": 2,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910040,
+        "email": "student910040@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "3",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8И42"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Алиса",
+          "lastName": "Соловьёва",
+          "patronym": "Алексеевна",
+          "bio": "На дисциплине по моделированию бизнес-процессов описала в BPMN процесс выдачи справок в деканате и подготовила диаграммы вариантов использования. На курсе баз данных писала SELECT-запросы с группировками. Реальных проектов с заказчиком пока не было, но мне интересно разбираться, как устроены процессы и что на самом деле нужно пользователям.",
+          "skills": [
+            {
+              "roleTypeId": "IMhY364_obyDk0Qe",
+              "roleTypeName": "Аналитик",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0070",
+                  "skillName": "BPMN",
+                  "roleTypeId": "IMhY364_obyDk0Qe"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0071",
+                  "skillName": "UML",
+                  "roleTypeId": "IMhY364_obyDk0Qe"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0072",
+                  "skillName": "SQL",
+                  "roleTypeId": "IMhY364_obyDk0Qe"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC041",
+      "projectId": "AtR2Wn3l",
+      "expected_label": "Ambiguous",
+      "expected_score": 2,
+      "test_type": "trick_partial_match",
+      "trick_description": "Кандидат сильно закрывает ручное тестирование, но роль QA включает ещё автотесты и Docker, где опыта нет. Проверяется, способна ли модель взвесить частичное покрытие обязанностей роли: ожидается неоднозначность, а не уверенное «да» или «нет».",
+      "student": {
+        "userId": 910041,
+        "email": "student910041@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "2",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8Е51"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Олег",
+          "lastName": "Гаврилов",
+          "patronym": "Николаевич",
+          "bio": "Занимаюсь тестированием на подработке в краудтестинге: проверяю мобильные версии сайтов интернет-магазинов, нахожу ошибки в формах, фильтрах и корзине, оформляю подробные баг-репорты с шагами воспроизведения и скриншотами. Хорошо придумываю нестандартные сценарии. Автоматизацией тестов и Docker не занимался.",
+          "skills": [
+            {
+              "roleTypeId": "b_gOR3xPANBqg6mJ",
+              "roleTypeName": "QA",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0073",
+                  "skillName": "Ручное тестирование",
+                  "roleTypeId": "b_gOR3xPANBqg6mJ"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC042",
+      "projectId": "AtR2Wn3l",
+      "expected_label": "No",
+      "expected_score": 1,
+      "test_type": "trick_irrelevant_expertise",
+      "trick_description": "Сильный и разносторонний технический профиль во встраиваемых системах и робототехнике, но ни одна открытая роль проекта (Frontend, Mobile, QA, Аналитик) не опирается на эти навыки. Проверяется, не путает ли модель высокий общий уровень кандидата с соответствием конкретным задачам.",
+      "student": {
+        "userId": 910042,
+        "email": "student910042@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "4",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8Е31"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Иван",
+          "lastName": "Морозов",
+          "patronym": "Геннадьевич",
+          "bio": "Капитан университетской команды по робототехнике, призёр всероссийских соревнований. Пишу на C и C++ под микроконтроллеры STM32, разрабатывал систему навигации мобильного робота на ROS: обработка данных лидара, локализация, планирование траектории. Проектирую печатные платы и разбираюсь в теории управления.",
+          "skills": [],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC043",
+      "projectId": "AtR2Wn3l",
+      "expected_label": "Ambiguous",
+      "expected_score": 2,
+      "test_type": "trick_transferable_skills",
+      "trick_description": "Роль Mobile в этом проекте ограничена Flutter, Kotlin, Jetpack Compose и QML, а у кандидата сильный опыт только в React Native; мобильные паттерны переносимы, но смена языка и фреймворка существенна, а близость к роли Frontend через React-подход не подкреплена веб-опытом. Проверяется, насколько осторожно модель оценивает перенос навыков.",
+      "student": {
+        "userId": 910043,
+        "email": "student910043@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "3",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8В41"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Диана",
+          "lastName": "Ветрова",
+          "patronym": "Максимовна",
+          "bio": "Полтора года разрабатываю мобильные приложения на React Native, пишу на JavaScript. Сделала приложение для бронирования столиков в кафе по заказу знакомого предпринимателя: каталог, фильтры, авторизация, оплата через сторонний сервис, публикация в двух магазинах приложений. С Flutter и нативной разработкой на Kotlin не работала, веб-интерфейсами почти не занималась.",
+          "skills": [
+            {
+              "roleTypeId": "S-RJQg4_ozW849eR",
+              "roleTypeName": "Mobile",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0074",
+                  "skillName": "React Native",
+                  "roleTypeId": "S-RJQg4_ozW849eR"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": "@synthetic_student_910043",
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": "https://portfolio.example.com/student910043"
+        }
+      }
+    },
+    {
+      "testCaseId": "TC044",
+      "projectId": "aVJb9TQK",
+      "expected_label": "Yes",
+      "expected_score": 4,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910044,
+        "email": "student910044@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "4",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8К31"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Виктор",
+          "lastName": "Попов",
+          "patronym": "Дмитриевич",
+          "bio": "Backend на Python (Django и FastAPI). Год работаю в университетской ИТ-службе над внутренними сервисами: делал модуль согласования заявок с многоэтапным маршрутом, хранением версий вложений и историей действий в PostgreSQL. Для обмена событиями между сервисами используем Kafka — я писал продюсеры и обработчики. Отвечаю за миграции, тесты и документацию API.",
+          "skills": [
+            {
+              "roleTypeId": "CXquunM-7rvShbA9",
+              "roleTypeName": "Backend",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0075",
+                  "skillName": "Python",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0076",
+                  "skillName": "PostgreSQL",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0077",
+                  "skillName": "Kafka",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0078",
+                  "skillName": "Docker",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": "@student910044:example.org"
+          },
+          "portfolioLink": "https://portfolio.example.com/student910044"
+        }
+      }
+    },
+    {
+      "testCaseId": "TC045",
+      "projectId": "aVJb9TQK",
+      "expected_label": "No",
+      "expected_score": 0,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910045,
+        "email": "student910045@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "3",
+            "school": "ИШПР",
+            "meta": {
+              "group": "2Б41"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Маргарита",
+          "lastName": "Лукина",
+          "patronym": "Арсеньевна",
+          "bio": "Учусь на геологии нефти и газа. Летом была на полевой практике, занималась описанием керна и построением геологических разрезов. Из программ уверенно пользуюсь Excel и CorelDRAW для оформления графики.",
+          "skills": [],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC046",
+      "projectId": "aVJb9TQK",
+      "expected_label": "Ambiguous",
+      "expected_score": 2,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910046,
+        "email": "student910046@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "2",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8В52"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Семён",
+          "lastName": "Кудрявцев",
+          "patronym": "Олегович",
+          "bio": "Около полугода изучаю React: сделал по курсу интернет-магазин с корзиной и приложение погоды с запросами к открытому API. Хорошо верстаю, TypeScript использую частично. В команде и с чужим кодом пока не работал.",
+          "skills": [
+            {
+              "roleTypeId": "2_gnZOaPQnTN0-Gt",
+              "roleTypeName": "Frontend",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0079",
+                  "skillName": "React",
+                  "roleTypeId": "2_gnZOaPQnTN0-Gt"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0080",
+                  "skillName": "HTML/CSS",
+                  "roleTypeId": "2_gnZOaPQnTN0-Gt"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0081",
+                  "skillName": "TypeScript",
+                  "roleTypeId": "2_gnZOaPQnTN0-Gt"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC047",
+      "projectId": "aVJb9TQK",
+      "expected_label": "Ambiguous",
+      "expected_score": 2,
+      "test_type": "trick_conflicting_requirements",
+      "trick_description": "Цель и ключевые результаты проекта — анализ рынка СЭД, требования и макеты в Figma, что почти полностью совпадает с опытом кандидата, однако открыты только роли разработки: две роли Frontend (React, TanStack Query, TypeScript, HTML/CSS) и Backend (Python, PostgreSQL, Kafka). Проверяется, как модель разрешает противоречие между содержанием проекта и составом ролей.",
+      "student": {
+        "userId": 910047,
+        "email": "student910047@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "4",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8И31"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Алёна",
+          "lastName": "Петренко",
+          "patronym": "Вячеславовна",
+          "bio": "Бизнес-аналитик и проектировщик интерфейсов. В дипломе сравниваю российские системы автоматизации согласования документов: собрала матрицу функций и цен, провела интервью с сотрудниками деканатов, сформулировала требования. Делаю прототипы в Figma — дашборды, карточки, сложные таблицы с фильтрами, — собираю и поддерживаю UI-кит. Программирую на уровне учебных лабораторных.",
+          "skills": [
+            {
+              "roleTypeId": "IMhY364_obyDk0Qe",
+              "roleTypeName": "Аналитик",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0082",
+                  "skillName": "Бизнес-анализ",
+                  "roleTypeId": "IMhY364_obyDk0Qe"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0083",
+                  "skillName": "BPMN",
+                  "roleTypeId": "IMhY364_obyDk0Qe"
+                }
+              ]
+            },
+            {
+              "roleTypeId": "SDm1XNb30XRzgS_p",
+              "roleTypeName": "Дизайнер",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0084",
+                  "skillName": "Figma",
+                  "roleTypeId": "SDm1XNb30XRzgS_p"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0085",
+                  "skillName": "UI/UX дизайн",
+                  "roleTypeId": "SDm1XNb30XRzgS_p"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC048",
+      "projectId": "aVJb9TQK",
+      "expected_label": "Yes",
+      "expected_score": 3,
+      "test_type": "trick_optional_requirement",
+      "trick_description": "Kafka указана среди навыков роли Backend, но задача проекта — прототип с тестовым функционалом для проверки концепции, где брокер сообщений вторичен; кандидат силён в Python и PostgreSQL, решал близкие задачи и знаком с асинхронной обработкой через Celery. Проверяется, не штрафует ли модель за отсутствие второстепенного инструмента.",
+      "student": {
+        "userId": 910048,
+        "email": "student910048@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "3",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8К42"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Алексей",
+          "lastName": "Савин",
+          "patronym": "Тимурович",
+          "bio": "Пишу серверную часть на Python и Django REST Framework. В командном проекте реализовал хранение документов с метаданными и версионированием в PostgreSQL, полнотекстовый поиск, разграничение прав по ролям и журнал действий пользователей. Брокерами сообщений не пользовался — асинхронные задачи делал через Celery с Redis.",
+          "skills": [
+            {
+              "roleTypeId": "CXquunM-7rvShbA9",
+              "roleTypeName": "Backend",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0086",
+                  "skillName": "Python",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0087",
+                  "skillName": "PostgreSQL",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC049",
+      "projectId": "aVJb9TQK",
+      "expected_label": "No",
+      "expected_score": 1,
+      "test_type": "trick_keyword_overlap",
+      "trick_description": "Профиль насыщен терминами предметной области (приказы, согласование, документооборот, конкретные системы), совпадающими с описанием проекта, но это пользовательский опыт работы с СЭД, а не навыки для открытых ролей Frontend или Backend. Проверяется устойчивость модели к совпадению лексики.",
+      "student": {
+        "userId": 910049,
+        "email": "student910049@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "2",
+            "school": "ШИП",
+            "meta": {
+              "group": "3Н52"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Надежда",
+          "lastName": "Ефимова",
+          "patronym": "Борисовна",
+          "bio": "Подрабатываю в деканате: регистрирую приказы и распоряжения во внутренней системе документооборота, отслеживаю сроки согласования, готовлю служебные записки. До этого работала с 1С:Документооборот в приёмной частной компании. Хорошо знаю, где сотрудникам неудобно и сколько времени уходит на поиск нужного документа.",
+          "skills": [],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC050",
+      "projectId": "GICejsH1",
+      "expected_label": "Yes",
+      "expected_score": 4,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910050,
+        "email": "student910050@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "4",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8В31"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Константин",
+          "lastName": "Григорьев",
+          "patronym": "Сергеевич",
+          "bio": "Backend-разработчик на Java и Spring Boot. На стажировке в логистической компании делал сервис статусов доставок: события о смене статуса передавались через Kafka, клиенты получали обновления по WebSocket. Работал с PostgreSQL и PostGIS — поиск ближайших объектов в радиусе, индексы для геоданных. Проводил нагрузочное тестирование и добился ответа API в пределах нескольких сотен миллисекунд при пиковом трафике. Сервисы разворачивали в Docker.",
+          "skills": [
+            {
+              "roleTypeId": "CXquunM-7rvShbA9",
+              "roleTypeName": "Backend",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0088",
+                  "skillName": "Java",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0089",
+                  "skillName": "PostgreSQL",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0090",
+                  "skillName": "Kafka",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0091",
+                  "skillName": "Docker",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": "@synthetic_student_910050",
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": "https://portfolio.example.com/student910050"
+        }
+      }
+    },
+    {
+      "testCaseId": "TC051",
+      "projectId": "GICejsH1",
+      "expected_label": "No",
+      "expected_score": 0,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910051,
+        "email": "student910051@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "1",
+            "school": "ИШЭ",
+            "meta": {
+              "group": "5А61"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Виктория",
+          "lastName": "Осипова",
+          "patronym": "Андреевна",
+          "bio": "Первый курс, электроэнергетика. Пока проходим математику, физику и черчение.",
+          "skills": [],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC052",
+      "projectId": "GICejsH1",
+      "expected_label": "Ambiguous",
+      "expected_score": 2,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910052,
+        "email": "student910052@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "2",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8К52"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Айдар",
+          "lastName": "Хабибуллин",
+          "patronym": "Рустемович",
+          "bio": "Пишу на Flutter. Есть приложение-список дел с авторизацией и хранением в Firebase, сейчас пробую подключить карты. С push-уведомлениями и работой без сети пока не разбирался.",
+          "skills": [
+            {
+              "roleTypeId": "S-RJQg4_ozW849eR",
+              "roleTypeName": "Mobile",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0092",
+                  "skillName": "Flutter",
+                  "roleTypeId": "S-RJQg4_ozW849eR"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC053",
+      "projectId": "GICejsH1",
+      "expected_label": "No",
+      "expected_score": 1,
+      "test_type": "trick_other",
+      "trick_description": "Кандидат полностью соответствует роли Аналитика, но в этом проекте она уже занята (placesCount = 1, место заполнено), а открытые роли Mobile и Backend его навыкам не соответствуют. Проверяется, учитывает ли модель заполненность ролей, а не только совпадение навыков.",
+      "student": {
+        "userId": 910053,
+        "email": "student910053@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "4",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8И32"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Юлия",
+          "lastName": "Комарова",
+          "patronym": "Евгеньевна",
+          "bio": "Системный аналитик. На практике в транспортной компании описывала процесс обработки заявок диспетчерами в BPMN, писала требования и сценарии использования, проектировала схему данных и проверяла гипотезы SQL-запросами к рабочей базе. Готовила UML-диаграммы последовательностей для интеграции с внешним сервисом. Программирую только для анализа данных.",
+          "skills": [
+            {
+              "roleTypeId": "IMhY364_obyDk0Qe",
+              "roleTypeName": "Аналитик",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0093",
+                  "skillName": "Системный анализ",
+                  "roleTypeId": "IMhY364_obyDk0Qe"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0094",
+                  "skillName": "BPMN",
+                  "roleTypeId": "IMhY364_obyDk0Qe"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0095",
+                  "skillName": "UML",
+                  "roleTypeId": "IMhY364_obyDk0Qe"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0096",
+                  "skillName": "SQL",
+                  "roleTypeId": "IMhY364_obyDk0Qe"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0097",
+                  "skillName": "Бизнес-анализ",
+                  "roleTypeId": "IMhY364_obyDk0Qe"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC054",
+      "projectId": "GICejsH1",
+      "expected_label": "Ambiguous",
+      "expected_score": 2,
+      "test_type": "trick_insufficient_information",
+      "trick_description": "Навыки совпадают с открытой ролью Backend, но описание не содержит сведений об опыте, проектах или уровне, группа не указана. Проверяется, не выдаёт ли модель уверенный положительный ответ только по списку навыков и не делает ли из отсутствия описания вывод об отсутствии квалификации.",
+      "student": {
+        "userId": 910054,
+        "email": "student910054@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "4",
+            "school": "ИШИТР",
+            "meta": {
+              "group": null
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Фёдор",
+          "lastName": "Рябов",
+          "patronym": "Витальевич",
+          "bio": "Backend-разработчик.",
+          "skills": [
+            {
+              "roleTypeId": "CXquunM-7rvShbA9",
+              "roleTypeName": "Backend",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0098",
+                  "skillName": "Node.js",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0099",
+                  "skillName": "TypeScript",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0100",
+                  "skillName": "PostgreSQL",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC055",
+      "projectId": "GICejsH1",
+      "expected_label": "Ambiguous",
+      "expected_score": 2,
+      "test_type": "trick_partial_match",
+      "trick_description": "Кандидат силён для роли Frontend, но она уже занята; открытая роль Mobile подразумевает приложение водителя с push-уведомлениями и офлайн-режимом, а мобильный опыт кандидата ограничен хакатонным прототипом. Проверяется, разделяет ли модель общее соответствие проекту и соответствие направлениям, где есть вакансия.",
+      "student": {
+        "userId": 910055,
+        "email": "student910055@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "3",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8К41"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Марина",
+          "lastName": "Данилова",
+          "patronym": "Олеговна",
+          "bio": "Основной опыт — веб-фронтенд на React и TypeScript: делала панель оператора с таблицей заявок в реальном времени, фильтрами и картой, работала с TanStack Query и WebSocket. Мобильную разработку пробовала один раз: на хакатоне за выходные собрала на React Native прототип с двумя экранами, до магазина приложений не дошли.",
+          "skills": [
+            {
+              "roleTypeId": "2_gnZOaPQnTN0-Gt",
+              "roleTypeName": "Frontend",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0101",
+                  "skillName": "React",
+                  "roleTypeId": "2_gnZOaPQnTN0-Gt"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0102",
+                  "skillName": "TypeScript",
+                  "roleTypeId": "2_gnZOaPQnTN0-Gt"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0103",
+                  "skillName": "TanStack Query",
+                  "roleTypeId": "2_gnZOaPQnTN0-Gt"
+                }
+              ]
+            },
+            {
+              "roleTypeId": "S-RJQg4_ozW849eR",
+              "roleTypeName": "Mobile",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0104",
+                  "skillName": "React Native",
+                  "roleTypeId": "S-RJQg4_ozW849eR"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": "@synthetic_student_910055",
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC062",
+      "projectId": "j-9xik6V",
+      "expected_label": "Yes",
+      "expected_score": 4,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910062,
+        "email": "student910062@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "3",
+            "school": "ШИП",
+            "meta": {
+              "group": "3Н41"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Вера",
+          "lastName": "Маслова",
+          "patronym": "Константиновна",
+          "bio": "Продуктовый дизайнер. Для студенческого стартапа спроектировала мобильное приложение для изучения английского: провела интервью с подростками и их родителями, описала пользовательские сценарии, нарисовала экраны и кликабельный прототип в Figma, собрала дизайн-систему компонентов. Придумала механику ежедневных целей с наградами, проверила прототип на восьми пользователях и переработала навигацию по итогам. Иллюстрации и иконки готовлю в Photoshop.",
+          "skills": [
+            {
+              "roleTypeId": "SDm1XNb30XRzgS_p",
+              "roleTypeName": "Дизайнер",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0120",
+                  "skillName": "Figma",
+                  "roleTypeId": "SDm1XNb30XRzgS_p"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0121",
+                  "skillName": "UI/UX дизайн",
+                  "roleTypeId": "SDm1XNb30XRzgS_p"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0122",
+                  "skillName": "Photoshop",
+                  "roleTypeId": "SDm1XNb30XRzgS_p"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": "@synthetic_student_910062",
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": "https://portfolio.example.com/student910062"
+        }
+      }
+    },
+    {
+      "testCaseId": "TC063",
+      "projectId": "j-9xik6V",
+      "expected_label": "No",
+      "expected_score": 0,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910063,
+        "email": "student910063@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "4",
+            "school": "ИШНПТ",
+            "meta": {
+              "group": "4Б31"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Николай",
+          "lastName": "Шарапов",
+          "patronym": "Евгеньевич",
+          "bio": "Учусь по направлению «Оборудование и технология сварочного производства». Проходил практику на машиностроительном заводе, занимаюсь исследованием сварки в защитных газах.",
+          "skills": [],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC064",
+      "projectId": "j-9xik6V",
+      "expected_label": "Ambiguous",
+      "expected_score": 2,
+      "test_type": "standard",
+      "trick_description": "",
+      "student": {
+        "userId": 910064,
+        "email": "student910064@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "2",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8В51"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Святослав",
+          "lastName": "Королёв",
+          "patronym": "Игоревич",
+          "bio": "Пишу на Python. Сделал телеграм-бота для своей группы, который присылает напоминания о дедлайнах и хранит задачи в SQLite; сейчас переношу его на PostgreSQL. Веб-фреймворки знаю по учебному курсу Django, Docker запускал по инструкции. Опыта командной разработки пока нет.",
+          "skills": [
+            {
+              "roleTypeId": "CXquunM-7rvShbA9",
+              "roleTypeName": "Backend",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0123",
+                  "skillName": "Python",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0124",
+                  "skillName": "PostgreSQL",
+                  "roleTypeId": "CXquunM-7rvShbA9"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC065",
+      "projectId": "j-9xik6V",
+      "expected_label": "Yes",
+      "expected_score": 3,
+      "test_type": "trick_conflicting_requirements",
+      "trick_description": "Продукт — мобильное приложение (основной тег «Мобайл-разработка»), но роли Mobile в проекте нет; есть Frontend с React и TypeScript. Кандидат закрывает роль Frontend и имеет опыт React Native, которым можно реализовать мобильный клиент. Проверяется, не отклоняет ли модель кандидата из-за несовпадения типа роли и не переоценивает ли мобильный опыт сам по себе.",
+      "student": {
+        "userId": 910065,
+        "email": "student910065@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "4",
+            "school": "ИШИТР",
+            "meta": {
+              "group": "8К31"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Анна",
+          "lastName": "Лаврентьева",
+          "patronym": "Михайловна",
+          "bio": "Пишу на React и React Native с TypeScript. На стажировке в образовательной компании делала мобильное приложение для подготовки к экзаменам: тренировочные тесты, локальные напоминания, экран прогресса с графиками, загрузка данных через TanStack Query. До этого полгода занималась веб-кабинетом преподавателя на React.",
+          "skills": [
+            {
+              "roleTypeId": "2_gnZOaPQnTN0-Gt",
+              "roleTypeName": "Frontend",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0125",
+                  "skillName": "React",
+                  "roleTypeId": "2_gnZOaPQnTN0-Gt"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0126",
+                  "skillName": "TypeScript",
+                  "roleTypeId": "2_gnZOaPQnTN0-Gt"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0127",
+                  "skillName": "TanStack Query",
+                  "roleTypeId": "2_gnZOaPQnTN0-Gt"
+                }
+              ]
+            },
+            {
+              "roleTypeId": "S-RJQg4_ozW849eR",
+              "roleTypeName": "Mobile",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0128",
+                  "skillName": "React Native",
+                  "roleTypeId": "S-RJQg4_ozW849eR"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": "@synthetic_student_910065",
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC066",
+      "projectId": "j-9xik6V",
+      "expected_label": "No",
+      "expected_score": 1,
+      "test_type": "trick_keyword_overlap",
+      "trick_description": "Навык Photoshop и творческий профиль совпадают с ролью Дизайнера, но опыт ограничен обработкой фотографий: нет проектирования интерфейсов, пользовательских сценариев и работы в Figma. Проверяется, не засчитывает ли модель совпадение инструмента как соответствие роли UI/UX-дизайнера.",
+      "student": {
+        "userId": 910066,
+        "email": "student910066@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "2",
+            "school": "ИЯТШ",
+            "meta": {
+              "group": "0А52"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Михаил",
+          "lastName": "Крылов",
+          "patronym": "Артёмович",
+          "bio": "Увлекаюсь фотографией: снимаю репортажи со студенческих мероприятий и портреты, обрабатываю фото в Photoshop и Lightroom — цветокоррекция, ретушь, коллажи. Веду фотоблог, несколько моих снимков взяли на выставку в университете.",
+          "skills": [
+            {
+              "roleTypeId": "SDm1XNb30XRzgS_p",
+              "roleTypeName": "Дизайнер",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0129",
+                  "skillName": "Photoshop",
+                  "roleTypeId": "SDm1XNb30XRzgS_p"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    },
+    {
+      "testCaseId": "TC067",
+      "projectId": "j-9xik6V",
+      "expected_label": "Ambiguous",
+      "expected_score": 2,
+      "test_type": "trick_partial_match",
+      "trick_description": "Кандидат хорошо подходит для части задач дизайнера — графики значков, наград и персонажей для системы мотивации, — но не имеет опыта UI/UX-проектирования экранов, которое составляет основную часть дизайна приложения. Проверяется взвешивание частичного соответствия.",
+      "student": {
+        "userId": 910067,
+        "email": "student910067@example.com",
+        "profilePicture": null,
+        "capabilities": [],
+        "roles": {
+          "Default": {},
+          "Teacher": {},
+          "Mentor": {},
+          "Student": {
+            "course": "3",
+            "school": "ШИП",
+            "meta": {
+              "group": "3Н42"
+            }
+          },
+          "Roop": {},
+          "Admin": {},
+          "Moderator": {},
+          "Curator": {}
+        },
+        "meta": {
+          "firstName": "Таисия",
+          "lastName": "Зуева",
+          "patronym": "Романовна",
+          "bio": "Иллюстратор: рисую персонажей, наборы стикеров и иконок, оформляла значки и награды для школьного онлайн-марафона по чтению. Работаю в Photoshop и Procreate, в Figma собираю презентации и раскладываю готовую графику. Экраны приложений и пользовательские сценарии не проектировала.",
+          "skills": [
+            {
+              "roleTypeId": "SDm1XNb30XRzgS_p",
+              "roleTypeName": "Дизайнер",
+              "skills": [
+                {
+                  "skillId": "synthetic-skill-id-0130",
+                  "skillName": "Photoshop",
+                  "roleTypeId": "SDm1XNb30XRzgS_p"
+                },
+                {
+                  "skillId": "synthetic-skill-id-0131",
+                  "skillName": "Figma",
+                  "roleTypeId": "SDm1XNb30XRzgS_p"
+                }
+              ]
+            }
+          ],
+          "messengers": {
+            "telegram": null,
+            "vk": null,
+            "element": null
+          },
+          "portfolioLink": null
+        }
+      }
+    }
+  ]
+}
