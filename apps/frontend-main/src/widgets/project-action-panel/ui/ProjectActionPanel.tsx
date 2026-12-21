@@ -43,7 +43,7 @@ export function ProjectActionPanel({
   const navigate = useNavigate()
   const { panelTransform, panelAnimate, panelHidden } = useMobileChrome(true, pathname)
 
-  const { mutate: toggleLike } = useToggleLikeProject(project.liked)
+  const { mutate: toggleLike, isPending: isLikePending } = useToggleLikeProject(project.liked)
   const status = useAuthStore(state => state.status)
   const { data: me } = useMe()
   const isGuest = status !== 'authenticated' && status !== 'loading'
@@ -165,7 +165,7 @@ export function ProjectActionPanel({
       <FloatingPanel.Back fallback={ROUTES.PROJECTS.RECRUITMENT} />
       {center}
       {canFavorite ? (
-        <FloatingPanel.Favorite active={project.liked} onClick={() => toggleLike(project.id)} />
+        <FloatingPanel.Favorite active={project.liked} disabled={isLikePending} onClick={() => toggleLike(project.id)} />
       ) : (
         <FloatingPanel.Share onClick={onShare} />
       )}

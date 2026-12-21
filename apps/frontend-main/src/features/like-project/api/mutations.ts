@@ -38,5 +38,8 @@ export const useUnlikeProject = () => useToggleLikeMutation(id => projectApi.unl
 export const useToggleLikeProject = (liked: boolean) => {
   const like = useLikeProject()
   const unlike = useUnlikeProject()
+  // Optimistic cache updates flip liked before the original request settles.
+  if (like.isPending) return like
+  if (unlike.isPending) return unlike
   return liked ? unlike : like
 }

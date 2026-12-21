@@ -208,15 +208,18 @@ it.each([
   expect(router.state.location.pathname).toBe('/manage')
 })
 
-it.fails('не отправляет встречный запрос избранного из мобильной панели', async () => {
+it('не отправляет встречный запрос избранного из мобильной панели', async () => {
   let finish!: () => void
   const pendingLike = new Promise<void>(resolve => { finish = resolve })
   const { user, requests } = await visit(path, {
     ...mobile, 'POST /projects/project1/like': () => pendingLike, 'DELETE /projects/project1/like': null
   }, 390)
   await user.click(await screen.findByLabelText('В избранное'))
-  await user.click(await screen.findByLabelText('Убрать из избранного'))
+  const remove = await screen.findByLabelText('Убрать из избранного')
+  expect(remove).toBeDisabled()
+  await user.click(remove)
   await act(async () => { finish(); await pendingLike })
+  await waitFor(() => expect(remove).toBeEnabled())
   expect(requests('POST /projects/project1/like')).toHaveLength(1)
   expect(requests('DELETE /projects/project1/like')).toHaveLength(0)
 })

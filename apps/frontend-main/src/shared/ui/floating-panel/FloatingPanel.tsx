@@ -37,14 +37,16 @@ interface RoundProps {
   label: string
   onClick?: () => void
   accent?: boolean
+  disabled?: boolean
 }
 
-function Round({ children, label, onClick, accent }: RoundProps) {
+function Round({ children, label, onClick, accent, disabled }: RoundProps) {
   return (
     <button
       type="button"
       className={clsx(styles.round, accent && styles.roundAccent)}
       aria-label={label}
+      disabled={disabled}
       onClick={onClick}
     >
       <span className={styles.iconBox}>{children}</span>
@@ -86,9 +88,9 @@ function Share({ onClick }: { onClick?: () => void }) {
  * Фон всегда брендовый — так в макете. Состояние различает сама иконка:
  * контурное сердце «не в избранном», залитое — «в избранном».
  */
-function Favorite({ active, onClick }: { active?: boolean; onClick?: () => void }) {
+function Favorite({ active, onClick, disabled }: { active?: boolean; onClick?: () => void; disabled?: boolean }) {
   return (
-    <Round label={active ? 'Убрать из избранного' : 'В избранное'} onClick={onClick} accent>
+    <Round label={active ? 'Убрать из избранного' : 'В избранное'} onClick={onClick} disabled={disabled} accent>
       {active ? (
         <HeartSolidIcon className={styles.heartSolid} />
       ) : (

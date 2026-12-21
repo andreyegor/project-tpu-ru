@@ -127,20 +127,24 @@ it('открывает мобильные фильтры и закрывает �
   expect(await screen.findByText('Приглашений пока нет')).toBeVisible()
 })
 
-// Optimistic state currently switches to the opposite mutation while the first is pending.
-it.fails('не отправляет встречный запрос, пока изменение избранного не подтверждено', async () => {
+it.each([true, false])('блокирует встречный запрос, пока изменение избранного не подтверждено, исходное состояние = %s', async liked => {
   let finish!: () => void
   const pending = new Promise<void>(resolve => { finish = resolve })
+  const action = (liked ? 'DELETE' : 'POST') + ' /projects/project1/like'
+  const opposite = (liked ? 'POST' : 'DELETE') + ' /projects/project1/like'
   const { user, requests } = await visit('/projects/recruitment', {
-    ...catalog, 'POST /projects/project1/like': () => pending, 'DELETE /projects/project1/like': null
+    ...catalog, 'GET /projects': { hits: [{ ...study, isLikedByMe: liked }], total: 1 },
+    [action]: () => pending, [opposite]: null
   })
-  const button = await screen.findByLabelText(/Добавить проект/)
+  const button = await screen.findByLabelText(liked ? /Убрать проект/ : /Добавить проект/)
   await user.click(button)
-  await screen.findByLabelText(/Убрать проект/)
+  await screen.findByLabelText(liked ? /Добавить проект/ : /Убрать проект/)
+  expect(button).toBeDisabled()
   await user.click(button)
   await act(async () => { finish(); await pending })
-  expect(requests('POST /projects/project1/like')).toHaveLength(1)
-  expect(requests('DELETE /projects/project1/like')).toHaveLength(0)
+  await waitFor(() => expect(button).toBeEnabled())
+  expect(requests(action)).toHaveLength(1)
+  expect(requests(opposite)).toHaveLength(0)
 })
 
 it('синхронизирует прокрутку каталога с фильтрами в обе стороны', async () => {
