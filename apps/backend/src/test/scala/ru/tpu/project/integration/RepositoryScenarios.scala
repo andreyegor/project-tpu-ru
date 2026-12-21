@@ -332,6 +332,45 @@ trait RepositoryScenarios extends CatsEffectSuite:
       _ <- assertIO(repo.findMany(List(UserId(999))).value.rethrow, List.empty)
     yield ()
 
+  scenario("an unrecognised role from another schema version neither adds privileges nor hides known roles"): backend =>
+    import backend.xa
+    val repo = backend.modules.userRepo
+    val id = UserId(2)
+    val install = sql"""INSERT INTO user_roles_catalog (role_name) VALUES ('FutureRole')
+                       RETURNING role_id""".query[Int].unique.transact(xa)
+    install.bracket { roleId =>
+      for
+        before <- repo.find(id).value.rethrow.map(_.get)
+        _ <- sql"INSERT INTO user_roles (user_id, role_id) VALUES ($id, $roleId)".update.run.transact(xa)
+        after <- repo.find(id).value.rethrow.map(_.get)
+      yield
+        assertEquals(after.roles, before.roles)
+        assertEquals(after.capabilities, before.capabilities)
+    }(roleId => sql"DELETE FROM user_roles_catalog WHERE role_id = $roleId".update.run.transact(xa).void)
+
+  scenario("legacy fields that fit PostgreSQL but exceed the JVM length limit do not break a batch of profiles"): backend =>
+    import ru.tpu.project.core.domain.common.strings.*
+    import ru.tpu.project.core.domain.user.roles.student.Student
+    val repo = backend.modules.userRepo
+    // PostgreSQL counts Unicode characters while String.length counts UTF-16 code units.
+    val symbol = "🚀"
+    for
+      other <- repo.find(UserId(5)).value.rethrow.map(_.get)
+      _ <- sql"""UPDATE users SET first_name = '', last_name = '', messenger_telegram = '',
+            bio = repeat($symbol, 256), profile_picture = repeat($symbol, 1024)
+            WHERE user_id = 2""".update.run.transact(backend.xa)
+      _ <- sql"""UPDATE user_student_details SET study_group = repeat($symbol, 32)
+            WHERE user_id = 2""".update.run.transact(backend.xa)
+      users <- repo.findMany(List(UserId(2), UserId(5))).value.rethrow.map(_.map(user => user.userId.value -> user).toMap)
+    yield
+      val recovered = users(2)
+      assert(recovered.meta.firstName.value.nonEmpty && recovered.meta.lastName.value.nonEmpty)
+      assertEquals(recovered.meta.bio.value, "")
+      assertEquals(recovered.meta.messengers.telegram, None)
+      assertEquals(recovered.profilePicture, None)
+      assertEquals(recovered.roles.collectFirst { case s: Student => s.meta.group.value }, Some(""))
+      assertEquals(users(5), other)
+
   scenario("empty vector lookups and an empty hours batch leave the database unchanged"): backend =>
     import ru.tpu.project.core.algebra.repository.sprint.HoursSubmitOutcome
     val hours = SprintStudentHoursDoobie.impl(backend.xa)
