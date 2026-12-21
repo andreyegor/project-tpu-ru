@@ -3,10 +3,11 @@ package ru.tpu.project.infra.repository
 import cats.syntax.all.*
 import doobie.ConnectionIO
 import doobie.implicits.*
-import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.integration.RepositoryScenarios
 
 import java.sql.SQLException
+
+import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.integration.RepositoryScenarios
 
 trait TransactionScenarios:
   self: RepositoryScenarios =>
