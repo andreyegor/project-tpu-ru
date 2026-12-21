@@ -19,7 +19,7 @@
 ## Стек и ключевые инварианты
 
 - **Язык**: Scala 3.7.1 (Синтаксис на отступах, **без фигурных скобок** `{}`: флаги `-rewrite`, `-indent`, `-Xmax-inlines 128`).
-- **Стек**: Cats Effect 3.5.x (`IO`), Tapir 1.11.x, Doobie 1.0.x, Circe, PureConfig, PostgreSQL 16 (`pgvector`), Flyway.
+- **Стек**: Cats Effect 3.5.x (`IO`), Tapir 1.11.x, Doobie 1.0.x, Circe, PureConfig, PostgreSQL (`pgvector`), Flyway. [Локальный стенд](dev-local/db.dockerfile) использует PostgreSQL 18 и pg_cron.
 - **Архитектура**: Луковая / Гексагональная (Onion):
   - `http/routes/` $\to$ декларация Tapir API, DTO, проверка ролей/прав, маппинг `AppError` $\to$ `ErrorPayload`.
   - `core/service/` $\to$ бизнес-логика, транзакции, возвращает `EitherT[F, AppError, A]`.
@@ -42,6 +42,14 @@
    - Если прошлые недели не оценены вовремя (`BlockedOverdue`), весь проект блокируется. Разблокировка делается админом через `project_overrides` на 14 дней.
 5. **Все транзакции Doobie — атомарны**:
    - Если операция затрагивает несколько таблиц (например, начисление баллов в `student_score_balances` и добавление записи в `score_transactions`), объединяй `ConnectionIO` в единую транзакцию.
+
+---
+
+## Верификация изменений
+
+При функциональных изменениях бэкенда, API, авторизации, миграций, seed, фронтендов или локальной инфраструктуры открой [local-fullstack-testing](.agents/skills/local-fullstack-testing/SKILL.md) и проверь изменённый сценарий на стенде. Если меняется только документация, проверь её без запуска стенда.
+
+Не меняй данные и не останавливай сервисы чужого стенда. Для изолированной проверки выбери отдельное имя проекта и свободные порты. Не удаляй тома Docker.
 
 ---
 
@@ -126,4 +134,4 @@ final class DoobieProjectRepository[F[_]: Async](
 - [security_and_bugs_audit.md](docs/security_and_bugs_audit.md) — реестр уязвимостей безопасности и критических багов.
 - [sprint_code_drift.md](docs/sprint_code_drift.md) — реестр расхождений между спецификацией и реализацией.
 - [project_update_api_research.md](docs/project_update_api_research.md) — архитектурное исследование семантики обновления проектов и ролей.
-- [local_testing_guide.md](docs/local_testing_guide.md) — руководство по локальному тестированию API, генерации токенов и частым ошибкам.
+- [Руководство по локальному стенду](.agents/skills/local-fullstack-testing/references/local_testing_guide.md) — запуск стенда, локальный вход и проверка API.

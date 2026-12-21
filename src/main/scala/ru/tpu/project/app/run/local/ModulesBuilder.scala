@@ -7,7 +7,7 @@ import fs2.io.net.Network
 import org.http4s.client.Client
 import org.http4s.ember.client.EmberClientBuilder
 import org.typelevel.log4cats.Logger
-import scala.annotation.unused
+import scala.concurrent.duration.*
 
 import ru.tpu.project.*
 import ru.tpu.project.app.domain.Modules
@@ -18,22 +18,27 @@ import ru.tpu.project.infra.client.infinity.InfinityEmbeddingClient
 import ru.tpu.project.infra.client.meilisearch.MeilisearchConfig
 import ru.tpu.project.infra.client.meilisearch.MeilisearchProjectClient
 import ru.tpu.project.infra.client.meilisearch.MeilisearchRawClient
-import ru.tpu.project.infra.client.tpu.TPUAPIConfig
 
 object ModulesBuilder:
+  private val infinityTimeout = 10.minutes
+
   def make[F[_]: Async: Network](
     secrets: Secrets,
-    @unused httpClient: Client[F],
+    httpClient: Client[F],
     repo: Transactor[F]
   )(using Logger[F]
   ): Resource[F, Modules[F]] =
     for {
-      client <- EmberClientBuilder.default[F].build
+      infinityClient <- EmberClientBuilder
+        .default[F]
+        .withTimeout(infinityTimeout)
+        .withIdleConnectionTime(infinityTimeout + 1.minute)
+        .build
       xa = repo
-      meiliRaw = MeilisearchRawClient.impl[F](secrets.meilisearchConfig, client)
+      meiliRaw = MeilisearchRawClient.impl[F](secrets.meilisearchConfig, httpClient)
       searchClient = MeilisearchProjectClient.impl[F](meiliRaw, "projects")
       _ <- Resource.eval(searchClient.setupIndex)
-      embeddingClient = InfinityEmbeddingClient.impl[F](secrets.infinityConfig, client)
+      embeddingClient = InfinityEmbeddingClient.impl[F](secrets.infinityConfig, infinityClient)
 
       tokensBuilder = infra.crypto.TokensBuilder
         .impl[F](secrets.tokensBuilderKey)
@@ -46,7 +51,7 @@ object ModulesBuilder:
         .developmentImpl
 
       uniApiClient = infra.client.uniMock.MockAPIClient.impl[F]()
-      userRepo = infra.repository.UserDoobie.impl(xa)
+      userRepo = infra.repository.UserDoobie.impl(xa, requireSeededIdentity = true)
       sessionRepo = infra.repository.SessionDoobie.impl(xa)
       oauthSessionRepo = infra.repository.OauthSessionsDoobie.impl(xa)
       projectRepo = infra.repository.ProjectDoobie.impl(xa)
@@ -135,7 +140,6 @@ object ModulesBuilder:
   case class Secrets(
     tokensBuilderKey: String,
     tokensEncryptionKey: String,
-    apiConfig: TPUAPIConfig,
     meilisearchConfig: MeilisearchConfig,
     infinityConfig: InfinityConfig,
     uploadDir: String,

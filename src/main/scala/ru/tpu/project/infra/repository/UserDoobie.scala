@@ -54,7 +54,7 @@ object UserDoobie:
       acc ++ roleCapabilities
     } -- excluded
 
-  def impl[F[_]: Async](xa: Transactor[F]): UserRepository[F] =
+  def impl[F[_]: Async](xa: Transactor[F], requireSeededIdentity: Boolean = false): UserRepository[F] =
     val runDoobie = RunDoobie.impl[F](xa)
     new UserRepository[F]:
 
@@ -255,12 +255,23 @@ object UserDoobie:
           } yield ()
         }
 
-        runDoobie(
-          for {
-            result <- upsertUser
-            _ <- updateSkills.getOrElse(().pure[ConnectionIO])
-          } yield result
-        )
+        val write = upsertUser <* updateSkills.getOrElse(().pure[ConnectionIO])
+        email match
+          case Some(expected) if requireSeededIdentity =>
+            val sync = sql"""
+              SELECT user_id FROM users
+              WHERE user_id = ${u.userID.value} AND email = $expected
+              FOR UPDATE
+            """.query[Int].option.flatMap:
+              case Some(_) => write.map(_.asRight[RepositoryError])
+              case None =>
+                val conflict: RepositoryError = RepositoryError.Conflict(
+                  "LOCAL_ACCOUNT_MISMATCH",
+                  "Local account missing or ID belongs to another user. Check the local seed."
+                )
+                conflict.asLeft[Int].pure[ConnectionIO]
+            runDoobie(sync).subflatMap(identity)
+          case _ => runDoobie(write)
 
       override def setCustomProfilePicture(
         userId: UserId,
