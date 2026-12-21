@@ -67,6 +67,7 @@
 | Команда | Результат |
 | --- | --- |
 | `make test-frontend-main` | TypeScript, [границы FSD и циклы импортов](scripts/check-fsd.js), тесты Vitest |
+| `make coverage-frontend-main` | [Покрытие V8](../../docs/development.md#покрытие-тестами) витрины и общих пакетов в `apps/frontend-main/coverage/` |
 | `pnpm --filter @tpu/frontend-main run lint` | ESLint с [общими правилами](../../packages/eslint-config) |
 | `make build-frontend-main` | Сборка в `apps/frontend-main/dist/` |
 

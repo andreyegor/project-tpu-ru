@@ -79,7 +79,9 @@
 
 Добавляй тесты MUnit рядом с [тестами соответствующего слоя](src/test/scala/ru/tpu/project).
 Для отдельного набора используй, например, `sbt "testOnly *ProjectServiceSpec"`.
-Все тесты бэкенда запускает `make test-backend`. При функциональных изменениях
+Тесты без БД запускает `make test-backend`, [тесты с PostgreSQL](../../docs/backend/development.md#тесты-с-postgresql)
+запускает `make test-backend-integration`. Для запуска обоих наборов с проверкой
+порогов scoverage есть `make coverage-backend`. При функциональных изменениях
 проверь сценарий по [инструкции локального стенда](../../.agents/skills/local-fullstack-testing/SKILL.md).
 
 Открывай материалы по задаче. В [README бэкенда](README.md) описаны профили

@@ -62,9 +62,10 @@
 
 | Что изменилось | Команды из корня |
 | --- | --- |
-| Бэкенд | `make test-backend` |
+| Бэкенд | `make test-backend` без БД, `make test-backend-integration` с PostgreSQL. [Оба набора и пороги CI](docs/development.md#покрытие-тестами) проверяет `make coverage-backend` |
 | Витрина | `make test-frontend-main build-frontend-main` проверяет типы и границы FSD, запускает Vitest и сборку |
-| Админка | `make test-frontend-admin build-frontend-admin` проверяет типы и сборку |
+| Админка | `make test-frontend-admin build-frontend-admin` проверяет типы, запускает Vitest и сборку |
+| Скрипты локального стенда | `make test-infra` |
 | Общие веб-пакеты | `make test-frontend-main test-frontend-admin build` |
 | Контракт API | `make test`, `make build` и `make check-api` |
 | Только документация | Проверь ссылки, пути и команды без запуска стенда |
