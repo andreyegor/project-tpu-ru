@@ -52,10 +52,22 @@ pnpm --filter @tpu/frontend-admin run lint
 
 | Проверка | Что выполняется |
 | --- | --- |
-| [Бэкенд](../.github/workflows/backend.yml) | Тесты Scala, сверка OpenAPI и типов, форматирование, проверка конфигурации Compose |
+| [Бэкенд](../.github/workflows/backend.yml) | Тесты Scala, проверка Compose, автоформатирование и генерация OpenAPI и типов |
 | [Витрина](../.github/workflows/frontend-main.yml) | TypeScript, границы FSD, Vitest и проверочная сборка |
 | [Админка](../.github/workflows/frontend-admin.yml) | TypeScript и проверочная сборка |
 | [Локальный стенд](../.github/workflows/smoke.yml) | Запуск изолированного Compose, загрузка данных и smoke-тесты |
+
+В PR из ветки этого репозитория workflow **Backend** запускает Scalafmt и
+Scalafix, затем `make generate-api`. Бот фиксирует форматирование Scala и
+обновление контракта с типами отдельными коммитами и отправляет их одним
+push в исходную ветку PR. Если изменений нет или ветка уже обновилась,
+бот пропускает push. Перед продолжением работы подтяните коммиты бота
+через `git pull --ff-only`.
+
+Для PR из форков, запусков от Dependabot, ручных запусков и push в `dev`
+или `main` CI только проверяет форматирование и актуальность файлов.
+Если GitHub запросит подтверждение [повторных проверок после автокоммита](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#triggering-a-workflow-from-a-workflow),
+нажмите **Approve workflows to run** в PR.
 
 Оба фронтенда используют [общие шаги](../.github/workflows/frontend-build.yml).
 Изменение `packages/` запускает обе веб-проверки. Для `packages/api-client/`
@@ -96,7 +108,8 @@ pnpm --filter @tpu/frontend-admin run lint
    Сверьте обязательность полей, HTTP-статусы и формат ошибок. Обновите
    затронутые типы и запросы в обоих клиентах. В схеме пути указаны без
    префикса окружения, например `paths['/users']`.
-4. Включите изменения обоих артефактов в тот же коммит, что и правки API.
+4. Добавьте сгенерированные файлы к правкам API. Если пропустить этот шаг
+   во внутреннем PR, [CI обновит файлы](#проверки-github-actions) отдельным коммитом.
    Для проверки воспроизводимости запустите `make check-api` после добавления
    проверенных изменений в индекс Git или на чистом коммите. Команда заново
    генерирует файлы и сравнивает результат с индексом. Ожидаемые изменения,
