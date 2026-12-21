@@ -270,3 +270,39 @@ it('открывает ведомость с выбранным участник
   expect(router.state.location.search).toBe('?projectId=project1')
   expect(router.state.location.state).toMatchObject({ projectId: 'project1', studentId: '2' })
 })
+
+it('открывает проект по прямой ссылке из другой страницы очереди и переключается на соседнюю карточку', async () => {
+  const linked = {
+    ...study, id: 'outside', status: 'Pending', meta: { ...study.meta, title: 'Внешняя заявка' },
+    repository: [{ platformId: 'git', name: 'Git', url: 'https://code.example.org/map' }],
+    taskTracker: [{ platformId: 'tasks', name: 'Доска', url: 'https://tasks.example.org/1' }],
+    otherPlatforms: [{ platformId: 'docs', name: 'Wiki', url: 'https://docs.example.org/1' }]
+  }
+  const { user, requests } = await visit('/moderation?projectId=outside#projects', {
+    ...moderation, 'GET /projects/outside': linked, 'GET /projects/outside/review': {}
+  })
+  expect(await screen.findByText('https://code.example.org/map')).toBeVisible()
+  expect(screen.getByText('https://tasks.example.org/1')).toBeVisible()
+  expect(screen.getByText('https://docs.example.org/1')).toBeVisible()
+  expect(requests('GET /projects/outside')).toHaveLength(1)
+  await user.click(screen.getByText(study.meta.title))
+  await waitFor(() => expect(screen.queryByText('https://code.example.org/map')).toBeNull())
+  expect(screen.getByText('Опубликовать проект')).toBeVisible()
+})
+
+it('не даёт повторно модерировать уже опубликованный проект из старой ссылки', async () => {
+  const { requests } = await visit('/moderation?projectId=project1#projects', {
+    ...moderation, 'GET /projects': emptyProjects, 'GET /projects/project1': study
+  })
+  await waitFor(() => expect(requests('GET /projects/project1')).toHaveLength(1))
+  expect(await screen.findByText('Нет проектов на модерации')).toBeVisible()
+  expect(screen.queryByText('Опубликовать проект')).toBeNull()
+  expect(requests('GET /projects/project1/review')).toHaveLength(0)
+})
+
+it('отличает недоступную очередь модерации от уже разобранной', async () => {
+  await visit('/moderation#projects', { ...moderation, 'GET /projects': failure(503) })
+  expect(await screen.findByText('Не удалось загрузить проекты на модерацию')).toBeVisible()
+  expect(screen.queryByText('Нет проектов на модерации')).toBeNull()
+  expect(screen.queryByText('Опубликовать проект')).toBeNull()
+})

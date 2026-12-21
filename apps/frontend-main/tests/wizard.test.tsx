@@ -467,3 +467,97 @@ it('без изменений отправляет проект на повто�
   await waitFor(() => expect(requests('POST /projects/project1/status/Pending')).toHaveLength(1))
   expect(requests('PATCH /projects/project1')).toHaveLength(0)
 })
+
+it('при редактировании ждёт проект и возвращает на платформу без создания черновика', async () => {
+  let load!: (value: typeof originalProject) => void
+  const project = new Promise<typeof originalProject>(resolve => { load = resolve })
+  const { user, requests } = await visit(editPath, { ...editing, 'GET /projects/project1': () => project })
+  const loading = await screen.findByText('Редактирование проекта — Загрузка…')
+  expect(loading).toBeVisible()
+  expect(screen.queryByText(submitLabel)).not.toBeInTheDocument()
+  await act(async () => {
+    load(originalProject)
+    await project
+  })
+  expect(await screen.findByDisplayValue(meta.title)).toBeVisible()
+  expect(loading).not.toBeInTheDocument()
+  await user.click(screen.getByText('Моя платформа', { selector: 'p' }))
+  expect(go).toHaveBeenCalledWith(-1)
+  expect(requests(putDraft)).toHaveLength(0)
+  expect(requests('PATCH /projects/project1')).toHaveLength(0)
+})
+
+it('после загрузки черновика позволяет переходить по заполненным шагам и вернуться к выбору типа', async () => {
+  let load!: (value: object) => void
+  const pending = new Promise<object>(resolve => { load = resolve })
+  const { user, requests } = await visit(draftPath, { ...wizard, 'GET /me/projects/draft': () => pending })
+  expect(await screen.findByText('Новый проект — Загрузка…')).toBeVisible()
+  expect(requests(putDraft)).toHaveLength(0)
+  await act(async () => {
+    load(draft(1)['GET /me/projects/draft'])
+    await pending
+  })
+  await screen.findByDisplayValue(meta.title)
+  const step = (name: string) => user.click(within(screen.getByText('Создание проекта').closest('aside')!).getByText(name))
+  await step('Требования к продукту')
+  expect(await screen.findByDisplayValue(prd.projectGoal)).toBeVisible()
+  await step('Компетенции')
+  expect(await screen.findByText('TypeScript')).toBeVisible()
+  await step('Даты и ресурсы')
+  expect(await screen.findByText('Добавить ключевую точку')).toBeVisible()
+  await step('Основная информация')
+  expect(await screen.findByDisplayValue(meta.description)).toBeVisible()
+  await step('Выбор типа')
+  await user.click((await screen.findAllByText('Выбрать'))[0])
+  expect(await screen.findByDisplayValue(meta.title)).toBeVisible()
+  await user.click(screen.getByText('Выбор типа проекта'))
+  expect(await screen.findByText('Выберите тип проекта')).toBeVisible()
+  expect(requests('POST /projects')).toHaveLength(0)
+})
+
+it('редактирует и удаляет нужную точку после сортировки общих и собственных сроков', async () => {
+  const customCheckpoints = [
+    { title: 'Второй показ', deadline: '2028-04-03' },
+    { title: 'Первый показ', deadline: '2028-03-01' }
+  ]
+  const { user, requests } = await visit(draftPath, draft(4, { customCheckpoints }))
+  await screen.findByText('Защита')
+  const actions = (title: string) => within(screen.getByText(title).parentElement!.parentElement!).queryAllByRole('button')
+  expect(actions('Защита')).toHaveLength(0)
+  await user.click(actions('Первый показ')[0])
+  const modal = within(screen.getByRole('dialog'))
+  expect(modal.getByRole('textbox')).toHaveValue('Первый показ')
+  expect(modal.getByText('2028-03-01')).toBeVisible()
+  const date = screen.getByRole('dialog').querySelector<HTMLInputElement>('input[type=date]')!
+  expect(date).toHaveAttribute('min', '2028-01-02')
+  expect(date).toHaveAttribute('max', '2028-04-30')
+  fill(modal.getByRole('textbox'), 'Встреча')
+  fill(date, '2028-04-12')
+  await user.click(modal.getByText('Сохранить'))
+  expect(screen.getByText('12.04.2028')).toBeVisible()
+  await user.click(actions('Второй показ')[1])
+  expect(screen.queryByText('Второй показ')).not.toBeInTheDocument()
+  await user.click(screen.getByText('Сохранить черновик'))
+  await waitFor(() => expect(requests(putDraft).at(-1)?.body).toMatchObject({
+    checkpoints: points.id, customCheckpoints: [{ title: 'Встреча', deadline: '2028-04-12' }]
+  }))
+})
+
+it('при потере сети предупреждает до успешного сохранения следующей редакции', async () => {
+  const { routes, requests } = await visit(draftPath, { ...draft(1), [putDraft]: () => {
+    throw Object.assign(new Error('offline'), { code: 'ERR_NETWORK' })
+  } })
+  await screen.findByRole('radio', { name: 'Веб' })
+  const field = screen.getByDisplayValue(meta.title)
+  vi.useFakeTimers()
+  fill(field, meta.title + ' 1')
+  await act(() => vi.advanceTimersByTimeAsync(3005))
+  expect(screen.getByText(/Нет соединения/)).toBeVisible()
+  expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false)
+  routes[putDraft] = null
+  fill(field, meta.title + ' 2')
+  await act(() => vi.advanceTimersByTimeAsync(3005))
+  expect(requests(putDraft).at(-1)?.body).toMatchObject({ meta: { title: meta.title + ' 2' } })
+  expect(screen.getByText('Сохранено')).toBeVisible()
+  expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true)
+})

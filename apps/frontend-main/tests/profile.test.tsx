@@ -182,3 +182,44 @@ it.each([
   await visit(url, { ...profile, 'GET /projects': emptyProjects, [key]: failure(404) })
   expect(await screen.findByText(text)).toBeVisible()
 })
+
+it('закрывает неизменённые навыки сразу и восстанавливает удалённый навык при отказе от сохранения', async () => {
+  const { user, requests } = await visit('/profile', profile)
+  const title = await screen.findByText('Мои навыки')
+  const edit = () => user.click(within(title.parentElement!).getByText('Редактировать'))
+  await edit()
+  await user.click(screen.getByText('Отмена'))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  await edit()
+  await user.click(within(screen.getByText('TypeScript')).getByRole('button'))
+  expect(screen.queryByText('TypeScript')).not.toBeInTheDocument()
+  await user.click(screen.getByText('Отмена'))
+  await user.click(within(screen.getByRole('dialog')).getByText('Удалить'))
+  expect(screen.getByText('TypeScript')).toBeVisible()
+  expect(requests('PATCH /users/me')).toHaveLength(0)
+})
+
+it('для первой компетенции позволяет повторить загрузку навыков и сохранить выбор из диалога', async () => {
+  const { user, requests, routes } = await visit('/profile', {
+    ...profile,
+    'GET /users/me': { ...student, meta: { ...student.meta, skills: [] } },
+    'GET /skills': failure(503)
+  })
+  await user.click(await screen.findByText('Добавить компетенцию'))
+  const modal = within(await screen.findByRole('dialog'))
+  await user.click(await modal.findByText('Разработчик'))
+  await user.click(modal.getByText('Выбрать и продолжить'))
+  await user.click(screen.getByText('Добавить навыки'))
+  expect(await screen.findByText('Не удалось загрузить навыки')).toBeVisible()
+  routes['GET /skills'] = [skill]
+  await user.click(screen.getByText('Повторить'))
+  await user.click(await screen.findByText('TypeScript'))
+  await user.click(screen.getByText('свернуть'))
+  await user.click(screen.getByText('Отмена'))
+  routes['GET /users/me'] = student
+  await user.click(within(screen.getByRole('dialog')).getByText('Сохранить'))
+  await waitFor(() => expect(requests('PATCH /users/me').map(r => r.body)).toEqual([{
+    skills: [{ roleTypeId: 'dev', skillIds: ['ts'] }]
+  }]))
+  expect(await screen.findByText('TypeScript')).toBeVisible()
+})

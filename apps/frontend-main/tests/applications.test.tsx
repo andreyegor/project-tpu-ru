@@ -254,3 +254,17 @@ it.each([390, 1280])('показывает в карточке ресурсы и
   ])
   expect(links[0]).toHaveAttribute('rel', 'noopener noreferrer')
 })
+
+it('синхронизирует прокрутку колонки менеджера и команды без повторного сдвига', async () => {
+  await visit(path, projectDetails)
+  const left = (await screen.findByText('Орлова Мария')).closest('aside')!
+  const right = screen.getByText('Статус:').closest('aside')!
+  fireEvent.scroll(left, { target: { scrollTop: 140 } })
+  expect(right.scrollTop).toBe(140)
+  fireEvent.scroll(right)
+  fireEvent.scroll(right, { target: { scrollTop: 60 } })
+  expect(left.scrollTop).toBe(60)
+  fireEvent.scroll(left)
+  fireEvent.scroll(left, { target: { scrollTop: 0 } })
+  expect(right.scrollTop).toBe(0)
+})

@@ -14,7 +14,8 @@ export default defineConfig({
       provider: 'v8',
       thresholds: { lines: 90, statements: 85, branches: 77, functions: 80 },
       include: ['src/**/*.{ts,tsx}', '../../packages/{api-client,ui}/src/**/*.{ts,tsx}'],
-      exclude: ['../../packages/api-client/src/schema.ts', '**/*.d.ts', '**/*.test.{ts,tsx}'],
+      exclude: ['**/packages/api-client/src/schema.ts', '**/packages/test-utils/**', '**/*.d.ts', '**/*.test.{ts,tsx}'],
+      excludeAfterRemap: true,
       allowExternal: true,
       reporter: ['text-summary', 'html', 'json-summary', 'json']
     }

@@ -191,3 +191,70 @@ it('открывает справку клавишами, обрабатывае
   await waitFor(() => expect(screen.queryByText('Опишите цель')).toBeNull())
   expect(trigger).toHaveAttribute('aria-expanded', 'false')
 })
+
+it('управляемый попап без кнопки не передаёт клик карточке и скрывается по команде родителя', () => {
+  const follow = vi.fn()
+  const popup = (open: boolean) => <article onClick={follow}>
+    <AnchoredPopup title="Команда" isOpen={open}><button>Участники</button></AnchoredPopup>
+  </article>
+  const view = render(popup(false))
+  expect(screen.queryByText('Участники')).toBeNull()
+  view.rerender(popup(true))
+  expect(screen.getByRole('heading', { name: 'Команда' })).toBeVisible()
+  fireEvent.click(screen.getByText('Участники'))
+  expect(follow).not.toHaveBeenCalled()
+  view.rerender(popup(false))
+  expect(screen.queryByText('Участники')).toBeNull()
+})
+
+it.each(['topRight', 'bottomRight'] as const)('переворачивает подсказку %s у края окна и пересчитывает при прокрутке', pointer => {
+  vi.stubGlobal('innerHeight', 300)
+  vi.stubGlobal('innerWidth', 390)
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(150)
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(80)
+  render(<InfoTooltip title="Условия" type="help" size="small" pointer={pointer} body={[{ text: ['Пояснение'] }]} />)
+  const trigger = screen.getByRole('button', { name: 'Условия' })
+  const bounds = vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(new DOMRect(8, 270, 20, 20))
+  fireEvent.click(trigger)
+  const popup = screen.getByText('Условия').parentElement!
+  expect(popup).toHaveStyle({ top: '182px', left: '8px' })
+  bounds.mockReturnValue(new DOMRect(200, 1, 20, 20))
+  fireEvent.scroll(popup)
+  expect(popup).toHaveStyle({ top: '182px' })
+  fireEvent.scroll(document)
+  expect(popup).toHaveStyle({ top: '29px', left: '60px' })
+  bounds.mockReturnValue(new DOMRect(8, 270, 20, 20))
+  fireEvent.resize(window)
+  expect(popup).toHaveStyle({ top: '182px' })
+})
+
+it('при возвращении к подсказке до конца анимации отменяет скрытие и удаляет её после ухода', () => {
+  vi.useFakeTimers()
+  render(<InfoTooltip title="Сроки" type="bulb" size="small" pointer="bottomLeft" body={[]} />)
+  const trigger = screen.getByRole('button', { name: 'Сроки' })
+  fireEvent.mouseEnter(trigger)
+  fireEvent.mouseLeave(trigger)
+  act(() => vi.advanceTimersByTime(310))
+  expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  fireEvent.mouseEnter(trigger)
+  act(() => vi.advanceTimersByTime(500))
+  expect(screen.getByText('Сроки')).toBeInTheDocument()
+  fireEvent.mouseLeave(trigger)
+  fireEvent.click(trigger)
+  fireEvent.click(trigger)
+  act(() => vi.advanceTimersByTime(500))
+  expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  fireEvent.mouseLeave(trigger)
+  act(() => vi.advanceTimersByTime(510))
+  expect(screen.queryByText('Сроки')).toBeNull()
+})
+
+it('не перехватывает нажатие активной кнопки, обёрнутой в подсказку', () => {
+  const apply = vi.fn()
+  render(<InfoTooltip title="Требования" size="large" pointer="topLeft" body={[]}>
+    <button onClick={apply}>Откликнуться</button>
+  </InfoTooltip>)
+  fireEvent.click(screen.getByText('Откликнуться'))
+  expect(apply).toHaveBeenCalledOnce()
+  expect(screen.queryByText('Требования')).toBeNull()
+})

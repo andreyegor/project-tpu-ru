@@ -144,10 +144,15 @@ it('ведомость студента показывает недели, уд�
   const sheet = await modal.findByLabelText('Часы по неделям')
   expect(sheet).toHaveTextContent('5')
   expect(sheet).toHaveTextContent('7')
-  fireEvent.keyDown(document, { key: 'ArrowRight' })
-  fireEvent.keyUp(document, { key: 'ArrowRight' })
-  await user.tab()
+  sheet.focus()
   await user.tab({ shift: true })
+  expect(modal.getByText('Закрыть таблицу')).toHaveFocus()
+  await user.tab()
+  expect(sheet).toHaveFocus()
+  const scroll = vi.spyOn(sheet, 'scrollBy')
+  await user.keyboard('{ArrowRight}{ArrowLeft}')
+  expect(scroll).toHaveBeenNthCalledWith(1, { left: 100, behavior: 'smooth' })
+  expect(scroll).toHaveBeenNthCalledWith(2, { left: -100, behavior: 'smooth' })
   await user.keyboard('{Escape}')
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   expect(open).toHaveFocus()
@@ -213,4 +218,47 @@ it('раскрывает команду целиком и подставляет
   await user.unhover(more)
   await waitFor(() => expect(screen.queryByText('Команда проекта')).toBeNull())
   expect(router.state.location.pathname).toBe('/activity')
+})
+
+it('при удержании стрелки непрерывно листает недели и останавливается после отпускания или потери фокуса', async () => {
+  const { user } = await visit('/activity', participation)
+  await user.click(await screen.findByText('Посмотреть таблицу'))
+  const sheet = await screen.findByLabelText('Часы по неделям')
+  vi.useFakeTimers({ toFake: ['performance', 'requestAnimationFrame', 'cancelAnimationFrame'] })
+  sheet.scrollLeft = 0
+  fireEvent.keyDown(window, { key: 'ArrowRight', repeat: true })
+  vi.advanceTimersByTime(96)
+  const afterRight = sheet.scrollLeft
+  expect(afterRight).toBeGreaterThan(0)
+  fireEvent.keyUp(window, { key: 'ArrowRight' })
+  vi.advanceTimersByTime(96)
+  expect(sheet.scrollLeft).toBe(afterRight)
+  fireEvent.keyDown(window, { key: 'ArrowLeft', repeat: true })
+  vi.advanceTimersByTime(48)
+  const afterLeft = sheet.scrollLeft
+  expect(afterLeft).toBeLessThan(afterRight)
+  fireEvent.blur(window)
+  vi.advanceTimersByTime(96)
+  expect(sheet.scrollLeft).toBe(afterLeft)
+})
+
+it('в истории откликов оставляет отклонённые и отменённые заявки за этот год без кнопки отмены', async () => {
+  vi.setSystemTime(new Date(2026, 8, 1))
+  const applications = [
+    { ...application, status: 'Rejected' },
+    { ...application, status: 'Closed', applicationID: 'closed' },
+    { ...application, status: 'Cancelled', applicationID: 'cancelled' },
+    { ...application, status: 'Approved', applicationID: 'approved' },
+    { ...application, status: 'Rejected', applicationID: 'old', createdAt: '2025-08-03T08:00:00Z' }
+  ]
+  const { requests } = await visit('/activity#my-applications', {
+    ...home, ...projectDetails, 'GET /role-types': [roleType], 'GET /me/projects/applied': emptyProjects,
+    'GET /applications': ({ params }) => params.type === 'Application'
+      ? { applications, total: applications.length } : { applications: [], total: 0 }
+  })
+  expect(await screen.findByText('Заявка отклонена')).toBeVisible()
+  expect(screen.getAllByText('Отклик отменён')).toHaveLength(2)
+  expect(screen.queryByText('Заявка одобрена')).toBeNull()
+  expect(screen.queryByText('Отменить заявку')).toBeNull()
+  expect(requests('GET /projects/project1')).toHaveLength(1)
 })
