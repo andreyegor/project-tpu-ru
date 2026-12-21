@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { failure, studentCard, type Routes } from '@tpu/test-utils'
 import { backend, browser, mentor, projectDetails, study, visit } from './app'
 import { AppProvider } from '@/app/providers'
-import { ProjectScoringTable } from '@/widgets/scoring-table'
+import { ProjectScoringTable, ScoringTable } from '@/widgets/scoring-table'
 
 const project = { ...study, status: 'InProgress' }
 const sprint = { id: '202802_S1', startDate: '2028-02-01', endDate: '2028-02-14', isCurrent: true }
@@ -213,4 +213,26 @@ it('сводная таблица различает отсутствие в п�
   fireEvent.pointerMove(thumb, { clientX: 22 })
   fireEvent.pointerUp(thumb)
   expect(scroll.scrollLeft).toBe(130)
+})
+
+it.each([
+  { left: 570, expected: 300 },
+  { left: 170, expected: 0 }
+])('центрирует текущую неделю между закреплёнными колонками при смещении $left', ({ left, expected }) => {
+  browser()
+  vi.useFakeTimers()
+  const model = {
+    sprints: [{ ...sprint, isFuture: false }], currentWeekIndex: 1, students: []
+  }
+  render(<ScoringTable model={model} />)
+  const scroll = screen.getByRole('region', { name: 'Часы участников по неделям' })
+  Object.defineProperty(scroll, 'clientWidth', { value: 500 })
+  vi.spyOn(scroll, 'getBoundingClientRect').mockReturnValue(new DOMRect(30, 0, 500, 60))
+  vi.spyOn(screen.getByText('Участник проекта'), 'getBoundingClientRect').mockReturnValue(new DOMRect(30, 0, 140, 60))
+  vi.spyOn(screen.getByText('Результат'), 'getBoundingClientRect').mockReturnValue(new DOMRect(450, 0, 80, 60))
+  const current = screen.getByText('н. 2')
+  expect(current).toHaveAttribute('data-current-week', 'true')
+  vi.spyOn(current, 'getBoundingClientRect').mockReturnValue(new DOMRect(left, 0, 80, 30))
+  act(() => vi.advanceTimersByTime(100))
+  expect(scroll.scrollLeft).toBe(expected)
 })

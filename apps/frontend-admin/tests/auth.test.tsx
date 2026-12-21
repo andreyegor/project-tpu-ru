@@ -128,3 +128,25 @@ describe('Очередь обновления сессии', () => {
     expect(requests('POST /auth/refresh')).toHaveLength(1)
   })
 })
+
+it('отправляет пользователя на авторизацию с текущим адресом возврата, состоянием и challenge без verifier', async () => {
+  const assign = vi.fn<(url: string) => void>()
+  vi.stubGlobal('crypto', webcrypto)
+  vi.stubEnv('VITE_TPU_OAUTH_CLIENT_ID', 'admin test')
+  vi.stubGlobal('window', { location: { origin: 'https://admin.example.org', assign } })
+  try {
+    await pkceService.startAuth()
+    expect(assign).toHaveBeenCalledOnce()
+    const { searchParams } = new URL(assign.mock.calls[0][0])
+    expect(searchParams.get('redirect_uri')).toBe('https://admin.example.org')
+    expect(searchParams.get('client_id')).toBe('admin test')
+    expect(searchParams.get('response_type')).toBe('code')
+    expect(searchParams.get('state')).toBe(sessionStorage.getItem('oauth_state'))
+    expect(searchParams.get('code_challenge_method')).toBe('S256')
+    expect(searchParams.get('code_challenge')).toMatch(/^[a-zA-Z0-9_-]{43}$/)
+    expect(searchParams.has('code_verifier')).toBe(false)
+    expect(sessionStorage.getItem('code_verifier')).toHaveLength(64)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})

@@ -262,3 +262,53 @@ it('в истории откликов оставляет отклонённые
   expect(screen.queryByText('Отменить заявку')).toBeNull()
   expect(requests('GET /projects/project1')).toHaveLength(1)
 })
+
+it.each([
+  [2, '2 актуальны'],
+  [5, '5 актуальных'],
+  [11, '11 актуальных']
+] as const)('учитывает только актуальные проекты со свободными местами в избранном, всего доступно %i', async (count, label) => {
+  const hits = [
+    ...Array.from({ length: count }, (_, i) => ({ ...study, id: 'public' + i, status: i ? 'Recruiting' : 'InProgress' })),
+    { ...study, id: 'finished', status: 'Completed' },
+    { ...study, id: 'full', roles: [{ ...study.roles[0], places: [2, 4, 8] }] }
+  ]
+  await visit('/', { ...home, 'GET /me/projects/liked': { hits, total: hits.length } })
+  expect(await screen.findByText(label)).toBeVisible()
+})
+
+it.each([
+  ['Completed', 'все завершены', false],
+  ['Rejected', 'все завершены', false],
+  ['NeedsRework', 'ожидают модерации', true],
+  ['Pending', 'ожидают модерации', true]
+] as const)('для проекта %s показывает состояние и запрашивает заявки только по активным проектам', async (status, snippet, load) => {
+  const { requests } = await visit('/', {
+    ...home, ...projectDetails, 'GET /users/me': mentor, 'GET /me/projects/draft': failure(422),
+    'GET /me/projects/managed': { hits: [{ ...study, status }], total: 1 },
+    'GET /projects/project1/review': { comment: 'Нужны подробности' }
+  })
+  expect(await screen.findByText(snippet)).toBeVisible()
+  expect(await screen.findByText('нет заявок')).toBeVisible()
+  const ownerRequests = requests('GET /applications').filter(r => r.params.mode === 'AsOwner')
+  expect(ownerRequests.some(r => r.params.projectId === study.id)).toBe(load)
+})
+
+it.each([
+  ['Управление проектами', '#projects', 'Архивировать проект'],
+  ['Входящие заявки', '#teams', 'Принять']
+])('по карточке «%s» открывает соответствующую вкладку куратора', async (heading, hash, action) => {
+  const candidate = { ...study, roles: [{ ...study.roles[0], places: [] }] }
+  const projects = { hits: [candidate], total: 1 }
+  const { user, router } = await visit('/', {
+    ...home, ...projectDetails, 'GET /users/me': mentor, 'GET /me/projects/draft': failure(422),
+    'GET /me/projects/managed': projects, 'GET /projects': projects,
+    'GET /applications': ({ params }) => params.mode === 'AsOwner'
+      ? { applications: [application], total: 1 }
+      : { applications: [], total: 0 }
+  })
+  expect(await screen.findByText('ждут рассмотрения')).toBeVisible()
+  await user.click(screen.getByRole('heading', { name: heading }))
+  expect(await screen.findByText(action)).toBeVisible()
+  expect(router.state.location).toMatchObject({ pathname: '/manage', hash })
+})

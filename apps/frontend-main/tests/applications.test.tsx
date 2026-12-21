@@ -268,3 +268,77 @@ it('синхронизирует прокрутку колонки менедж�
   fireEvent.scroll(left, { target: { scrollTop: 0 } })
   expect(right.scrollTop).toBe(0)
 })
+
+const pair = [role, { ...role, roleId: 'qa', roleType: { name: 'Тестировщик', id: 'qa' } }]
+  .map(item => ({ ...item, places: [] }))
+
+it('при четырёх ожидающих заявках позволяет выбрать только одно свободное место', async () => {
+  const others = Array.from({ length: 4 }, (_, i) => ({
+    ...application, applicationID: 'other' + i, roleID: 'outside' + i, projectID: 'external' + i
+  }))
+  const { requests, user } = await visit(path, {
+    ...projectDetails, ...pending(others), 'GET /projects/project1': { ...study, roles: pair },
+    'POST /applications': { applicationId: 'fifth' }
+  })
+  await user.click(await screen.findByText('Разработчик'))
+  await user.click(screen.getByText('Тестировщик'))
+  const submit = screen.getByText('Откликнуться')
+  await user.hover(submit)
+  expect(await screen.findByText('Можно отправить ещё 1 отклик')).toBeVisible()
+  await user.click(submit)
+  await waitFor(() => expect(requests('POST /applications').map(r => r.body)).toEqual([
+    { roleId: role.roleId, type: 'Application' }
+  ]))
+})
+
+it('после частичного отказа не повторяет успешно созданную заявку и перечитывает список', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const { user, requests, routes } = await visit(path, {
+    ...projectDetails, 'GET /projects/project1': { ...study, roles: pair },
+    'POST /applications': ({ body }) => (body as { roleId: string }).roleId === 'qa'
+      ? failure(409) : { applicationId: application.applicationID }
+  })
+  await user.click(await screen.findByText('Разработчик'))
+  await user.click(screen.getByText('Тестировщик'))
+  Object.assign(routes, pending([application]))
+  await user.click(screen.getByText('Откликнуться'))
+  expect(await screen.findByText('Отменить отклик')).toBeVisible()
+  await waitFor(() => expect(error).toHaveBeenCalledWith('Failed to create applications', 1))
+  expect(requests('POST /applications').map(r => r.body)).toEqual([
+    { roleId: role.roleId, type: 'Application' }, { roleId: 'qa', type: 'Application' }
+  ])
+})
+
+it('после частичной отмены повторяет только оставшуюся заявку', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const other = { ...application, roleID: 'qa', applicationID: 'app2' }
+  const first = 'POST /applications/app1/status/cancelled'
+  const second = 'POST /applications/app2/status/cancelled'
+  const { user, requests, routes } = await visit(path, {
+    ...projectDetails, ...pending([application, other]),
+    'GET /projects/project1': { ...study, roles: pair }, [first]: null, [second]: failure(409)
+  })
+  const cancel = await screen.findByText('Отменить отклик')
+  Object.assign(routes, pending([other]))
+  await user.click(cancel)
+  await waitFor(() => expect(error).toHaveBeenCalledWith('Failed to cancel applications', 1))
+  Object.assign(routes, pending([]), { [second]: null })
+  await user.click(await screen.findByText('Отменить отклик'))
+  expect(await screen.findByText('Откликнуться')).toBeVisible()
+  expect(requests(first)).toHaveLength(1)
+  expect(requests(second)).toHaveLength(2)
+})
+
+it('предлагает заполнить профиль вместо отправки отклика с неполными данными', async () => {
+  const { user, router, requests } = await visit(path, {
+    ...projectDetails, 'GET /users/me': { ...student, meta: studentCard.meta },
+    'GET /skills': [], 'GET /role-types': []
+  })
+  await screen.findByText('Заполнить позже')
+  await user.keyboard('{Escape}')
+  await user.hover(await screen.findByText('Откликнуться'))
+  await user.click(await screen.findByText('Перейти к заполнению'))
+  expect(await screen.findByText('Обо мне')).toBeVisible()
+  expect(router.state.location.pathname).toBe('/profile')
+  expect(requests('POST /applications')).toHaveLength(0)
+})

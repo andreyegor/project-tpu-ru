@@ -561,3 +561,49 @@ it('при потере сети предупреждает до успешно�
   expect(screen.getByText('Сохранено')).toBeVisible()
   expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true)
 })
+
+it.each([
+  { type: 'Case', entry: 'Цель проекта' },
+  { type: 'Real', entry: 'Бизнес цель' }
+])('открывает требования через «$entry» и переносит правки из сводки в заявку $type', async ({ type, entry }) => {
+  const common = {
+    ...prd, functional: requirements, problemStatement: meta.description,
+    audience: [{ title: 'Студенты', description: requirements[0], minAge: 18, maxAge: 23 }]
+  }
+  const details = type === 'Real' ? {
+    ...common, productVision: meta.description, businessGoal: meta.description,
+    nonFunctional: requirements, businessMetrics: requirements, projectPlan: [meta.description, meta.description]
+  } : common
+  const { user, requests } = await visit(draftPath, draft(5, { type, prdMeta: details }))
+  const edit = async (label: string) => {
+    const field = await screen.findByText(label)
+    await user.click(within(field.parentElement!).getByRole('button'))
+  }
+  const preview = () => user.click(screen.getByRole('button', { name: 'Проверка информации' }))
+  const nextGoal = meta.description + ' Учитываем время перехода между зданиями.'
+  const background = prd.prerequisites + ' Часть занятий проходит в других корпусах.'
+  const problem = meta.description + ' Требуется показать доступные входы.'
+  const benefit = meta.description + ' Сокращаем число обращений в справочную.'
+  await edit(entry)
+  fill(await screen.findByPlaceholderText('Главный результат проекта'), nextGoal)
+  if (type === 'Real') fill(screen.getByPlaceholderText(/Коммерческая или стратегическая выгода/), benefit)
+  await preview()
+  expect(await screen.findByText(nextGoal)).toBeVisible()
+  await edit('Предпосылки')
+  fill(await screen.findByPlaceholderText(/Текущая ситуация/), background)
+  await preview()
+  expect(await screen.findByText(background)).toBeVisible()
+  await edit('Постановка задачи')
+  fill(await screen.findByPlaceholderText('Дополнительные вводные данные'), problem)
+  await preview()
+  expect(await screen.findByText(problem)).toBeVisible()
+  expect(requests('POST /projects')).toHaveLength(0)
+  await user.click(screen.getByText(submitLabel))
+  await waitFor(() => expect(requests('POST /projects').map(r => r.body)).toMatchObject([{
+    type, prdMeta: {
+      projectGoal: nextGoal, prerequisites: background, problemStatement: problem,
+      functional: requirements, audience: common.audience,
+      ...(type === 'Real' && { businessGoal: benefit })
+    }
+  }]))
+})

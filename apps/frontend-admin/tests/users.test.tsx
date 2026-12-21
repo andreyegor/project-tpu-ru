@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { failure, project, student, studentCard } from '@tpu/test-utils'
 import { expect, it } from 'vitest'
 import { visit } from './app'
@@ -125,4 +125,24 @@ it('не даёт менять роли, если профиль недосту�
   expect(await screen.findByText('Не удалось загрузить проекты')).toBeVisible()
   expect(screen.getByText('Ошибка')).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Админ' })).not.toBeInTheDocument()
+})
+
+it('при поиске с другой страницы возвращает первый результат, а при очистке восстанавливает список', async () => {
+  const { user, router, requests } = await visit('/users', {
+    'GET /users': ({ params }) => params.query
+      ? { users: [], total: 0 }
+      : { users: [{ ...studentCard, email: params.offset ? 'next@example.org' : studentCard.email }], total: 21 }
+  })
+  await user.click(await screen.findByRole('button', { name: 'Следующая страница' }))
+  expect(await screen.findByText('next@example.org')).toBeVisible()
+  expect(requests('GET /users').at(-1)?.params).toMatchObject({ offset: 20, limit: 20 })
+  const input = screen.getByPlaceholderText('Найти пользователя...')
+  await user.type(input, 'АБВ')
+  expect(await screen.findByText('Пользователи не найдены', {}, { timeout: 2500 })).toBeVisible()
+  expect(requests('GET /users').at(-1)?.params).toMatchObject({ query: 'абв', offset: 0 })
+  expect(new URLSearchParams(router.state.location.search).get('page')).toBe('1')
+  await user.click(within(input.parentElement!).getByRole('button'))
+  expect(await screen.findByText(studentCard.email, {}, { timeout: 2500 })).toBeVisible()
+  expect(new URLSearchParams(router.state.location.search).has('query')).toBe(false)
+  expect(input).toHaveValue('')
 })
