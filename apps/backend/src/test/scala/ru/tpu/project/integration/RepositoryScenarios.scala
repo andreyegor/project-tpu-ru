@@ -35,7 +35,7 @@ trait RepositoryScenarios extends CatsEffectSuite:
   private val api = ResourceSuiteLocalFixture("postgres", TestApi.resource)
   override def munitFixtures = if munitIgnore then Nil else List(api)
 
-  protected def scenario(name: munit.TestOptions)(run: TestApi => IO[Unit])(using munit.Location): Unit =
+  protected def scenario(name: String)(run: TestApi => IO[Unit])(using munit.Location): Unit =
     test(name):
       val backend = api()
       backend.reset *> run(backend)
@@ -62,7 +62,7 @@ trait RepositoryScenarios extends CatsEffectSuite:
       _ <- prod.Repository.postgresTransactor[IO](p).use(xa => assertIO(versions(xa), expected))
     yield ()
 
-  scenario("OAuth cleanup selects the latest active session per user and revokes only stale groups".fail): backend =>
+  scenario("OAuth cleanup selects the latest active session per user and revokes only stale groups"): backend =>
     val repo = backend.modules.oauthSessionRepo
     val writes = OauthSessionsDoobie.impl(writer(backend.xa))
     val now = Instant.parse("2028-03-01T10:00:00Z")
@@ -83,7 +83,7 @@ trait RepositoryScenarios extends CatsEffectSuite:
       active <- sql"SELECT user_id FROM oauth_sessions WHERE NOT is_revoked".query[Int].to[List].transact(backend.xa)
     yield assertEquals(active, List(5, 5))
 
-  scenario("revokeAll is idempotent and keeps unrelated sessions valid".fail): backend =>
+  scenario("revokeAll is idempotent and keeps unrelated sessions valid"): backend =>
     val repo = backend.modules.sessionRepo
     val writes = SessionDoobie.impl(writer(backend.xa))
     given Hasher = Sha256Hasher.impl

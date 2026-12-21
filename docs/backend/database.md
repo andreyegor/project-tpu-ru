@@ -154,6 +154,15 @@ erDiagram
 | [V12](../../apps/backend/src/main/resources/db/migration/V12__remove_checkpoint_name.sql) | Удаление поля `name` у набора контрольных точек |
 | [V13](../../apps/backend/src/main/resources/db/migration/V13__project_custom_checkpoints.sql) | Индивидуальные этапы проекта |
 | [V14](../../apps/backend/src/main/resources/db/migration/V14__project_update_proposals.sql) | Предложения правок и уникальность ожидающей правки |
+| [V15](../../apps/backend/src/main/resources/db/migration/V15__session_timestamps.sql) | Даты выдачи и окончания сессий в `TIMESTAMPTZ` |
+
+**Перед обновлением до V15** проверьте `SHOW TimeZone` на соединениях
+приложения и Flyway. В V2–V14 поля `issued_at` и `expires_at` в `sessions`
+и `oauth_sessions` хранили местное время без смещения. V15 интерпретирует
+его в часовом поясе соединения Flyway. Он должен совпадать с поясом,
+в котором приложение записывало даты. Для базы с записями из разных поясов
+единая настройка не позволит восстановить все исходные моменты времени.
+После обновления смена часового пояса соединения сохраняет момент выдачи и срок действия.
 
 V2 регистрирует в `pg_cron` две задачи с расписанием `0 3 * * *`. Для отозванных
 и прочих сессий пороги после `expires_at` составляют соответственно 15 и 30 дней
