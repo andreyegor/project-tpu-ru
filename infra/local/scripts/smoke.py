@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Smoke-проверка локального fullstack-стека (dev-local/compose.yml)."""
+"""Smoke-проверка локального fullstack-стека (infra/local/compose.yml)."""
 
 from __future__ import annotations
 

@@ -8,15 +8,25 @@ import subprocess
 import sys
 from pathlib import Path
 
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
-DEV_LOCAL_DIR = os.path.join(REPO_ROOT, "dev-local")
+DEV_LOCAL_DIR = Path(__file__).resolve().parent
+REPO_ROOT = DEV_LOCAL_DIR.parents[1]
 COMPOSE_FILE = os.path.join(DEV_LOCAL_DIR, "compose.yml")
 SEED_SCRIPT = os.path.join(DEV_LOCAL_DIR, "scripts", "seed.py")
 SMOKE_SCRIPT = os.path.join(DEV_LOCAL_DIR, "scripts", "smoke.py")
 
 DEFAULT_PROJECT = "tpu-local-dev"
 PROJECT_ENV = "COMPOSE_PROJECT_NAME"
-FRONTEND_SUBMODULES = ("frontend-main", "frontend-admin")
+WORKSPACE_FILES = (
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "apps/frontend-main/package.json",
+    "apps/frontend-admin/package.json",
+    "packages/api-client/package.json",
+    "packages/ui/package.json",
+    "packages/eslint-config/package.json",
+    "contracts/openapi.yaml",
+)
 
 # (dest, default, CLI-опция, env-переменная)
 PORT_SPECS = (
@@ -58,7 +68,7 @@ def port_value(text):
 
 def build_parser():
     parser = argparse.ArgumentParser(
-        prog="dev-local/local-stand.py",
+        prog="infra/local/local-stand.py",
         description=(
             "Настройки и lifecycle локального стека проекта ТПУ: "
             "docker compose + делегирование seed/smoke (только stdlib)."
@@ -104,7 +114,7 @@ def build_parser():
         "config",
         help="напечатать эффективные настройки и проверить compose config --quiet",
     )
-    sub.add_parser("seed", help="делегировать dev-local/scripts/seed.py")
+    sub.add_parser("seed", help="делегировать infra/local/scripts/seed.py")
     sub.add_parser("smoke", help="сверить порты проекта и проверить HTTP через scripts/smoke.py")
     return parser
 
@@ -211,12 +221,12 @@ def init_env():
         with os.fdopen(fd, "w", encoding="utf-8") as output:
             output.write(template)
     except FileExistsError:
-        print("stack: dev-local/.env уже существует, оставлен без изменений")
+        print("stack: infra/local/.env уже существует, оставлен без изменений")
         return 0
     except OSError as exc:
-        print(f"stack: не удалось создать dev-local/.env: {exc}", file=sys.stderr)
+        print(f"stack: не удалось создать infra/local/.env: {exc}", file=sys.stderr)
         return RC_OS_ERROR
-    print("stack: создан dev-local/.env с локальными ключами")
+    print("stack: создан infra/local/.env с локальными ключами")
     return 0
 
 
@@ -317,11 +327,10 @@ def main(argv=None):
         print("stack: порты сервисов должны различаться", file=sys.stderr)
         return RC_USAGE
     if args.command in ("start", "restart"):
-        for submodule in FRONTEND_SUBMODULES:
-            if not (Path(REPO_ROOT) / submodule / "package-lock.json").is_file():
+        for filename in WORKSPACE_FILES:
+            if not (REPO_ROOT / filename).is_file():
                 print(
-                    "stack: выполните git submodule update --init --recursive",
-                    *FRONTEND_SUBMODULES,
+                    f"stack: не найден {filename}. Проверьте полноту рабочей копии.",
                     file=sys.stderr,
                 )
                 return RC_USAGE

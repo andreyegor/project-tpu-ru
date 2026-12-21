@@ -56,7 +56,7 @@ services:
       - infinity-cache:/app/.cache
 
   backend:
-    image: andreevegortpu/showcase-backend:dev
+    image: andreevegortpu/showcase-backend:${BACKEND_TAG:-dev}
     depends_on:
       - postgres
       - meilisearch

@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 import svgr from 'vite-plugin-svgr'
 
 export default defineConfig({
-  // Use the Compose environment only, even when the submodule has its own .env.
+  // Use the Compose environment only, ignoring the frontend's local .env.
   envDir: false,
   plugins: [
     react(),

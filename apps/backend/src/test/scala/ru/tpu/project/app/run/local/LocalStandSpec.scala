@@ -68,7 +68,7 @@ class LocalStandSpec extends CatsEffectSuite:
         assertEquals(response.map(_.map(_.toList)), Right(List(List(3.0, 4.0))))
 
   test("local compose warms up the 312-dimensional model before starting the backend"):
-    val compose = Files.readString(Path.of("dev-local", "compose.yml"))
+    val compose = Files.readString(Path.of("..", "..", "infra", "local", "compose.yml"))
     val service = """(?ms)^  sentence-transformer:\s*\n(.*?)(?=^  [a-zA-Z-]+:|\z)""".r
       .findFirstMatchIn(compose).map(_.group(1)).getOrElse(fail("Missing Infinity service"))
     assert(service.contains("michaelf34/infinity"))

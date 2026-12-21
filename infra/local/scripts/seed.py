@@ -26,7 +26,7 @@ __all__ = (
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 LOCAL_DEV_DIR = SCRIPTS_DIR.parent
-REPO_ROOT = LOCAL_DEV_DIR.parent
+REPO_ROOT = LOCAL_DEV_DIR.parents[1]
 DEFAULT_SNAPSHOT_PATH = LOCAL_DEV_DIR / "seed" / "source-data.json"
 
 SOURCE_URL = "https://tpu.community.design/dev/api"
@@ -101,7 +101,7 @@ PRD_KEYS = {
 }
 
 _HEADER = (
-    "-- Локальный seed витрины проектов ТПУ из dev-local/seed/source-data.json.",
+    "-- Локальный seed витрины проектов ТПУ из infra/local/seed/source-data.json.",
     "-- Даты вычислены при генерации от текущего дня. Стабильные IDs, UPSERT по ключам миграций.",
 )
 
@@ -161,7 +161,7 @@ def checkpoint_rows(data, today):
 
 def build_psql_command(compose_project=None):
     command = [
-        "docker", "compose", "-f", "dev-local/compose.yml", "exec", "-T",
+        "docker", "compose", "-f", "infra/local/compose.yml", "exec", "-T",
         "postgres", "psql", "-U", "docker", "-d", "mydb", "-v", "ON_ERROR_STOP=1",
     ]
     if compose_project:
@@ -958,7 +958,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         allow_abbrev=False,
         description=(
-            "Засеивает данные витрины проектов ТПУ из dev-local/seed/source-data.json "
+            "Засеивает данные витрины проектов ТПУ из infra/local/seed/source-data.json "
             "одной транзакцией через docker compose exec psql."
         )
     )
@@ -970,7 +970,7 @@ def main(argv=None):
     parser.add_argument(
         "--snapshot",
         default=None,
-        help="путь к source-data.json (по умолчанию dev-local/seed/source-data.json)",
+        help="путь к source-data.json (по умолчанию infra/local/seed/source-data.json)",
     )
     args = parser.parse_args(argv)
     if args.compose_project is not None and not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", args.compose_project):

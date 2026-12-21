@@ -53,7 +53,8 @@ services:
     image: michaelf34/infinity:latest-cpu
     platform: linux/amd64
     restart: always
-    command: ["v2", "--model-id", "cointegrated/rubert-tiny2", "--port", "7997", "--engine", "torch"]
+    # Keep full model warmup affordable on ARM hosts emulating amd64.
+    command: ["v2", "--model-id", "cointegrated/rubert-tiny2", "--port", "7997", "--engine", "torch", "--batch-size", "2"]
     expose:
       - 7997
     volumes:
@@ -77,10 +78,10 @@ services:
     restart: always
     working_dir: /app
     volumes:
-      - ../src:/app/src:ro
-      - ../build.sbt:/app/build.sbt:ro
-      - ../project/build.properties:/app/project/build.properties:ro
-      - ../project/plugins.sbt:/app/project/plugins.sbt:ro
+      - ../../apps/backend/src:/app/src:ro
+      - ../../apps/backend/build.sbt:/app/build.sbt:ro
+      - ../../apps/backend/project/build.properties:/app/project/build.properties:ro
+      - ../../apps/backend/project/plugins.sbt:/app/project/plugins.sbt:ro
       - backend-target:/app/target
       - backend-uploads:/app/uploads
       - sbt-cache:/root/.cache/coursier
@@ -112,7 +113,7 @@ services:
     ports:
       - "127.0.0.1:${SCALAR_PORT:-8082}:8080"
     volumes:
-      - ../openapi.yaml:/docs/openapi.yaml
+      - ../../contracts/openapi.yaml:/docs/openapi.yaml:ro
     restart: always
 
   oauth-stub:
@@ -129,17 +130,21 @@ services:
       retries: 3
 
   frontend:
-    build:
-      dockerfile: frontend.dockerfile
+    build: &web-build
+      context: ../..
+      dockerfile: infra/local/frontend.dockerfile
     depends_on:
       - backend
       - oauth-stub
     restart: always
-    working_dir: /app
+    working_dir: /app/apps/frontend-main
     volumes:
-      - ../frontend-main:/app
-      - frontend-node-modules:/app/node_modules
-      - ./vite.config.local.ts:/app/vite.config.ts:ro
+      - ../../apps/frontend-main/src:/app/apps/frontend-main/src:ro
+      - ../../apps/frontend-main/public:/app/apps/frontend-main/public:ro
+      - ../../apps/frontend-main/index.html:/app/apps/frontend-main/index.html:ro
+      - ./vite.config.local.ts:/app/apps/frontend-main/vite.config.ts:ro
+      - ../../packages/api-client/src:/app/packages/api-client/src:ro
+      - ../../packages/ui/src:/app/packages/ui/src:ro
     environment:
       - "VITE_API_BASE_URL=/api"
       - "VITE_API_PROJECTS_URL=/projects"
@@ -154,22 +159,22 @@ services:
       timeout: 5s
       retries: 3
       start_period: 5m
-    command: >-
-      sh -c "npm ci --no-audit --no-fund --loglevel=error &&
-      exec npm run dev"
+    command: ["pnpm", "run", "dev"]
 
   admin:
-    build:
-      dockerfile: admin.dockerfile
+    build: *web-build
     depends_on:
       - backend
       - oauth-stub
     restart: always
-    working_dir: /app
+    working_dir: /app/apps/frontend-admin
     volumes:
-      - ../frontend-admin:/app
-      - admin-node-modules:/app/node_modules
-      - ./vite.config.admin.local.ts:/app/vite.config.ts:ro
+      - ../../apps/frontend-admin/src:/app/apps/frontend-admin/src:ro
+      - ../../apps/frontend-admin/public:/app/apps/frontend-admin/public:ro
+      - ../../apps/frontend-admin/index.html:/app/apps/frontend-admin/index.html:ro
+      - ./vite.config.admin.local.ts:/app/apps/frontend-admin/vite.config.ts:ro
+      - ../../packages/api-client/src:/app/packages/api-client/src:ro
+      - ../../packages/ui/src:/app/packages/ui/src:ro
     environment:
       - "VITE_API_BASE_URL=/api"
       - "VITE_OAUTH_AUTHORIZE_URL=http://localhost:${OAUTH_STUB_PORT:-8083}/authorize"
@@ -199,9 +204,7 @@ services:
       timeout: 5s
       retries: 3
       start_period: 5m
-    command: >-
-      sh -c "npm ci --no-audit --no-fund --loglevel=error &&
-      exec npm run dev"
+    command: ["pnpm", "run", "dev"]
 
 volumes:
   pg-data:
@@ -213,5 +216,3 @@ volumes:
   sbt-config:
   meili-data:
   infinity-cache:
-  frontend-node-modules:
-  admin-node-modules:
