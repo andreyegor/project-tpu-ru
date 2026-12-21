@@ -1,0 +1,80 @@
+.container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  background-color: var(--sec-color);
+}
+
+.clickable {
+  cursor: pointer;
+
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--outline-color);
+  padding: 10px 12px;
+
+  transition:
+    background-color var(--m-out) var(--ease),
+    border-color var(--m-out) var(--ease),
+    transform var(--m-out) var(--ease),
+    box-shadow var(--m-out) var(--ease);
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: var(--surface-subtle);
+      border-color: var(--outline-strong);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lift);
+      transition-duration: var(--m-lift);
+    }
+  }
+
+  &:active {
+    background-color: var(--surface-hover);
+    transform: translateY(0);
+    transition-duration: var(--m-press);
+  }
+}
+
+.mainInfo {
+  flex: 1;
+  min-width: 0;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--outline-color);
+  flex-shrink: 0;
+}
+
+.description {
+  min-width: 0;
+}
+
+.name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.id {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

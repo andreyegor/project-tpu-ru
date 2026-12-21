@@ -1,0 +1,82 @@
+.competencies {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.label {
+  font: var(--body-small-platform);
+  color: var(--color-gray-600);
+}
+
+.wrapper {
+  position: relative;
+  max-height: 56px;
+  padding-bottom: 4px;
+
+  &::after,
+  &::before {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: block;
+    height: 18px;
+    background: linear-gradient(to bottom, transparent, var(--color-white));
+    pointer-events: none;
+    z-index: 2;
+    transition: opacity 0.2s ease;
+  }
+
+  &::before {
+    top: 0;
+    bottom: auto;
+    background: linear-gradient(to top, transparent, var(--color-white));
+  }
+
+  &.row {
+    max-height: none;
+
+    &::after,
+    &::before {
+      top: 0;
+      bottom: 0;
+      right: 0;
+      left: auto;
+      width: 12px;
+      height: 100%;
+      background: linear-gradient(to right, transparent, var(--color-white));
+    }
+
+    &::before {
+      right: auto;
+      left: 0;
+      background: linear-gradient(to left, transparent, var(--color-white));
+    }
+
+    & .list {
+      max-height: none;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+  }
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 56px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 1px 0;
+
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

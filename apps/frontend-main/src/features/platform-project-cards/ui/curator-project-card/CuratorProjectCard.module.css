@@ -1,0 +1,81 @@
+.header {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  width: 100%;
+}
+
+.statusContainer {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.badges {
+  grid-column: 1 / 5;
+}
+
+.statusContainer {
+  grid-column: 6 / 13;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.bodyBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bodyBlock p {
+  font: var(--inter-12-300);
+  color: var(--color-gray-500)
+}
+
+.emptyBlock {
+  padding: 12px 32px;
+  background-color: var(--color-gray-50);
+  border: 1px solid var(--color-gray-100);
+  border-radius: 10px;
+  width: fit-content;
+  font: var(--OS-10-400);
+  color: var(--color-gray-600);
+}
+
+
+.resourceList {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.footer {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.rightSide {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+}
+
+@media (max-width: 768px) {
+
+  .statusContainer {
+    gap: 0
+  }
+
+  .innerStatus {
+    display: none;
+  }
+}

@@ -1,0 +1,339 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background-color: var(--color-gray-150);
+  padding: 54px;
+  border-radius: 32px;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.backgroundPicture {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  object-fit: cover;
+  object-position: center;
+}
+
+.mobileHeader {
+  display: none;
+  align-items: center;
+  padding-bottom: 12px;
+  z-index: 1;
+}
+
+.header {
+  display: flex;
+  gap: 12px;
+}
+
+.bioBlock {
+  width: 100%;
+  display: flex;
+  gap: 24px;
+  padding: 8px;
+  background-color: white;
+  border-radius: 100px;
+  position: relative;
+  align-items: center;
+}
+
+.roleLabel {
+  position: absolute;
+  display: flex;
+  font: var(--inter-11-400);
+  color: white;
+  background-color: var(--color-brand-green);
+  border-radius: 40px;
+  padding: 2px 8px 4px 8px;
+
+  bottom: 8px;
+  right: calc(100% - 108px - 8px)
+}
+
+.statuses {
+  position: absolute;
+  width: 100%;
+  justify-content: flex-end;
+  display: flex;
+  gap: 8px;
+  top: -12px;
+  right: 24px;
+}
+
+.avatar {
+  width: 108px;
+  height: 108px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 100px;
+  overflow: hidden;
+
+  background-color: var(--color-gray-500);
+
+  aspect-ratio: 1/1;
+  flex-shrink: 0;
+
+  border: 1px solid transparent;
+
+  background-image: linear-gradient(to top, var(--color-white), var(--color-white)), var(--grad-brand);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+}
+
+.infoBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 12px
+}
+
+.nameBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nameBlock p {
+  font: var(--OS-20-550);
+  color: var(--color-gray-900)
+}
+
+.groupBlock {
+  display: flex;
+  gap: 8px;
+  font: var(--OS-11-400);
+  color: var(--color-gray-900)
+}
+
+.groupBlock p {
+  font: var(--OS-11-400);
+  color: var(--color-gray-900)
+}
+
+.linkBlock {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+
+  background-color: var(--color-brand-violet);
+  border-radius: 16px;
+  padding: 24px;
+
+  justify-content: space-between;
+
+  z-index: 1;
+}
+
+.headerLink {
+  display: flex;
+  justify-content: space-between;
+}
+
+.headerLink p {
+  font: var(--field-title-big-interface);
+  color: white;
+}
+
+.email {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: white;
+  font: var(--OS-14-550);
+  cursor: pointer;
+}
+
+.whiteShareLogo {
+  width: 12px;
+}
+
+.linkList {
+  display: flex;
+  min-width: 0;
+  gap: 8px
+}
+
+.linkBody {
+  display: flex;
+  background-color: white;
+  border-radius: 12px;
+  padding: 8px 12px 8px 8px;
+  width: 100%;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  cursor: pointer;
+}
+
+.body {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.body p {
+  font: var(--OS-14-550);
+  line-height: 1.4;
+  color: var(--color-brand-black);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shareLogo {
+  flex-shrink: 0;
+  color: var(--color-gray-400)
+}
+
+.special {
+  background-color: var(--color-brand-green);
+
+}
+
+.tpu {
+  color: white !important;
+}
+
+.logo {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  background-color: white;
+  border-radius: 16px;
+  z-index: 1;
+}
+
+.footerTitle {
+  font: var(--field-title-big-interface);
+  color: var(--color-brand-black);
+}
+
+.footerText {
+  font: var(--body-text-platform);
+  color: var(--color-brand-black);
+  word-break: break-all;
+}
+
+.titleMobile {
+  font: var(--hero-title-platform);
+  width: 100%;
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  overflow: hidden;
+  position: relative;
+  align-items: start;
+}
+
+.seeMobile {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: flex-end;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .container {
+    border-radius: 0 0 20px 20px;
+    padding: 20px;
+  }
+
+  .mobileHeader {
+    display: flex;
+  }
+
+  .header {
+    display: contents;
+  }
+
+  .nameBlock p {
+    font: var(--OS-16-600);
+  }
+
+  .groupBlock {
+    gap: 4px
+  }
+
+  .groupBlock p {
+    font: var(--OS-11-400);
+  }
+
+  .linkBlock {
+    order: 4;
+    padding: 20px;
+    gap: 20px
+  }
+
+  .bioBlock {
+    border-radius: 12px;
+    padding: 16px;
+  }
+
+  .avatar {
+    width: 80px;
+    height: 80px;
+  }
+
+  .footer {
+    padding: 20px;
+    gap: 8px
+  }
+
+  .linkBody {
+    width: fit-content;
+    padding: 8px;
+    gap: 8px
+  }
+
+  .linkBody:not(.special) p {
+    box-sizing: border-box;
+  }
+
+  .linkBody:not(.special) .shareLogo {
+    display: none;
+    box-sizing: border-box;
+  }
+
+  .linkList {
+    flex-direction: column;
+  }
+
+  .linkBody {
+    width: 100%;
+  }
+}
+/* Отклик на «Связаться»: блок чуть уменьшается и возвращается. */
+.highlight {
+  animation: contactsPulse 0.7s ease;
+}
+
+@keyframes contactsPulse {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .highlight { animation: none; }
+}

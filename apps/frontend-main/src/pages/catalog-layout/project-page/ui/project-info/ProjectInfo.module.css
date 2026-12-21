@@ -1,0 +1,64 @@
+.projectMain {
+  width: auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 24px;
+  border-radius: 20px;
+  gap: 32px;
+  margin: 0 16px;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: auto;
+}
+
+.tag {
+  display: inline-block;
+  border-radius: 20px;
+  font: var(--description-platform);
+  padding: 7px 12px 8px 12px;
+  background-color: #fff;
+  color: var(--color-gray-900);
+  white-space: nowrap;
+  z-index: 2;
+}
+
+.topLabel {
+  display: flex;
+  justify-content: space-between;
+}
+
+.mainBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.format {
+  display: flex;
+  gap: 24px
+}
+
+.description {
+  font: var(--body-text-platform);
+  padding-right: 54px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+@media (max-width: 768px) {
+  .format {
+    display: none;
+  }
+
+  .description {
+    padding-right: 0;
+  }
+}

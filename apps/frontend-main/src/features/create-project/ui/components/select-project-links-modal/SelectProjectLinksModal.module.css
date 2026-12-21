@@ -1,0 +1,78 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 380px;
+  overflow-y: auto;
+  padding-right: 16px;
+}
+
+.list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.list::-webkit-scrollbar-thumb {
+  background: var(--color-gray-200, #ccc);
+  border-radius: 4px;
+}
+
+.list::-webkit-scrollbar-thumb:hover {
+  background: var(--color-gray-350, #999);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.groupTitle {
+  font: var(--field-title-big-interface);
+  color: var(--color-brand-black);
+  margin: 0;
+}
+
+.required {
+  color: var(--color-red);
+  margin-left: 4px;
+}
+
+.groupLinks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.checkbox {
+  padding: 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  transition: border-color 0.2s ease;
+}
+
+.checkbox[class*="active"] {
+  border-color: var(--color-brand-violet);
+}
+
+.groupErrorText {
+  font: var(--inter-11-400);
+  color: var(--color-red);
+}
+
+.statusMessage {
+  font: var(--inter-13-400);
+  color: var(--color-gray-500);
+  text-align: center;
+  padding: 20px 0;
+}
+
+.statusError {
+  font: var(--inter-13-400);
+  color: var(--color-red);
+  text-align: center;
+  padding: 20px 0;
+}

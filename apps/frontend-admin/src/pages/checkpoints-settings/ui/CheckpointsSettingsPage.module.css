@@ -1,0 +1,20 @@
+.container {
+  display: grid;
+  grid-template-columns: 4fr 3fr;
+  gap: 20px;
+  align-items: stretch;
+
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+
+  & > :first-child {
+    min-width: 0;
+    min-height: 0;
+  }
+
+  & > :last-child {
+    min-width: 0;
+    align-self: start;
+  }
+}

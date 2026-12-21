@@ -1,0 +1,15 @@
+.button {
+  cursor: pointer;
+  width: 18px;
+  height: 18px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.select {
+  width: 100%;
+}

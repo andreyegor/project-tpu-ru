@@ -1,0 +1,29 @@
+.competency {
+  font: var(--OS-10-600);
+  text-wrap: nowrap;
+
+  padding: 4px 8px;
+  border: 1px solid var(--color-gray-200);
+
+
+
+  border-radius: 6px;
+
+  color: var(--color-gray-500);
+  background-color: var(--color-white);
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.relevanceMedium {
+  color: var(--color-yellow);
+  border: 1px dashed var(--color-yellow);
+  padding: 4px;
+}
+
+.relevanceHigh {
+  color: var(--color-brand-green);
+  border: 1px dashed var(--color-brand-green);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}

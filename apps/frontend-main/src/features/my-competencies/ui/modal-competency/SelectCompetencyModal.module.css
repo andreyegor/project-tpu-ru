@@ -1,0 +1,35 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: min(380px, 48dvh);
+  overflow-y: auto;
+}
+
+.list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.list::-webkit-scrollbar-thumb {
+  background: var(--color-gray-200);
+  border-radius: 4px;
+}
+
+.list::-webkit-scrollbar-thumb:hover {
+  background: var(--color-gray-350);
+}
+
+.checkbox {
+  padding: 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  transition: border-color 0.2s ease;
+}
+
+.checkbox[class*="active"] {
+  border-color: var(--color-brand-violet);
+}

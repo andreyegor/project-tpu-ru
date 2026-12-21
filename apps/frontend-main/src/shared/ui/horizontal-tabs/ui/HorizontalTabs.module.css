@@ -1,0 +1,36 @@
+.list {
+	--tabColor: var(--color-gray-400);
+	--activeTabColor: var(--color-brand-green);
+	--errorTabColor: var(--color-red);
+
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.item {
+  position: relative;
+  width: fit-content;
+	
+  display: flex;
+  
+	font: var(--ALS-16-400);
+  color: var(--tabColor);
+  border-bottom: 2px solid transparent;
+
+	padding-bottom: 12px;
+	cursor: pointer;
+
+  &.active {
+    color: var(--activeTabColor);
+    border-bottom: 2px solid var(--activeTabColor);
+
+    &.error {
+      border-bottom-color: var(--errorTabColor);
+    }
+  }
+
+  &.error {
+    color: var(--errorTabColor);
+  }
+}

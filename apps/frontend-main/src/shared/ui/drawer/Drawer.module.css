@@ -1,0 +1,71 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.overlay.open {
+  pointer-events: auto;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.overlay.open .backdrop {
+  opacity: 1;
+}
+
+.sheet {
+  position: relative;
+  width: 100%;
+  will-change: transform;
+  padding: 12px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  border-radius: 24px 24px 0 0;
+  max-height: 85vh;
+  max-height: 85dvh;
+  overflow: hidden;
+  box-sizing: border-box;
+
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+}
+
+.content {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.sheet.violet {
+  background-color: var(--color-brand-violet);
+}
+
+.sheet.gray50 {
+  background-color: var(--color-gray-50);
+}
+
+.dragHandle {
+  width: 48px;
+  height: 4px;
+  background-color: var(--color-gray-250);
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.sheet.violet .dragHandle {
+  background-color: rgba(255, 255, 255, 0.4);
+}

@@ -1,0 +1,156 @@
+.container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 8px 8px 8px;
+
+  background-color: var(--color-gray-150);
+  border-radius: 20px;
+  gap: 16px;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 8px;
+}
+
+.title {
+  font: var(--meta-title-interface);
+  color: var(--color-gray-750);
+}
+
+.description {
+  font: var(--body-small-platform);
+  color: var(--color-gray-600)
+}
+
+.teamList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  gap: 12px;
+  padding: 12px;
+  background-color: white;
+  border-radius: 12px;
+}
+
+.role {
+  font: var(--widget-title-platform);
+  color: var(--color-gray-900);
+  margin-right: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.info {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  gap: 5px;
+  align-items: center;
+}
+
+.avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: var(--color-gray-400);
+}
+
+.fallbackIcon {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+}
+
+.name {
+  font: var(--OS-12-600);
+  color: var(--color-gray-650);
+}
+
+.avatarPlaceholder {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: var(--color-gray-250);
+  color: white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.questionIcon {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+
+.checkIcon {
+  position: absolute;
+  top: 14px;
+  right: 14px
+}
+
+.checkIcon {
+  color: var(--color-gray-600);
+}
+
+.listWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.addBlock {
+
+  display: none;
+  background-color: var(--color-brand-violet);
+  justify-content: space-between;
+  padding: 12px;
+  border-radius: 12px;
+  align-items: center;
+}
+
+.addBlock p {
+  color: white;
+  font: var(--body-small-platform)
+}
+
+.addBlock button {
+  background-color: white;
+  font: var(--inter-11-600);
+  color: var(--color-brand-green);
+  padding: 12px 24px;
+  border-radius: 59px;
+}
+
+.empty {
+  font: var(--body-small-platform);
+  color: var(--color-gray-650);
+  background-color: white;
+  padding: 14px 12px;
+  border-radius: 12px;
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .addBlock {
+    display: flex;
+  }
+}

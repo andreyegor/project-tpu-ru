@@ -1,0 +1,58 @@
+.gate {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background-color: var(--bg-color);
+}
+
+.card {
+  width: 100%;
+  max-width: 440px;
+}
+
+.text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.primaryBtn,
+.secondaryBtn {
+  min-height: 36px;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.primaryBtn {
+  background-color: var(--primary-solid);
+  color: var(--on-primary);
+
+  &:hover:not(:disabled) {
+    background-color: var(--primary-solid-hover);
+  }
+}
+
+.secondaryBtn {
+  background-color: var(--bg-color);
+  border: 1px solid var(--outline-color);
+  color: var(--text-color);
+
+  &:hover:not(:disabled) {
+    background-color: var(--surface-subtle);
+    border-color: var(--outline-strong);
+  }
+}

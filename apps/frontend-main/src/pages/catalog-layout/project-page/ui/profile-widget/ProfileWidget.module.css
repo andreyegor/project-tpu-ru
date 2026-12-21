@@ -1,0 +1,100 @@
+.profileWidget {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+
+  position: relative;
+  box-sizing: border-box;
+  background-color: var(--color-gray-150);
+  border-radius: 20px;
+
+  padding: 14px;
+
+  display: flex;
+  align-items: center;
+  gap: 9px
+}
+
+.avatar {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.avatarImg {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nameContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.name {
+  font: var(--ALS-13-700);
+  color: var(--color-gray-900);
+}
+
+.desc {
+  font: var(--ALS-10-400);
+  color: var(--color-gray-900);
+}
+
+.questionIcon {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  cursor: pointer;
+}
+
+
+.tooltip {
+  position: absolute;
+  z-index: 100;
+  display: block;
+  width: max-content;
+  max-width: 220px;
+  padding: 7px 8px 8px 8px;
+  background-color: #E6E6E6;
+  color: var(--color-gray-900);
+  font-family: var(--font-inter);
+  font-size: 9px;
+  line-height: 1.1;
+  border-radius: 4px 0 4px 4px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+  white-space: normal;
+  font-weight: 300;
+
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+
+  transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0.2s;
+}
+
+.questionIcon:hover .tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.questionIcon .tooltip {
+  top: calc(100% + 8px);
+  right: 0;
+  transform: translateY(-4px);
+}

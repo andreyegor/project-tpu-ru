@@ -1,0 +1,201 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.mainInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mainInfo h5 {
+  font: var(--section-title-interface);
+  color: var(--color-brand-black)
+}
+
+.mainInfo p {
+  font: var(--field-title-small-interface);
+  color: var(--color-gray-600)
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 32px;
+  padding-bottom: 24px;
+  overflow-y: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.title {
+  font: var(--field-title-big-interface);
+  color: var(--color-brand-black);
+
+  display: flex;
+  gap: 8px
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 16px
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--color-gray-250);
+
+  & button:last-child {
+    margin-left: auto;
+  }
+}
+
+.leftBlock {
+  display: flex;
+  gap: 20px
+}
+
+.mainFieldContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+
+  &::-webkit-scrollbar {
+    width: 0;
+  }
+}
+
+.buttonBlock {
+  display: flex;
+  padding: 24px 16px;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--color-gray-200, #E1E3E6);
+}
+
+.rightButtons {
+  display: flex;
+  gap: 32px;
+  align-items: center;
+}
+
+.buttonBlock button {
+  font: var(--inter-13-600);
+  cursor: pointer;
+}
+
+.cancelButton {
+  color: var(--color-gray-500);
+}
+
+.prevButton {
+  color: var(--color-gray-500);
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.nextButton {
+  padding: 13px 24px 14px 24px;
+  border-radius: 50px;
+  color: var(--color-brand-green);
+  border: 1px solid var(--color-brand-green);
+}
+
+.saveButton {
+  padding: 13px 24px 14px 24px;
+  border-radius: 50px;
+  background-color: var(--color-brand-green);
+  color: white;
+}
+
+.disable {
+  opacity: 0.25;
+}
+
+.tagGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tagGroupLabel {
+  font: var(--ALS-16-400);
+  color: var(--color-brand-black);
+}
+
+.chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tagBadgeRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tagBadge {
+  padding: 6px 14px;
+  border-radius: 50px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--color-gray-350);
+  font: var(--OS-14-500);
+  color: var(--color-brand-black);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.tagBadge:hover {
+  border-color: var(--color-brand-violet);
+  color: var(--color-brand-violet);
+}
+
+.tagBadgeActive {
+  background-color: var(--color-brand-violet);
+  border-color: var(--color-brand-violet);
+  color: white;
+}
+
+.tagBadgeActive:hover {
+  background-color: var(--color-brand-violet);
+  color: white;
+}
+
+.statusBanner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--color-gray-200, #E1E3E6);
+  background: var(--color-gray-50);
+}
+
+.noticeText {
+  font: var(--OS-14-500);
+  color: var(--color-brand-green);
+}
+
+.errorText {
+  font: var(--OS-14-500);
+  color: var(--color-red, #e53e3e);
+}

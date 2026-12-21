@@ -1,0 +1,138 @@
+name: Backend
+
+on:
+  pull_request:
+    paths: &paths
+      - 'apps/backend/**'
+      - 'contracts/**'
+      - 'packages/api-client/**'
+      - 'infra/local/compose.yml'
+      - 'infra/dev/**'
+      - 'Makefile'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.npmrc'
+      - '.github/actions/install-workspace/**'
+      - '.github/workflows/backend.yml'
+  push:
+    branches: [dev, main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Validate Compose configuration
+        working-directory: infra/dev
+        run: |
+          ln -s .env.example .env
+          docker compose config --quiet
+      - &java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: sbt
+      - uses: sbt/setup-sbt@v1
+      - run: make test-backend
+
+  format-and-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      AUTO_COMMIT: >-
+        ${{ github.event_name == 'pull_request' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            github.actor != 'dependabot[bot]' }}
+    outputs:
+      changed: ${{ steps.patch.outputs.changed }}
+    steps:
+      # Generate fixes on the PR head. Backend tests above still use the merge commit.
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.AUTO_COMMIT == 'true' && github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - *java
+      - uses: sbt/setup-sbt@v1
+      - uses: ./.github/actions/install-workspace
+      - name: Format Scala and organize imports
+        working-directory: apps/backend
+        run: sbt "scalafmtAll; compile; Test/compile; scalafixAll"
+      - name: Check formatting and generated API
+        if: env.AUTO_COMMIT != 'true'
+        run: |
+          git diff --exit-code -- apps/backend/src
+          make check-api
+      - name: Generate OpenAPI and TypeScript types and collect changes
+        if: env.AUTO_COMMIT == 'true'
+        id: patch
+        run: |
+          make generate-api
+          git add -N -- contracts/openapi.yaml packages/api-client/src/schema.ts
+          git diff --binary --no-renames HEAD -- 'apps/backend/src/*.scala' \
+            contracts/openapi.yaml packages/api-client/src/schema.ts > "$RUNNER_TEMP/updates.patch"
+          if [[ -s "$RUNNER_TEMP/updates.patch" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: steps.patch.outputs.changed == 'true'
+        with:
+          name: pr-updates
+          path: ${{ runner.temp }}/updates.patch
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  update-pr:
+    needs: format-and-api
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      needs.format-and-api.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: pr-updates
+          path: ${{ runner.temp }}/pr-updates
+      - name: Commit and push fixes to the PR branch
+        shell: bash
+        run: |
+          ref="refs/heads/$GITHUB_HEAD_REF"
+          remote_sha=$(git ls-remote --refs origin "$ref" | cut -f1)
+          if [[ "$remote_sha" != "$(git rev-parse HEAD)" ]]; then
+            echo "PR branch changed or was deleted. Skipping outdated fixes."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          patch="$RUNNER_TEMP/pr-updates/updates.patch"
+          git apply --index --include='apps/backend/src/*.scala' "$patch"
+          if ! git diff --cached --quiet; then
+            git commit -m "ci: auto-format code"
+          fi
+          git apply --index --include=contracts/openapi.yaml --include=packages/api-client/src/schema.ts "$patch"
+          if ! git diff --cached --quiet; then
+            git commit -m "ci: generate OpenAPI and TypeScript types"
+          fi
+          git push origin "HEAD:$ref"

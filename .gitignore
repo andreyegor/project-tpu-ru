@@ -117,3 +117,6 @@ project/.metals/
 .env
 __pycache__/
 /cookies.txt
+
+node_modules/
+.pnpm-store/

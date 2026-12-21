@@ -1,0 +1,259 @@
+:root {
+  /* высота мобильного хедера (см. widgets/header) */
+  --header-mobile-h: 66px;
+
+  --color-brand-green: #28BE46;
+  --color-brand-black: #1B1B1D;
+  --color-brand-violet: #6573FF;
+  --color-blue: #0096FF;
+
+  --color-white: #FFFFFF;
+  --color-red: #FF3344;
+  --color-red-error-bg: rgba(255, 51, 68, 0.03);
+  --color-dark-red: #D72836;
+  --color-yellow: #FFB600;
+  --color-orange: #FA6E45;
+  --transparent-yellow: rgba(255, 182, 0, 0.03);
+
+  --color-light-green: #17CF3C;
+  --color-dark-green: #34B24D;
+
+  --black: 29, 29, 31;
+  --green: 40, 190, 70;
+  --middle-gray: 207, 209, 211;
+  --light-gray: 240, 242, 245;
+  --dark-blue: 43, 43, 59;
+  --description: 129, 132, 152;
+
+  --green-radial-grad: radial-gradient(
+    circle at 35% 35%,
+    #94FF47 23%,
+    #00FF55 100%
+  );
+
+  --grad-lime: linear-gradient(45deg,
+  #1BBB1B 0%,
+  #56D317 50%,
+  #96E000 100%);
+  --grad-fiolet: linear-gradient(180deg,
+  #AB8FFF 0%,
+  #D2B2FF 55%,
+  #F2D8FF 100%);
+  --grad-orange: linear-gradient(180deg,
+  #FF8F85 0%,
+  #FFAE9E 55%,
+  #FFC9BC 100%);
+  --grad-blue: linear-gradient(180deg,
+  #75BAFF 0%,
+  #99D5FF 55%,
+  #B2E8FF 100%);
+  --grad-green: linear-gradient(180deg,
+  #49C70A 0%,
+  #80CC66 55%,
+  #94E085 100%);
+
+  --grad-brand: linear-gradient(90deg,
+  #27FF6F 0%,
+  #29EDB8 30%,
+  #00C7E6 55%,
+  #0096FF 80%,
+  #6573FF 100%);
+
+  --color-gray-900: #2E3038;
+  --color-gray-750: #454754;
+  --color-gray-650: #5C5F70;
+  --color-gray-600: #6C7084;
+  --color-gray-500: #7D8294;
+  --color-gray-400: #8F94A3;
+  --color-gray-350: #ABB0BA;
+  --color-gray-250: #CDD0DA;
+  --color-gray-200: #D6D9E1;
+  --color-gray-150: #DDE0E9;
+  --color-gray-100: #E7E9EF;
+  --color-gray-50: #EFF1F5;
+
+
+  --font-inter: 'Inter Variable', system-ui, sans-serif;
+  --font-ALS: 'ALS Sirius', system-ui, sans-serif;
+  --font-open-sans: 'Open Sans Variable', sans-serif;
+
+  --section-title-interface: 550 20px/1.3 var(--font-inter);
+  --field-label-interface: 300 12px/1 var(--font-inter);
+
+  /*Новые бля*/
+  --field-title-small-interface: 300 15px/1 var(--font-inter);
+  --field-title-big-interface: 400 18px/1 var(--font-ALS);
+
+  --meta-title-interface: 700 15px/1.25 var(--font-ALS);
+  --subhead-interface: 700 15px/1 var(--font-ALS);
+  --label-interface: 300 12px/1 var(--font-inter);
+
+  --hero-title-platform: 700 32px/1 var(--font-ALS);
+  --caption-platform: 700 18px/1 var(--font-ALS);
+  --card-title-platform: 680 16px/1.25 var(--font-open-sans);
+
+  --widget-title-platform: 600 13px/1 var(--font-open-sans);
+
+  --body-text-platform: 400 15px/1.50 var(--font-open-sans);
+  --menu-title-platform: 700 13px/1 var(--font-open-sans);
+  --step-title-platform: 400 13px/1 var(--font-open-sans);
+  --body-small-platform: 400 12px/1.3 var(--font-open-sans);
+
+  /* Я предположил размер для шрифта ниже */
+  --info-descripte-platform: 500 13px/1.3 var(--font-open-sans);
+  --description-platform: 500 10px/1.1 var(--font-open-sans);
+
+
+  /* Особые шрифты */
+
+  --inter-16-400: 400 16px/1.1 var(--font-inter);
+  --inter-20-500: 500 20px/1.2 var(--font-inter);
+  --inter-12-500: 500 12px/1.1 var(--font-inter);
+  --inter-12-300: 300 12px/1.1 var(--font-inter);
+  --inter-12-400: 400 12px/1 var(--font-inter);
+  --inter-13-400: 400 13px/1.25 var(--font-inter);
+  --inter-13-600: 600 13px/1 var(--font-inter);
+  --inter-14-500: 500 14px/1.3 var(--font-inter);
+  --inter-11-300: 300 11px/1.1 var(--font-inter);
+  --inter-11-400: 400 11px/1.1 var(--font-inter);
+  --inter-11-600: 600 11px/1.1 var(--font-inter);
+  --inter-10-400: 400 10px/1.1 var(--font-inter);
+  --inter-10-500: 500 10px/1.1 var(--font-inter);
+  --inter-10-300: 300 10px/1.1 var(--font-inter);
+
+  --inter-15-700: 700 15px/1.1 var(--font-inter);
+  --inter-13-700: 700 13px/1.1 var(--font-inter);
+  --inter-9-5-400: 400 9.5px/1 var(--font-inter);
+  --inter-11-700: 700 11px/1 var(--font-inter);
+
+  --OS-14-550: 550 14px/1 var(--font-open-sans);
+  --OS-14-400: 400 14px/1.4 var(--font-open-sans);
+  --OS-14-500: 500 14px/1 var(--font-open-sans);
+  --OS-13-400: 400 13px/1 var(--font-open-sans);
+  --OS-15-700: 700 15px/1 var(--font-open-sans);
+  --OS-15-400: 400 15px/1.5 var(--font-open-sans);
+  /*Чет не работает вариация, поэтому пока жирное*/
+  --OS-12-550: 550 12px/1 var(--font-open-sans);
+  --OS-16-600: 600 16px/1 var(--font-open-sans);
+  --OS-16-400: 400 16px/1 var(--font-open-sans);
+  --OS-12-600: 600 12px/1 var(--font-open-sans);
+  --OS-12-400: 400 12px/1.3 var(--font-open-sans);
+  --OS-12-350: 350 12px/1.1 var(--font-open-sans);
+  --OS-12-500: 500 12px/1.4 var(--font-open-sans);
+  --OS-13-600: 600 13px/1 var(--font-open-sans);
+  --OS-11-300: 300 11px/1 var(--font-open-sans);
+  --OS-11-5-300: 300 11.5px/1 var(--font-open-sans);
+  --OS-10-5-400: 400 10.5px/1.3 var(--font-open-sans);
+  --OS-11-400: 400 11px/1.3 var(--font-open-sans);
+  --OS-10-400: 400 10px/1 var(--font-open-sans);
+  --OS-20-550: 550 20px/1 var(--font-open-sans);
+  --OS-10-600: 600 10px/1.1 var(--font-open-sans);
+
+  --ALS-9-400: 400 9px/1 var(--font-ALS);
+  --ALS-16-400: 400 16px/1.25 var(--font-ALS);
+  --ALS-13-700: 700 13px/1 var(--font-ALS);
+  --ALS-10-400: 400 10px/1 var(--font-ALS);
+  --ALS-10-700: 700 10px/1 var(--font-ALS);
+  --ALS-14-700: 700 14px/1 var(--font-ALS);
+  --ALS-18-700: 700 18px/1 var(--font-ALS);
+
+  --small-11-light: 300 11px/1.1 var(--font-inter);
+
+  --tab-shadow: 0 0px 7.5px rgba(16, 8, 72, 0.04);
+
+  --shadow-0-2-4: 0 2px 4px rgba(16, 8, 72, 0.07);
+
+  --tooltop-shadow: 0 2px 6px rgba(16, 8, 72, 0.12);
+
+  --card-drop-shadow: 0 4px 7.5px rgba(16, 8, 72, 0.04), 0 0px 20px rgba(16, 8, 72, 0.04);
+
+  --drop-down: 0 3px 8px -2px rgba(16, 8, 72, 0.15);
+
+  --padding-inline: 180px;
+  --max-container-width: calc(1560px + var(--padding-inline) * 2);
+
+  --blink-yellow-animation-2: animationYellowBlinking 1.4s ease-in-out 2;
+  --blink-yellow-animation-1: animationYellowBlinking 1.4s ease-in-out 1;
+}
+
+.blink-2 {
+  animation: var(--blink-yellow-animation-2);
+}
+
+.blink-1 {
+  animation: var(--blink-yellow-animation-1);
+}
+
+@keyframes animationYellowBlinking {
+  0% {
+  }
+  28% {
+  }
+  57% {
+    background-color: rgba(255, 182, 0, 0.15);
+    border-color: var(--color-yellow);
+    color: var(--color-brand-black);
+  }
+  71% {
+    background-color: rgba(255, 182, 0, 0.15);
+    border-color: var(--color-yellow);
+    color: var(--color-brand-black);
+  }
+  100% {
+  }
+}
+
+
+@media (max-width: 1600px) {
+  :root {
+    --padding-inline: 120px;
+  }
+}
+
+@media (max-width: 1440px) {
+  :root {
+    --padding-inline: 96px;
+  }
+}
+
+@media (max-width: 1280px) {
+  :root {
+    --section-title-interface: 600 18px/1 var(--font-inter);
+    /*--subhead-interface: 300 13px/1 var(--font-inter);*/
+
+    --hero-title-platform: 700 28px/1 var(--font-ALS);
+
+    --caption-platform: 700 16px/1 var(--font-ALS);
+    --body-text-platform: 400 14px/1.45 var(--font-open-sans);
+
+    --body-small-platform: 400 11.5px/1.3 var(--font-open-sans);
+
+    --field-title-small-interface: 300 13px/1 var(--font-inter);
+
+    --padding-inline: 84px;
+  }
+}
+
+@media (max-width: 1024px) {
+  :root {
+    --padding-inline: 60px;
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --padding-inline: 24px;
+  }
+}
+
+@media (max-width: 410px) {
+  :root {
+    --hero-title-platform: 700 28px/1.15 var(--font-ALS);
+    --card-title-platform: 680 18px/1.25 var(--font-open-sans);
+    --body-text-platform: 400 15px/1.45 var(--font-open-sans);
+    --field-title-small-interface: 300 15px/1 var(--font-inter);
+    --field-title-big-interface: 400 16px/1 var(--font-ALS);
+
+    /*--subhead-interface: 300 14.5px/1 var(--font-inter);*/
+  }
+}
