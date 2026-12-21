@@ -136,7 +136,7 @@ export function StudentApplicationProjectCard({ application, className }: Studen
       }
       footerSlot={
         isExtended ? (
-          <div className={styles.footer}>
+          <div className={styles.footer} onClick={event => event.stopPropagation()}>
             <CancelApplicationButton applicationId={application.applicationID} />
             <p className={styles.applicationDate}>Отклик от {mapDateToLocalString(application.createdAt, { year: true })}</p>
           </div>

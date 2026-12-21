@@ -114,8 +114,7 @@ it('переключает разделы деятельности и сохра
   expect(screen.getByLabelText(/Убрать проект/)).toHaveAttribute('aria-pressed', 'true')
 })
 
-// The click currently bubbles to the project card and navigates away.
-it.fails('подтверждает отмену ожидающей заявки и обновляет список', async () => {
+it('подтверждает отмену ожидающей заявки и обновляет список', async () => {
   const key = 'POST /applications/app1/status/cancelled'
   const { user, routes, requests, router } = await visit('/activity#my-applications', {
     ...home, ...projectDetails, 'GET /role-types': [roleType], 'GET /me/projects/applied': emptyProjects,
@@ -126,6 +125,7 @@ it.fails('подтверждает отмену ожидающей заявки 
   await user.click(await screen.findByText('Отменить заявку'))
   expect(router.state.location.pathname).toBe('/activity')
   await user.click(await screen.findByText('Нет'))
+  expect(router.state.location.pathname).toBe('/activity')
   expect(requests(key)).toHaveLength(0)
   await user.click(screen.getByText('Отменить заявку'))
   routes['GET /applications'] = { applications: [], total: 0 }
