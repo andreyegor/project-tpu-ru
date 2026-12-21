@@ -56,8 +56,11 @@ object ProjectData:
     payload(api).flatMap(api.mentor.create("/projects", _, "projectId"))
 
   def recruit(api: TestApi): IO[(String, String)] =
+    payload(api).flatMap(publish(api)(api.mentor, _))
+
+  def publish(api: TestApi)(owner: api.ClientAs, data: Json): IO[(String, String)] =
     for
-      id <- create(api)
+      id <- owner.create("/projects", data, "projectId")
       _ <- api.moderator.noContent(POST, s"/projects/$id/status/Recruiting", Json.obj())
       card <- api.student.request(GET, s"/projects/$id")
     yield (id, card.field[List[Json]]("roles").head.field[String]("roleId"))

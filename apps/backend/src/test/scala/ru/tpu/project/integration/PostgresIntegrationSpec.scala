@@ -14,7 +14,7 @@ import ru.tpu.project.core.service.project.ProjectResponse
 import ru.tpu.project.infra.repository.TransactionScenarios
 import ru.tpu.project.integration.TestApi.*
 
-class PostgresIntegrationSpec extends RepositoryScenarios with TransactionScenarios with AccessScenarios:
+class PostgresIntegrationSpec extends RepositoryScenarios with TransactionScenarios with AccessScenarios with ApplicationScenarios:
 
   scenario("login, rotation and logout persist single-use refresh sessions"): backend =>
     def post(path: Uri, cookies: List[ResponseCookie]) =
