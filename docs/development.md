@@ -56,9 +56,9 @@ pnpm --filter @tpu/frontend-admin run lint
 
 | Команда | Что запускает | Минимум покрытия | Отчёт |
 | --- | --- | --- | --- |
-| `make coverage-backend` | MUnit, включая [PostgreSQL](backend/development.md#тесты-с-postgresql) | 63% выражений, 38% ветвей | `apps/backend/target/scala-*/scoverage-report/index.html` |
-| `make coverage-frontend-main` | Витрина и исходники `@tpu/api-client` и `@tpu/ui` | 90% строк | `apps/frontend-main/coverage/index.html` |
-| `make coverage-frontend-admin` | Админка | 93% строк | `apps/frontend-admin/coverage/index.html` |
+| `make coverage-backend` | MUnit, включая [PostgreSQL](backend/development.md#тесты-с-postgresql) | 65% выражений, 40% ветвей | `apps/backend/target/scala-*/scoverage-report/index.html` |
+| `make coverage-frontend-main` | Витрина и исходники `@tpu/api-client` и `@tpu/ui` | 90% строк, 85% выражений, 77% ветвей, 80% функций | `apps/frontend-main/coverage/index.html` |
+| `make coverage-frontend-admin` | Админка | 93% строк, 91% выражений, 83% ветвей, 90% функций | `apps/frontend-admin/coverage/index.html` |
 
 В [build.sbt](../apps/backend/build.sbt) заданы два независимых порога scoverage.
 `coverageMinimumStmtTotal` проверяет выражения, `coverageMinimumBranchTotal` проверяет
