@@ -5,6 +5,7 @@ import { expect, it, vi } from 'vitest'
 import { browser } from './app'
 import { copyToClipboard, useMobileChrome } from '@/shared/lib'
 import { AnchoredPopup } from '@/shared/ui/anchored-popup'
+import { Faq } from '@/shared/ui/faq'
 import { InfoTooltip } from '@/shared/ui/info-tooltip'
 import { Modal } from '@/shared/ui/modals/modal'
 import { calculateProgress } from '@/shared/utils/progress/calculateProgress'
@@ -257,4 +258,33 @@ it('не перехватывает нажатие активной кнопки
   fireEvent.click(screen.getByText('Откликнуться'))
   expect(apply).toHaveBeenCalledOnce()
   expect(screen.queryByText('Требования')).toBeNull()
+})
+
+const responseTime = { id: 'time', question: 'Как быстро ответят?', answer: 'В рабочие дни' }
+const recipients = { id: 'team', question: 'Кто получит обращение?', answer: 'Служба поддержки' }
+
+it('при добавлении вопроса перед открытым пунктом FAQ оставляет фокус и ответ на том же пункте', async () => {
+  const user = userEvent.setup({ delay: null })
+  const { rerender } = render(<Faq items={[responseTime]} />)
+  const question = () => screen.getByRole('button', { name: responseTime.question })
+  await user.click(question())
+  expect(question()).toHaveFocus()
+  const panel = screen.getByRole('region', { name: responseTime.question })
+  expect(question()).toHaveAttribute('aria-controls', panel.id)
+  rerender(<Faq items={[recipients, responseTime]} />)
+  expect(question()).toHaveFocus()
+  expect(question()).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByText(responseTime.answer)).toBeVisible()
+  await user.keyboard('{Enter}')
+  expect(screen.queryByRole('region')).not.toBeInTheDocument()
+})
+
+it.each([true, false])('соблюдает режим одновременного открытия ответов FAQ, allowMultiple = %s', async allowMultiple => {
+  const user = userEvent.setup({ delay: null })
+  render(<Faq items={[responseTime, recipients]} defaultOpenIds={[responseTime.id]} allowMultiple={allowMultiple} />)
+  expect(screen.getByText(responseTime.answer)).toBeVisible()
+  await user.click(screen.getByRole('button', { name: recipients.question }))
+  expect(screen.getByText(recipients.answer)).toBeVisible()
+  expect(screen.getByRole('button', { name: responseTime.question })).toHaveAttribute('aria-expanded', String(allowMultiple))
+  expect(screen.getAllByRole('region')).toHaveLength(allowMultiple ? 2 : 1)
 })
