@@ -30,6 +30,9 @@ lazy val root = (project in file("."))
     organization := "tpu",
     name := "showcase-backend",
     version := "0.1.1",
+    coverageMinimumStmtTotal := 63.0,
+    coverageMinimumBranchTotal := 38.0,
+    coverageFailOnMinimum := true,
     scalaVersion := "3.7.1",
     libraryDependencies ++= Seq(
       "org.http4s" %% "http4s-ember-server" % Http4sVersion,

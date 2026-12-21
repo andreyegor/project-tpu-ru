@@ -54,18 +54,17 @@ pnpm --filter @tpu/frontend-admin run lint
 После `make install` команда `make coverage` измеряет покрытие трёх приложений. Нужны JDK, sbt, Node.js, pnpm, Python 3, OpenSSL и Docker. Отдельно
 можно выполнить одну из команд ниже.
 
-| Команда | Что запускает | Минимум покрытия строк | Отчёт |
+| Команда | Что запускает | Минимум покрытия | Отчёт |
 | --- | --- | --- | --- |
-| `make coverage-backend` | MUnit, включая [PostgreSQL](backend/development.md#тесты-с-postgresql) | 90% | `apps/backend/target/scala-*/scoverage-report/index.html` |
-| `make coverage-frontend-main` | Витрина и исходники `@tpu/api-client` и `@tpu/ui` | 90% | `apps/frontend-main/coverage/index.html` |
-| `make coverage-frontend-admin` | Админка | 93% | `apps/frontend-admin/coverage/index.html` |
+| `make coverage-backend` | MUnit, включая [PostgreSQL](backend/development.md#тесты-с-postgresql) | 63% выражений, 38% ветвей | `apps/backend/target/scala-*/scoverage-report/index.html` |
+| `make coverage-frontend-main` | Витрина и исходники `@tpu/api-client` и `@tpu/ui` | 90% строк | `apps/frontend-main/coverage/index.html` |
+| `make coverage-frontend-admin` | Админка | 93% строк | `apps/frontend-admin/coverage/index.html` |
 
-scoverage показывает выражения и ветви, включая код, который Scala выводит
-для схем и кодеков. [Скрипт](../apps/backend/scripts/line-coverage.py) дополнительно
-печатает долю строк по слоям. Он учитывает каждую пару «файл и номер строки»
-из XML один раз. Строка покрыта, если выполнено хотя бы одно выражение на ней.
-Перед запуском PostgreSQL команда проверяет расчёт процента на небольших
-[тестовых отчётах](../apps/backend/scripts/test_line_coverage.py).
+В [build.sbt](../apps/backend/build.sbt) заданы два независимых порога scoverage.
+`coverageMinimumStmtTotal` проверяет выражения, `coverageMinimumBranchTotal` проверяет
+ветви. Если хотя бы одна метрика ниже своего порога, `coverageFailOnMinimum`
+завершает `coverageReport` с ошибкой. В CI выполняется та же команда Make.
+В отчёт входят и выражения, которые Scala генерирует для схем и кодеков.
 
 Во фронтендах Vitest использует V8 и учитывает в том числе файлы, которые
 тесты не импортируют. Декларации, сгенерированные типы API и сами тесты
