@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { failure, role } from '@tpu/test-utils'
-import { catalog, emptyProjects, guest, study, visit } from './app'
+import { catalog, emptyProjects, guest, projectDetails, study, visit } from './app'
 import { queryClient } from '@/shared/api'
+import { competenciesQueryKeys } from '@/entities/competency'
 import { projectQueryKeys } from '@/entities/project'
 
 it('перенаправляет гостя в открытый каталог и загружает карточки без профиля', async () => {
@@ -147,10 +148,14 @@ it.each([true, false])('блокирует встречный запрос, по
   expect(requests(opposite)).toHaveLength(0)
 })
 
+function filterPanel() {
+  return screen.getByRole('button', { name: 'Учебный' }).closest('aside')!.parentElement!.closest('aside')!
+}
+
 it('синхронизирует прокрутку каталога с фильтрами в обе стороны', async () => {
   await visit('/projects/recruitment', catalog)
   const list = (await screen.findByText(study.meta.title)).closest('section')!
-  const filters = screen.getByRole('button', { name: 'Учебный' }).closest('aside')!.parentElement!.closest('aside')!
+  const filters = filterPanel()
   fireEvent.scroll(list, { target: { scrollTop: 140 } })
   expect(filters.scrollTop).toBe(140)
   fireEvent.scroll(filters)
@@ -159,4 +164,46 @@ it('синхронизирует прокрутку каталога с филь
   fireEvent.scroll(list)
   fireEvent.scroll(list, { target: { scrollTop: 0 } })
   expect(filters.scrollTop).toBe(0)
+})
+
+it.each(['items', 'data', 'roleTypes', 'competencies'])('берёт идентификатор компетенции из поля %s справочника', async key => {
+  const { requests, user } = await visit('/projects/recruitment', {
+    ...catalog, 'GET /role-types': { [key]: [{ roleTypeId: 'qa', roleTypeName: 'Тестировщик' }] }
+  })
+  await user.click(await screen.findByRole('button', { name: 'Тестировщик' }))
+  await waitFor(() => expect(requests('GET /projects').at(-1)?.params.roleTypeId).toEqual(['qa']))
+})
+
+it.each([
+  { reason: 'нет ответа', body: failure(503) },
+  { reason: 'ошибочный формат', body: { items: 'нет данных' } }
+])('оставляет каталог и фильтр типов доступными без справочника компетенций ($reason)', async ({ body }) => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const { requests, user } = await visit('/projects/recruitment', { ...catalog, 'GET /role-types': body })
+  await waitFor(() => expect(queryClient.getQueryData(competenciesQueryKeys.all)).toEqual([]))
+  expect(await screen.findByText(study.meta.title)).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Разработчик' })).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Учебный' }))
+  await waitFor(() => expect(requests('GET /projects').at(-1)?.params.projectType).toEqual(['Study']))
+})
+
+it.each([1280, 390])('восстанавливает позицию каталога после возврата по истории при ширине %i', async width => {
+  const { user, router } = await visit('/projects/recruitment', {
+    ...catalog, ...projectDetails, 'GET /me/projects/applied': emptyProjects
+  }, width)
+  const title = await screen.findByText(study.meta.title)
+  const list = title.closest('section')!
+  const scrollContainer = width === 390 ? list.parentElement! : list
+  fireEvent.scroll(scrollContainer, { target: { scrollTop: 248 } })
+  await user.click(title)
+  await screen.findByText(width === 390 ? 'Выбрать компетенцию' : 'Поделиться проектом')
+  vi.spyOn(HTMLElement.prototype, 'scrollTo').mockImplementation(function (this: HTMLElement, options?: ScrollToOptions | number, y?: number) {
+    this.scrollTop = (typeof options === 'number' ? y : options?.top) ?? 0
+  })
+  await act(async () => { await router.navigate(-1) })
+  const newList = (await screen.findByText(study.meta.title)).closest('section')!
+  const restored = width === 390 ? newList.parentElement! : newList
+  await waitFor(() => expect(restored.scrollTop).toBe(248))
+  if (width !== 390) expect(filterPanel().scrollTop).toBe(248)
+  fireEvent.scroll(restored, { target: { scrollTop: 0 } })
 })

@@ -9,7 +9,12 @@ import tsconfigPaths from 'vite-tsconfig-paths'
 export default defineConfig({
   test: {
     maxWorkers: 4,
-    env: { VITE_API_BASE_URL: '/dev/api', VITE_API_PROJECTS_URL: '/projects', VITE_API_PROJECTS_REVIEW_URL: '/review' },
+    env: {
+      VITE_API_BASE_URL: '/dev/api',
+      VITE_API_PROJECTS_URL: '/projects',
+      VITE_API_PROJECTS_REVIEW_URL: '/review',
+      VITE_OAUTH_AUTHORIZE_URL: 'https://oauth.example.org/authorize'
+    },
     coverage: {
       provider: 'v8',
       thresholds: { lines: 90, statements: 85, branches: 77, functions: 80 },

@@ -139,6 +139,51 @@ it.each([
   expect(screen.queryByText('Принять')).not.toBeInTheDocument()
 })
 
+it('не отправляет встречное решение до ответа сервера и даёт повторить принятие приглашения после ошибки', async () => {
+  const invite = { ...application, applicationType: 'Invitation' }
+  const key = 'POST /applications/app1/status/approved'
+  let finish!: () => void
+  const pending = new Promise<void>(resolve => { finish = resolve })
+  const { requests, user, routes } = await visit('/notification', {
+    ...projectDetails, 'GET /applications': { applications: [invite], total: 1 },
+    [key]: async () => { await pending; return failure(503) }
+  })
+  const accept = await screen.findByRole('button', { name: 'Принять' })
+  const decline = screen.getByRole('button', { name: 'Отклонить' })
+  await user.click(accept)
+  await waitFor(() => expect(decline).toBeDisabled())
+  expect(accept).toBeDisabled()
+  await user.click(decline)
+  expect(requests('POST /applications/app1/status/rejected')).toHaveLength(0)
+  await act(async () => { finish(); await pending })
+  await waitFor(() => expect(accept).toBeEnabled())
+  expect(screen.queryByText('Приглашение принято')).not.toBeInTheDocument()
+  routes[key] = null
+  routes['GET /applications'] = { applications: [{ ...invite, status: 'Approved' }], total: 1 }
+  await user.click(accept)
+  expect(await screen.findByText('Приглашение принято')).toBeVisible()
+  expect(requests(key)).toHaveLength(2)
+})
+
+it.each(['проект', 'профиль наставника'])('открывает %s из приглашения без изменения статуса', async destination => {
+  const { user, router, requests } = await visit('/notification', {
+    ...projectDetails, ...catalog, 'GET /skills': [], 'GET /users/1': { ...mentor, profilePicture: '/mentor.svg' },
+    'GET /applications': { applications: [{ ...application, applicationType: 'Invitation' }], total: 1 }
+  })
+  await screen.findByText(/Мария О. приглашает/)
+  if (destination === 'проект') {
+    await user.click(screen.getByText(study.meta.title))
+    expect(await screen.findByText('Поделиться проектом')).toBeVisible()
+    expect(router.state.location.pathname).toBe(path)
+  } else {
+    await user.click(screen.getAllByRole('img').find(img => img.getAttribute('src') === '/mentor.svg')!)
+    expect(await screen.findByText('Орлова')).toBeVisible()
+    expect(router.state.location.pathname).toBe('/profile/1')
+  }
+  expect(requests('POST /applications/app1/status/approved')).toHaveLength(0)
+  expect(requests('POST /applications/app1/status/rejected')).toHaveLength(0)
+})
+
 it('при закрытом приглашении показывает только итог', async () => {
   await visit('/notification', {
     ...projectDetails, 'GET /applications': {

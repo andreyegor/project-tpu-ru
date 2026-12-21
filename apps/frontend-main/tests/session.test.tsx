@@ -66,6 +66,35 @@ describe('Маршруты и сессия', () => {
     expect(usePreferencesStore.getState().preferredRoleType).toBeNull()
   })
 
+  it.each(['auth:unauthorized', 'visibilitychange'])('закрывает приватные данные после %s', async event => {
+    const { routes, requests } = await visit('/notification', catalog)
+    await screen.findByText('Приглашений пока нет')
+    expect(queryClient.getQueryData(userKeys.me())).toMatchObject({ id: '2' })
+    queryClient.setQueryData(projectQueryKeys.draft(), { data: { title: 'Черновик' } })
+    routes['GET /auth/status'] = failure(503)
+    act(() => {
+      if (event === 'visibilitychange') document.dispatchEvent(new Event(event))
+      else window.dispatchEvent(new Event(event))
+    })
+    expect(await screen.findByText('Набор на проекты')).toBeVisible()
+    expect(requests('GET /auth/status')).toHaveLength(event === 'visibilitychange' ? 2 : 1)
+    expect(useAuthStore.getState().status).toBe('unauthenticated')
+    expect(queryClient.getQueryData(userKeys.me())).toBeUndefined()
+    expect(queryClient.getQueryData(projectQueryKeys.draft())).toBeUndefined()
+    expect(usePreferencesStore.getState().preferredRoleType).toBeNull()
+  })
+
+  it('после события обновления сессии загружает профиль без повторного входа', async () => {
+    const { requests } = await visit('/projects/recruitment', { ...guest, ...catalog })
+    await screen.findByText('Набор на проекты')
+    await waitFor(() => expect(useAuthStore.getState().status).toBe('unauthenticated'))
+    expect(requests('GET /users/me')).toHaveLength(0)
+    act(() => { window.dispatchEvent(new Event('auth:refreshed')) })
+    await waitFor(() => expect(queryClient.getQueryData(userKeys.me())).toMatchObject({ id: '2' }))
+    expect(useAuthStore.getState().status).toBe('authenticated')
+    expect(requests('POST /auth/login')).toHaveLength(0)
+  })
+
   it('повторно проверяет сессию при возвращении во вкладку и ограничивает частоту проверок', async () => {
     const { routes, requests } = await visit('/', home)
     await screen.findByText('С возвращением, Иван!')

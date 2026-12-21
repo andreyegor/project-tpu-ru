@@ -165,6 +165,24 @@ it('добавляет свою ключевую точку и сохраняе�
   }))
 })
 
+it('даёт ввести дату вручную при недоступном календаре браузера', async () => {
+  const { user } = await visit(draftPath, draft(4))
+  await user.click(await screen.findByText('Добавить ключевую точку'))
+  const modal = screen.getByRole('dialog')
+  const date = modal.querySelector<HTMLInputElement>('input[type=date]')!
+  const error = new DOMException('Native picker is unavailable', 'NotSupportedError')
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  date.showPicker = vi.fn(() => { throw error })
+  fill(within(modal).getByRole('textbox'), 'Проверка прототипа')
+  await user.click(date.closest('button')!)
+  expect(date).toHaveFocus()
+  expect(log).toHaveBeenCalledWith(error)
+  fill(date, '2028-02-29')
+  await user.click(within(modal).getByText('Добавить'))
+  expect(await screen.findByText('29.02.2028')).toBeVisible()
+  expect(screen.getByText('Проверка прототипа')).toBeVisible()
+})
+
 it('требует выбрать и заполнить ссылки на репозиторий и трекер', async () => {
   const { user } = await visit(draftPath, draft(4, { links: [] }))
   await user.click(await screen.findByText('Добавить'))
