@@ -274,8 +274,7 @@ describe('Чекпоинты', () => {
     expect(requests('POST /projects/checkpoints')).toHaveLength(0)
   })
 
-  // A calendar day currently submits the enclosing form before confirmation.
-  it.fails('сохраняет локальную дату високосного дня без пустой строки и повторяет запрос после ошибки', async () => {
+  it('сохраняет локальную дату високосного дня без пустой строки и повторяет запрос после ошибки', async () => {
     vi.setSystemTime(new Date(2028, 0, 20, 12))
     const key = 'POST /projects/checkpoints'
     const { user, requests, routes } = await visit('/settings/checkpoints', {

@@ -81,6 +81,7 @@ export function DatePicker({ onChange, value = null, position = 'center' }: Date
               {days.map(day => (
                 <li key={day}>
                   <button
+                    type='button'
                     className={`${s.gridDay} ${isActive(new Date(year, month, day)) ? s.active : ''}`}
                     onClick={() => changeDate(day)}
                   >
