@@ -235,16 +235,19 @@ it('показывает ошибку, если редактируемый пр�
   expect(requests('GET /me/projects/draft')).toHaveLength(0)
 })
 
-it.fails('не разрешает отправить восстановленный проект до загрузки справочника тегов', async () => {
+it('не разрешает отправить восстановленный проект до загрузки справочника тегов', async () => {
   let ready!: () => void
   const tags = new Promise<void>(resolve => { ready = resolve })
-  const { requests } = await visit(draftPath, { ...draft(5), 'GET /tags': async () => { await tags; return wizard['GET /tags'] } })
+  const { user, requests } = await visit(draftPath, { ...draft(5), 'GET /tags': async () => { await tags; return wizard['GET /tags'] } })
   const submit = await screen.findByRole('button', { name: submitLabel })
-  const waiting = submit.hasAttribute('disabled')
+  expect(submit).toBeDisabled()
+  await user.click(submit)
+  expect(requests('POST /projects')).toHaveLength(0)
   await act(async () => { ready(); await tags })
   await waitFor(() => expect(submit).toBeEnabled())
   expect(requests('POST /projects')).toHaveLength(0)
-  expect(waiting).toBe(true)
+  await user.click(submit)
+  await waitFor(() => expect(requests('POST /projects')).toHaveLength(1))
 })
 
 it('повторяет автосохранение после ошибки и предупреждает перед закрытием вкладки', async () => {
@@ -445,8 +448,9 @@ it.each(['Case', 'Real'])('останавливает переход к комп
   expect(requests('POST /projects')).toHaveLength(0)
 })
 
-it.fails.each([
+it.each([
   { reason: 'недоступен', response: failure(503) },
+  { reason: 'не содержит тегов', response: [{ groupId: 'tech', groupName: 'Технологии', tags: [] }] },
   { reason: 'пуст', response: [] }
 ])('блокирует отправку, когда справочник тегов $reason, с возможностью сохранить черновик', async ({ response }) => {
   vi.spyOn(console, 'error').mockImplementation(() => {})

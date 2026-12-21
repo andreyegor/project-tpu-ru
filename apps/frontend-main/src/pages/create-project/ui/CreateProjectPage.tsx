@@ -138,7 +138,7 @@ function CreateProjectWizardForm({
     });
   }, [deleteDraftMutation, navigate]);
 
-  const { form, stepErrors, currentStep, highestStep, nextStep, prevStep, setStep, blinkFields, setBlinkFields } = useProjectWizard({
+  const { form, tagsReady, tagsPending, stepErrors, currentStep, highestStep, nextStep, prevStep, setStep, blinkFields, setBlinkFields } = useProjectWizard({
     defaultValues: initialDraft ?? {
       type: selectedType,
     },
@@ -456,13 +456,15 @@ function CreateProjectWizardForm({
             onSubmit={handleSubmit}
             onSaveDraft={handleSaveDraft}
             isEditMode={Boolean(editProjectId)}
-            canSubmit={Boolean(editProjectId) || hasCreatePermission}
+            canSubmit={tagsReady && (Boolean(editProjectId) || hasCreatePermission)}
             submitLabel={savedForResubmit && submitError ? 'Отправить повторно' : undefined}
             submitError={
               submitError ??
               (!editProjectId && !hasCreatePermission
                 ? 'У вас нет права на создание проектов. Вы можете сохранить черновик, но отправка на модерацию недоступна.'
-                : null)
+                : !tagsPending && !tagsReady
+                  ? 'Справочник тегов недоступен или пуст. Обновите страницу перед отправкой проекта.'
+                  : null)
             }
             submitNotice={submitNotice}
             review={review}

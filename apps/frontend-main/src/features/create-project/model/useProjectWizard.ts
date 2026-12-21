@@ -51,7 +51,8 @@ const STUDY_DEFAULTS = {
 
 export const useProjectWizard = ({ onSubmit, defaultValues, restoreValues, isDraftLoading }: UseProjectWizardProps) => {
   const { data: me } = useMe();
-  const { data: tagGroups = [] } = useTags();
+  const { data: tagGroups = [], isPending: tagsPending } = useTags();
+  const tagsReady = tagGroups.some(group => group.tags.length > 0);
 
   const initialSource = defaultValues ?? restoreValues ?? null;
   const initialStep = (typeof initialSource?.currentStep === 'number' && initialSource.currentStep >= 1)
@@ -99,11 +100,17 @@ export const useProjectWizard = ({ onSubmit, defaultValues, restoreValues, isDra
     defaultValues: stableDefaultValuesRef.current,
 
     onSubmit: async ({ value }) => {
+      if (!tagsReady) return;
       // Справочник тегов может обновиться (id удалили) — в payload только существующие.
       // Иначе бэкенд отвечает NOT_FOUND по tag_id на create/update.
       const knownTagIds = new Set(
         tagGroups.flatMap((group) => group.tags.map((tag) => tag.id))
       )
+      if (!knownTagIds.has(value.primaryTag)) {
+        setCurrentStep(1);
+        setStepErrors({ primaryTag: ['Выберите актуальный основной тег'] });
+        return;
+      }
       await onSubmit(toCreateProjectDto(value, me ? Number(me.id) : 0, knownTagIds));
     },
   });
@@ -111,7 +118,7 @@ export const useProjectWizard = ({ onSubmit, defaultValues, restoreValues, isDra
   // Черновик/редактирование могут хранить tag id, которых уже нет в /tags.
   // Чистим форму, чтобы устаревшие id не уезжали в API и не торчали как «выбранные».
   useEffect(() => {
-    if (!tagGroups.length) return
+    if (!tagsReady) return
 
     const knownTags = tagGroups.flatMap((group) => group.tags)
     const knownIds = new Set(knownTags.map((tag) => tag.id))
@@ -142,7 +149,7 @@ export const useProjectWizard = ({ onSubmit, defaultValues, restoreValues, isDra
         nextTags.map((id) => knownById.get(id)?.name || id)
       )
     }
-  }, [tagGroups, form])
+  }, [tagGroups, tagsReady, form])
 
   useEffect(() => {
     if (!restoreValues || hasRestoredRef.current) {
@@ -283,6 +290,8 @@ export const useProjectWizard = ({ onSubmit, defaultValues, restoreValues, isDra
 
   return {
     form,
+    tagsReady,
+    tagsPending,
     currentStep,
     stepErrors,
     highestStep,
