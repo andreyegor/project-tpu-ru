@@ -82,8 +82,8 @@ def http_get(url: str, timeout: float) -> tuple[int, str]:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             return response.status, response.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as error:
-        body = error.read().decode("utf-8", "replace")
-        return error.code, body
+        with error:
+            return error.code, error.read().decode("utf-8", "replace")
 
 
 def excerpt(body: str) -> str:

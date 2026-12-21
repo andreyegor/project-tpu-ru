@@ -129,7 +129,6 @@ class SmokeTests(unittest.TestCase):
                 smoke.parse_args()
             self.assertEqual(exc.exception.code, 2)
 
-    @unittest.expectedFailure
     def test_http_error_is_closed_after_reading_the_body(self):
         url = "http://backend/api/tags"
         error = HTTPError(url, 503, "Unavailable", {}, io.BytesIO(b"temporarily unavailable"))
