@@ -65,8 +65,9 @@ coverage-infra:
 	$(PYTHON) -m coverage report --show-missing --fail-under=95
 
 coverage-backend:
+	$(PYTHON) -m unittest discover -s apps/backend/scripts
 	cd apps/backend && bash scripts/with-test-postgres.sh $(SBT) clean coverage test coverageReport
-	cd apps/backend && python3 scripts/line-coverage.py target/scala-*/scoverage-report/scoverage.xml --minimum 85
+	$(PYTHON) apps/backend/scripts/line-coverage.py apps/backend/target/scala-*/scoverage-report/scoverage.xml --minimum 90
 
 coverage-frontend-main coverage-frontend-admin:
 	$(PNPM) --dir apps/$(@:coverage-%=%) run test:coverage

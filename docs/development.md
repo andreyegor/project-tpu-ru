@@ -56,7 +56,7 @@ pnpm --filter @tpu/frontend-admin run lint
 
 | Команда | Что запускает | Минимум покрытия строк | Отчёт |
 | --- | --- | --- | --- |
-| `make coverage-backend` | MUnit, включая [PostgreSQL](backend/development.md#тесты-с-postgresql) | 85% | `apps/backend/target/scala-*/scoverage-report/index.html` |
+| `make coverage-backend` | MUnit, включая [PostgreSQL](backend/development.md#тесты-с-postgresql) | 90% | `apps/backend/target/scala-*/scoverage-report/index.html` |
 | `make coverage-frontend-main` | Витрина и исходники `@tpu/api-client` и `@tpu/ui` | 90% | `apps/frontend-main/coverage/index.html` |
 | `make coverage-frontend-admin` | Админка | 93% | `apps/frontend-admin/coverage/index.html` |
 
@@ -64,6 +64,8 @@ scoverage показывает выражения и ветви, включая 
 для схем и кодеков. [Скрипт](../apps/backend/scripts/line-coverage.py) дополнительно
 печатает долю строк по слоям. Он учитывает каждую пару «файл и номер строки»
 из XML один раз. Строка покрыта, если выполнено хотя бы одно выражение на ней.
+Перед запуском PostgreSQL команда проверяет расчёт процента на небольших
+[тестовых отчётах](../apps/backend/scripts/test_line_coverage.py).
 
 Во фронтендах Vitest использует V8 и учитывает в том числе файлы, которые
 тесты не импортируют. Декларации, сгенерированные типы API и сами тесты
