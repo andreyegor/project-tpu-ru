@@ -768,6 +768,7 @@ class PostgresIntegrationSpec extends RepositoryScenarios:
       _ = assertEquals(initial.field[String]("mode"), "KPP")
       denied <- service.setModerationMode(UserId(2), ModerationMode.Inspection).value
       _ = assertEquals(denied.left.map(_.code), Left("INSUFFICIENT_CAPABILITY"))
+      _ <- editor.error(PUT, path, BadRequest, "INVALID_REQUEST", json("""{"mode":"unknown"}"""))
       _ <- assertIO(editor.request(GET, path), initial)
       _ <- editor.noContent(PUT, path, json("""{"mode":"inspection"}"""))
       _ <- assertIO(repo.getModerationMode.value, Right(ModerationMode.Inspection))
@@ -828,3 +829,70 @@ class PostgresIntegrationSpec extends RepositoryScenarios:
       _ <- assertIO(repo.deleteRole(Mentor(UserId(3))).value, Right(1))
       _ <- assertIO(linkedUsers(fr"user_student_details"), List(5))
     yield ()
+
+  scenario("a session for a removed moderator can neither read nor resolve complaints"): backend =>
+    import backend.*
+    import ru.tpu.project.core.domain.user.UserId
+    val absent = new ClientAs(Some(UserId(999)))
+    val queue = "/moderation/complaints"
+    for
+      id <- student.create("/complaints", json("""{"targetUserId":5,"reason":"Проверьте профиль"}"""), "id")
+      _ <- absent.error(GET, queue, UnprocessableContent, "USER_NOT_FOUND")
+      _ <- absent.error(PUT, s"$queue/$id", UnprocessableContent, "USER_NOT_FOUND", json("""{"status":"Resolved"}"""))
+      page <- moderator.request(GET, queue)
+    yield assertEquals(page.field[List[Json]]("items").map(_.field[String]("id")), List(id))
+
+  scenario("likes and unlikes are idempotent and a missing project never creates a dangling like"): backend =>
+    import backend.*
+    for
+      _ <- student.error(POST, "/projects/missing1/like", UnprocessableContent, "PROJECT_NOT_FOUND")
+      (id, _) <- ProjectData.recruit(backend)
+      path = s"/projects/$id/like"
+      _ <- student.noContent(POST, path)
+      _ <- student.noContent(POST, path)
+      _ <- assertIO(sql"SELECT count(*) FROM project_likes".query[Int].unique.transact(xa), 1)
+      _ <- student.noContent(DELETE, path)
+      _ <- student.noContent(DELETE, path)
+      _ <- assertIO(sql"SELECT count(*) FROM project_likes".query[Int].unique.transact(xa), 0)
+    yield ()
+
+  scenario("relevance search can use either available user vector without mixing in another user's data"): backend =>
+    import backend.*
+    import ru.tpu.project.core.domain.user.UserId
+    val path = "/projects?sort=relevance"
+    def both = modules.userRepo.updateVectors(UserId(2), Array.fill(312)(0.25d), Array.fill(312)(0.75d)).value.rethrow
+    for
+      _ <- both
+      _ <- sql"UPDATE users SET text_vector = NULL WHERE user_id = 2".update.run.transact(xa)
+      _ <- student.request(GET, path)
+      _ <- both
+      _ <- sql"UPDATE users SET tags_vector = NULL WHERE user_id = 2".update.run.transact(xa)
+      _ <- student.request(GET, path)
+      _ <- secondStudent.request(GET, path)
+      queries <- searches.get
+    yield
+      assertEquals(queries.map(_.field[Option[List[Double]]]("vector")),
+        List(
+          Some(List.fill(312)(0.25d)), Some(List.fill(312)(0.75d)), None
+        ))
+
+  List(
+    (None, Forbidden, "AUTHORIZATION_FAILED"),
+    (Some(2), Forbidden, "INSUFFICIENT_CAPABILITY"),
+    (Some(999), UnprocessableContent, "USER_NOT_FOUND")
+  ).foreach: (actor, status, code) =>
+    scenario(s"standalone settings PUT reports $code and leaves the mode unchanged"): backend =>
+      import backend.*
+      import ru.tpu.project.core.domain.settings.ModerationMode
+      import ru.tpu.project.core.domain.user.UserId
+      import ru.tpu.project.core.service.settings.SettingsService
+      import ru.tpu.project.http.routes.settings.SettingsRoutes
+      import ru.tpu.project.infra.repository.SettingsDoobie
+      val repo = SettingsDoobie.impl(xa)
+      val service = SettingsService.impl(repo, modules.userRepo)
+      val routes = SettingsRoutes.routes(service, modules.tokensBuilder).orNotFound
+      val client = new ClientAs(actor.map(UserId(_)), routes)
+      for
+        _ <- client.error(PUT, "/admin/settings/moderation-mode", status, code, json("""{"mode":"inspection"}"""))
+        _ <- assertIO(repo.getModerationMode.value, Right(ModerationMode.KPP))
+      yield ()
