@@ -45,7 +45,7 @@ object GenerateOpenApi extends IOApp.Simple:
     )((acc, url) => acc.addServer(Server(url)))
 
     val yaml = openApi.toYaml
-    val outPath = Path.of("openapi.yaml")
+    val outPath = Path.of("..", "..", "contracts", "openapi.yaml")
 
     IO.blocking {
       Files.writeString(

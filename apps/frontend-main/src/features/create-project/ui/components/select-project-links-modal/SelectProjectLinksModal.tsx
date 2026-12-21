@@ -5,7 +5,7 @@ import { ModalFooter } from '@/shared/ui/modals/modal-footer';
 import { Skeleton, TextSkeleton } from '@/shared/ui/skeleton';
 import styles from './SelectProjectLinksModal.module.css';
 import {usePlatforms} from "@/entities/platforms";
-import type {Category, Platform} from "@/entities/platforms";
+import type { Platform } from "@/entities/platforms";
 
 interface SelectProjectLinksModalProps {
   isOpen: boolean;
@@ -40,9 +40,9 @@ export const SelectProjectLinksModal = ({ isOpen, onClose, maxCount = 5, initial
         categoryKey: isOther ? 'OtherPlatforms' : group.category,
         category: config.title,
         required: config.required,
-        links: (group.platforms || []).map(p => ({
+        links: (group.platforms || []).map<Platform>(p => ({
           ...p,
-          category: (p.category === 'OtherPlatforms' || (p.category as string) === 'DesignEnvironment') ? 'OtherPlatforms' as Category : p.category
+          category: (p.category === 'OtherPlatforms' || (p.category as string) === 'DesignEnvironment') ? 'OtherPlatforms' : p.category
         }))
       };
     });

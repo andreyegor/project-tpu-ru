@@ -40,5 +40,5 @@ export type ProjectDraft = ProjectDraftResponse | ProjectDraftValues | null | un
 
 export function readProjectDraftValues(draft: ProjectDraft): ProjectDraftValues | undefined {
   if (!draft) return undefined
-  return 'data' in draft ? draft.data as ProjectDraftValues : draft
+  return 'data' in draft ? draft.data : draft
 }

@@ -174,7 +174,7 @@ export const useProjectWizard = ({ onSubmit, defaultValues, restoreValues, isDra
         ...STUDY_DEFAULTS.extraFieldsForAll,
         ...(formValues.extraFieldsForAll || {}),
       },
-    } as CreateProjectFormValues;
+    };
 
     // Update stableDefaultValuesRef and form.options so formApi.update cannot revert it
     stableDefaultValuesRef.current = merged;

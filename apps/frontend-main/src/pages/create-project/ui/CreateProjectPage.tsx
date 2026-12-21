@@ -141,7 +141,7 @@ function CreateProjectWizardForm({
   const { form, stepErrors, currentStep, highestStep, nextStep, prevStep, setStep, blinkFields, setBlinkFields } = useProjectWizard({
     defaultValues: initialDraft ?? {
       type: selectedType,
-    } as Partial<CreateProjectFormValues>,
+    },
     restoreValues,
     isDraftLoading,
     onSubmit: (values) => {
@@ -291,7 +291,7 @@ function CreateProjectWizardForm({
       if (typeof subscription === 'function') {
         (subscription as () => void)();
       } else if (subscription && typeof (subscription as { unsubscribe?: () => void }).unsubscribe === 'function') {
-        (subscription as { unsubscribe: () => void }).unsubscribe();
+        subscription.unsubscribe();
       }
     };
   }, [pageStep, form.store, performAutoSave]);

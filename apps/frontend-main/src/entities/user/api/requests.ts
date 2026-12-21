@@ -1,23 +1,12 @@
-import type {
-  AuthStatusResponse,
-  GetUsersRequest,
-  GetUsersResponse,
-  OAuthExchangeParams,
-  UpdateProfileMetaRequest
-} from './types'
+import { createUserClient } from '@tpu/api-client'
+import type { GetUsersRequest, UpdateProfileMetaRequest } from './types'
 import type { StudentScoreResponse, User, UserDto } from '../model/types'
 import { mapUserDto } from '../lib/mappers'
 import { api } from '@/shared/api'
 import { ENDPOINTS } from '@/shared/config'
 
-export async function login(params: OAuthExchangeParams): Promise<void> {
-  await api.post(ENDPOINTS.LOGIN, params)
-}
-
-export async function getAuthStatus(): Promise<AuthStatusResponse> {
-  const { data } = await api.get<AuthStatusResponse>(ENDPOINTS.STATUS)
-  return data
-}
+const userClient = createUserClient(api, ENDPOINTS)
+export const { login, logout, getAuthStatus } = userClient
 
 export async function getMe(): Promise<User> {
   const { data } = await api.get<UserDto>(ENDPOINTS.ME)
@@ -29,10 +18,6 @@ export async function getMyScores(): Promise<StudentScoreResponse> {
   return data
 }
 
-export async function logout(): Promise<void> {
-  await api.post(ENDPOINTS.LOGOUT)
-}
-
 // TODO Undefined
 export async function getUserById(uid: number): Promise<User> {
   const { data } = await api.get<UserDto>(`/users/${uid}`)
@@ -40,12 +25,10 @@ export async function getUserById(uid: number): Promise<User> {
 }
 
 export async function getUsers(params?: GetUsersRequest): Promise<{ users: User[]; total: number }> {
-  const { data } = await api.get<GetUsersResponse>(ENDPOINTS.USERS, {
-    params: {
-      query: params?.query,
-      limit: params?.limit ?? 20,
-      offset: params?.offset ?? 0
-    }
+  const data = await userClient.getUsers({
+    query: params?.query,
+    limit: params?.limit ?? 20,
+    offset: params?.offset ?? 0
   })
 
   const rawUsers = data?.users ?? []

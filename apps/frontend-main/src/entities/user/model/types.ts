@@ -1,4 +1,6 @@
 /* eslint-disable @typescript-eslint/no-empty-object-type */
+import type { UserCardDto, UserMessengers } from '@tpu/api-client'
+
 export type SkillDto = {
   skillId: string
   skillName: string
@@ -27,11 +29,7 @@ export type User = UserBase & {
   capabilities: string[]
 }
 
-export type Messengers = {
-  element?: string
-  telegram?: string
-  vk?: string
-}
+export type Messengers = UserMessengers
 
 export type MessengerType = keyof Messengers
 
@@ -51,21 +49,15 @@ export type UserBase = {
   }
 }
 
-export type UserCard = {
-  userId: number
-  email: string
-  roles?: string[]
-  profilePicture?: string
+export type UserCard = UserCardDto & {
   grade?: string
   group?: string
   meta: {
-    firstName: string
-    lastName: string
     patronym?: string
   }
 }
 
-export type UserCardDto = UserCard
+export type { UserCardDto }
 export type UserBaseDto = UserCard
 
 export type UserDto = {
@@ -111,7 +103,4 @@ type Role<T> = {
 export type UserRole = Role<UserDto['roles']>
 export type UserSwitchableRole = Extract<UserRole, { type: 'Student' | 'Curator' | 'Moderator' }>
 
-export interface StudentScoreResponse {
-  userId: number
-  totalScore: number
-}
+export type { StudentScoreResponse } from '@tpu/api-client'

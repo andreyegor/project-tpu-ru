@@ -1,9 +1,7 @@
 /* eslint-disable @typescript-eslint/no-empty-object-type */
-export type UserMessengers = {
-  telegram?: string
-  vk?: string
-  element?: string
-}
+import type { UserMessengers } from '@tpu/api-client'
+
+export type { UserMessengers }
 
 export type UserCompetency = {
   id: string
@@ -38,16 +36,7 @@ export type UserBase = {
   }
 }
 
-export type UserBaseDto = {
-  userId: number
-  email: string
-  meta: {
-    firstName: string
-    lastName: string
-  }
-  roles?: string[]
-  profilePicture?: string
-}
+export type { UserCardDto as UserBaseDto } from '@tpu/api-client'
 
 export type UserDto = {
   userId: number
@@ -95,10 +84,7 @@ export type StudentScore = {
   totalScore: number
 }
 
-export type StudentScoreDto = {
-  userId: number
-  totalScore: number
-}
+export type { StudentScoreResponse as StudentScoreDto } from '@tpu/api-client'
 
 type Role<T> = {
   [K in keyof Required<T>]: { type: K; weight: number } & T[K]

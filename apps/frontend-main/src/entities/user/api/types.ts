@@ -1,13 +1,9 @@
-import type { UserBaseDto, UserDto } from "../model/types.ts";
-
-export interface OAuthExchangeParams {
-  code: string;
-  codeVerifier: string;
-}
-
-export interface AuthStatusResponse {
-  userID: number;
-}
+export type {
+  AuthStatusResponse,
+  GetUsersRequest,
+  GetUsersResponse,
+  OAuthExchangeParams
+} from '@tpu/api-client'
 
 export interface RoleTypeDto {
   id: string;
@@ -27,17 +23,4 @@ export interface UpdateProfileMetaRequest {
     roleTypeId: string;
     skillIds: string[];
   }[];
-}
-
-export interface GetUsersRequest {
-  query?: string;
-  limit?: number;
-  offset?: number;
-}
-
-export interface GetUsersResponse {
-  users: (UserBaseDto | UserDto)[];
-  total?: number;
-  offset?: number;
-  limit?: number;
 }

@@ -70,7 +70,7 @@ export function TargetAudienceList({ form, stepErrors, blinkFields }: TargetAudi
                             placeholder="Например: Студенты"
                             subtitle={"Тип сегмента"}
                             value={subField.state.value as string}
-                            onChange={(e) => subField.handleChange(e.target.value as never)}
+                            onChange={(e) => subField.handleChange(e.target.value)}
                             maxLength={70}
                             validError={
                               subField.state.meta.errors.length > 0
@@ -99,7 +99,7 @@ export function TargetAudienceList({ form, stepErrors, blinkFields }: TargetAudi
                                     let val = Number(e.target.value);
                                     if (val < 0) val = 0;
                                     if (val > 100) val = 100;
-                                    subField.handleChange(val as never);
+                                    subField.handleChange(val);
                                   }}
                                 />
                               );
@@ -121,7 +121,7 @@ export function TargetAudienceList({ form, stepErrors, blinkFields }: TargetAudi
                                     let val = Number(e.target.value);
                                     if (val < 0) val = 0;
                                     if (val > 100) val = 100;
-                                    subField.handleChange(val as never);
+                                    subField.handleChange(val);
                                   }}
                                 />
                               );
@@ -139,7 +139,7 @@ export function TargetAudienceList({ form, stepErrors, blinkFields }: TargetAudi
                           placeholder="Опишите целевую аудиторию подробнее..."
                           subtitle={"Описание сегмента"}
                           value={subField.state.value as string}
-                          onChange={(e) => subField.handleChange(e.target.value as never)}
+                          onChange={(e) => subField.handleChange(e.target.value)}
                           maxLength={200}
                           validError={
                             subField.state.meta.errors.length > 0

@@ -25,7 +25,7 @@ export const ENDPOINTS = {
   REFRESH: REFRESH_BASE,
   LOGOUT: LOGOUT_BASE,
   USER_BY_ID: (userId: string) => `${USERS_BASE}/${userId}`,
-  USERS_BY_NAME: USERS_BASE,
+  USERS: USERS_BASE,
   USER_SCORES: (userId: string) => `${USERS_BASE}/${userId}/scores`,
   PROJECTS: PROJECTS_BASE,
   PROJECT_BY_ID: (projectId: string) => `${PROJECTS_BASE}/${projectId}`,

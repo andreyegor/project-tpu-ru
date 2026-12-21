@@ -1,38 +1,16 @@
-import s1 from './TextSkeleton.module.css'
-import s2 from '../Skeleton.module.css'
+import { TextSkeleton as SkeletonRows, type TextSkeletonProps as SkeletonRowsProps } from '@tpu/ui'
 import clsx from 'clsx'
-import type { CSSProperties, HTMLAttributes } from 'react'
+import styles from '../Skeleton.module.css'
 
-export interface TextSkeletonProps extends HTMLAttributes<HTMLDivElement> {
+export interface TextSkeletonProps extends SkeletonRowsProps {
   filled?: boolean
-  className?: string
-  rows?: number
-  width?: string | number
-  height?: string | number
 }
 
-export function TextSkeleton({
-  filled,
-  className,
-  rows = 1,
-  width,
-  height,
-  style,
-  ...props
-}: TextSkeletonProps) {
-  const inlineStyle: CSSProperties = {
-    ...style,
-    ...(width !== undefined ? { width } : {}),
-    ...(height !== undefined ? { height } : {}),
-  }
-
-  return Array.from({ length: rows }, (_, i) => (
-    <div
-      aria-hidden="true"
-      className={clsx(s2.skeleton, filled && s2.filled, s1.text, i + 1 === rows && s1.short, className)}
-      style={inlineStyle}
-      key={i}
+export function TextSkeleton({ filled, className, ...props }: TextSkeletonProps) {
+  return (
+    <SkeletonRows
+      className={clsx(styles.skeleton, filled && styles.filled, className)}
       {...props}
     />
-  ))
+  )
 }

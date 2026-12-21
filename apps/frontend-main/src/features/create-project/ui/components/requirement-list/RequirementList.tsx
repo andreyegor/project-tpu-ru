@@ -92,7 +92,7 @@ export function RequirementList({ form, stepErrors, name, title, maxLength, addB
                             placeholder={`Пункт ${index + 1}`}
                             subtitle={subtitle}
                             value={(subField.state.value as string) || ''}
-                            onChange={(e) => subField.handleChange(e.target.value as never)}
+                            onChange={(e) => subField.handleChange(e.target.value)}
                             maxLength={maxLength}
                             validError={
                               subField.state.meta.errors.length > 0

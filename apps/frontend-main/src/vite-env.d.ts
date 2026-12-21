@@ -10,6 +10,7 @@ interface ImportMetaEnv {
   readonly VITE_API_LOGIN_URL: string
   readonly VITE_API_LOGOUT_URL: string
   readonly VITE_API_ME_URL: string
+  readonly VITE_API_SCORES_ME_URL?: string
   readonly VITE_API_USERS_URL: string
   readonly VITE_API_PROJECTS_URL: string
   readonly VITE_API_PROJECTS_REVIEW_URL: string
