@@ -9,11 +9,11 @@ import org.http4s.Method.*
 import org.http4s.Status.*
 import org.http4s.circe.*
 import org.http4s.implicits.*
-
 import ru.tpu.project.core.service.project.ProjectResponse
+import ru.tpu.project.infra.repository.TransactionScenarios
 import ru.tpu.project.integration.TestApi.*
 
-class PostgresIntegrationSpec extends RepositoryScenarios:
+class PostgresIntegrationSpec extends RepositoryScenarios with TransactionScenarios with AccessScenarios:
 
   scenario("login, rotation and logout persist single-use refresh sessions"): backend =>
     def post(path: Uri, cookies: List[ResponseCookie]) =
@@ -709,6 +709,10 @@ class PostgresIntegrationSpec extends RepositoryScenarios:
       _ = assertEquals(hit.field[List[Json]]("roles").head.field[Double]("relevance"), 1d)
       other <- secondStudent.request(GET, "/projects?sort=relevance")
       otherHit = other.field[List[Json]]("hits").head
+      _ <- assertIO(sql"DELETE FROM project_role_skills WHERE role_id = $role".update.run.transact(xa), 1)
+      noSkills <- student.request(GET, "/projects?sort=relevance")
+      unscored = noSkills.field[List[Json]]("hits").head.field[List[Json]]("roles").head
+      _ = assertEquals(unscored.field[Double]("relevance"), 0d)
     yield
       assert(!otherHit.field[Boolean]("isLikedByMe"))
       assertEquals(otherHit.field[List[Json]]("roles").head.field[Double]("relevance"), 0d)

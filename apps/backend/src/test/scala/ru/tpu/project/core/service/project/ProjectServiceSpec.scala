@@ -32,6 +32,7 @@ import ru.tpu.project.core.domain.common.strings.Link
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.error.ClientError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.partner.ProjectPartner
@@ -295,42 +296,91 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
         assert(err.getMessage.contains("customCheckpoints"), s"Expected customCheckpoints error, got: $err")
       case other => fail(s"Expected DecodingFailure for missing customCheckpoints, got: $other")
 
-  test("createProject should assemble project with Pending status, roles, and save it"):
-    val mockProjectRepo = new ProjectRepository[IO]:
-      override def create(p: CreateProjectPayload): EitherT[IO, RepositoryError, Unit] =
-        assertEquals(p.status, ProjectStatus.Pending)
-        assert(p.roles.nonEmpty, "Project must have roles created")
-        assert(p.checkpoints.value.nonEmpty, "Project must have checkpoint")
-        assert(p.customCheckpoints.nonEmpty, "Project must have custom checkpoints")
-        assertEquals(p.customCheckpoints, createReq.customCheckpoints)
-        EitherT.pure(())
-      override def find(id: ProjectId) = EitherT.pure(None)
-      override def findTeam(id: ProjectId) = ???
-      override def findMany(ids: List[ProjectId]) = ???
-      override def findAllIds() = ???
-      override def delete(id: ProjectId) = ???
-      override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
-      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
-      override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
-      override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
-      override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
-      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
-      override def hasFreeSpots(roleId: ProjectRoleId) = ???
-      override def findIdsByOwnerId(userId: UserId, offset: Int, limit: Int) = ???
-      override def findIdsByParticipantId(userId: UserId, offset: Int, limit: Int) = ???
-      override def findVectors(projectIds: List[ProjectId]) = EitherT.pure(List.empty)
-      override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
-      override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
+  private class WriteFixture:
+    val projects = stub[ProjectRepository[IO]]
+    val search = stub[ProjectSearchClient[IO]]
+    val likes = stub[LikeRepository[IO]]
+    val service = ProjectService.impl[IO](
+      projects, noopUserRepo, mockCheckCapabilities, search, likes, noopApplicationRepo,
+      noopSkillsRepo, noopPlatformRepo, proposalServiceMock
+    )
+    projects.create.returnsWith(EitherT.pure(()))
+    projects.find.returns(id => EitherT.pure(Some(existingProject.copy(id = id))))
+    search.index.returnsWith(EitherT.pure(()))
 
-    val service = ProjectService.impl[IO](mockProjectRepo, noopUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
-    val result = service.createProject(managerId, createReq).value.unsafeRunSync()
+    def create = service.createProject(managerId, createReq).value
+    def savedId(result: Either[AppError, CreateProjectResponse]): ProjectId =
+      assertEquals(projects.create.times, 1)
+      val id = projects.create.calls.head.id
+      assertEquals(result, Right(CreateProjectResponse(id)))
+      assertEquals(projects.find.calls.toList, List(id))
+      id
 
-    result match
-      case Right(project) =>
-        assert(true)
-      case Left(error) =>
-        fail(s"Expected Right(Project), but got Left: $error")
+  test("createProject saves the pending project and indexes the persisted record once"):
+    val f = new WriteFixture
+    f.create.map: result =>
+      val id = f.savedId(result)
+      val saved = f.projects.create.calls.head
+      assertEquals(saved.status, ProjectStatus.Pending)
+      assert(saved.roles.nonEmpty)
+      assert(saved.checkpoints.value.nonEmpty)
+      assert(saved.customCheckpoints.nonEmpty)
+      assertEquals(saved.customCheckpoints, createReq.customCheckpoints)
+      assertEquals(f.search.index.calls.map(_.id).toList, List(id))
+
+  test("createProject propagates a failed write without attempting a reload or indexing"):
+    val f = new WriteFixture
+    val error = RepositoryError.Conflict("CONFLICT", "Duplicate project")
+    f.projects.create.returnsWith(EitherT.leftT(error))
+    f.create.map: result =>
+      assertEquals(result, Left(error: AppError))
+      assertEquals(f.projects.create.times, 1)
+      assertEquals(f.projects.find.times, 0)
+      assertEquals(f.search.index.times, 0)
+
+  test("a missing record on reload does not cause a second write or indexing of stale data"):
+    val f = new WriteFixture
+    f.projects.find.returnsWith(EitherT.pure(None))
+    f.create.map: result =>
+      val _ = f.savedId(result)
+      assertEquals(f.search.index.times, 0)
+
+  test("a repository error on reload leaves creation successful and skips indexing"):
+    val f = new WriteFixture
+    f.projects.find.returnsWith(EitherT.leftT(RepositoryError.NotFound("NOT_FOUND", "Missing record")))
+    f.create.map: result =>
+      val _ = f.savedId(result)
+      assertEquals(f.search.index.times, 0)
+
+  test("unexpected read failures after a successful insert still return the saved project ID"):
+    val f = new WriteFixture
+    f.projects.find.returnsWith(EitherT(IO.raiseError(new IllegalStateException("Read unavailable"))))
+    f.create.map: result =>
+      val _ = f.savedId(result)
+      assertEquals(f.search.index.times, 0)
+
+  test("an indexing timeout does not turn a successful project creation into a failed request"):
+    val f = new WriteFixture
+    f.search.index.returnsWith(EitherT.leftT(ClientError.Timeout("MEILI_TIMEOUT", "Index unavailable")))
+    f.create.map: result =>
+      val id = f.savedId(result)
+      assertEquals(f.search.index.calls.map(_.id).toList, List(id))
+
+  test("an exception while indexing does not duplicate or roll back the committed creation"):
+    val f = new WriteFixture
+    f.search.index.returnsWith(EitherT(IO.raiseError(new IllegalStateException("Disconnected"))))
+    f.create.map: result =>
+      val id = f.savedId(result)
+      assertEquals(f.search.index.calls.map(_.id).toList, List(id))
+
+  test("likeProject preserves conflicts unrelated to foreign keys"):
+    val f = new WriteFixture
+    val error = RepositoryError.Conflict("CONFLICT", "Concurrent write")
+    f.likes.like.returnsWith(EitherT.leftT(error))
+    f.service.likeProject(managerId, testProjectId).value.map: result =>
+      assertEquals(result, Left(error: AppError))
+      assertEquals(f.likes.like.times, 1)
+      assertEquals(f.likes.unlike.times, 0)
 
   test("getProject should fail with PROJECT_NOT_FOUND if missing"):
     val mockProjectRepo = new ProjectRepository[IO]:
