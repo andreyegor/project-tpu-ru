@@ -62,6 +62,39 @@ trait RepositoryScenarios extends CatsEffectSuite:
       _ <- prod.Repository.postgresTransactor[IO](p).use(xa => assertIO(versions(xa), expected))
     yield ()
 
+  scenario("V15 preserves legacy local dates and revocation when reading from a different time zone"): backend =>
+    import doobie.postgres.implicits.*
+    import scala.io.Source
+    import scala.util.Using
+
+    val loadMigration = IO.blocking:
+      Using.resource(Source.fromResource("db/migration/V15__session_timestamps.sql"))(_.mkString)
+
+    // Isolate both legacy tables in pg_temp. The writer uses different UTC offsets
+    // in January and July, so a fixed offset would change one of the two instants.
+    loadMigration.flatMap: migration =>
+      val upgrade =
+        for
+          _ <- sql"SET LOCAL search_path TO pg_temp".update.run
+          _ <- sql"SET LOCAL TIME ZONE 'America/Los_Angeles'".update.run
+          _ <- sql"""CREATE TEMP TABLE sessions
+          (issued_at TIMESTAMP NOT NULL, expires_at TIMESTAMP NOT NULL, is_revoked BOOLEAN NOT NULL)
+          ON COMMIT DROP""".update.run
+          _ <- sql"CREATE TEMP TABLE oauth_sessions (LIKE sessions) ON COMMIT DROP".update.run
+          _ <- sql"INSERT INTO sessions VALUES ('2028-01-15 02:00:00', '2028-01-16 02:00:00', false)".update.run
+          _ <- sql"INSERT INTO oauth_sessions VALUES ('2028-07-14 23:00:00', '2028-07-15 23:00:00', true)".update.run
+          _ <- doobie.Fragment.const(migration).update.run
+          _ <- sql"SET LOCAL TIME ZONE 'UTC'".update.run
+          rows <- sql"""SELECT issued_at, expires_at, is_revoked FROM sessions
+          UNION ALL SELECT issued_at, expires_at, is_revoked FROM oauth_sessions
+          ORDER BY issued_at""".query[(Instant, Instant, Boolean)].to[List]
+        yield rows
+      assertIO(upgrade.transact(backend.xa),
+        List(
+          (Instant.parse("2028-01-15T10:00:00Z"), Instant.parse("2028-01-16T10:00:00Z"), false),
+          (Instant.parse("2028-07-15T06:00:00Z"), Instant.parse("2028-07-16T06:00:00Z"), true)
+        ))
+
   scenario("OAuth cleanup selects the latest active session per user and revokes only stale groups"): backend =>
     val repo = backend.modules.oauthSessionRepo
     val writes = OauthSessionsDoobie.impl(writer(backend.xa))
