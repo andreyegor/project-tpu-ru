@@ -246,3 +246,27 @@ class UpdateUserDataJobSpec extends CatsEffectSuite, Stubs:
       assertEquals(env.uniApi.refresh.times, 0)
       assertEquals(env.userRepo.createOrUpdateCalled, false)
       assertEquals(env.sessionRepo.revokeAll.times, 0)
+
+  test("a failed repository scan skips the provider without invalidating local sessions"):
+    val env = new Env(Instant.now(), UserId(7))
+    env.oauthSessionRepo.findNewestOlderThanAndRevoke.returnsWith(
+      EitherT.leftT(RepositoryError.Conflict("BUSY", "temporary conflict"))
+    )
+    env.program.map: _ =>
+      assertEquals(env.uniApi.refresh.times, 0)
+      assertEquals(env.oauthSessionRepo.create.times, 0)
+      assertEquals(env.sessionRepo.revokeAll.times, 0)
+      assert(!env.userRepo.createOrUpdateCalled)
+
+  test("a database error persisting the new OAuth session does not log the user out"):
+    val id = UserId(7)
+    val env = new Env(Instant.now(), id)
+    env.oauthSessionRepo.findNewestOlderThanAndRevoke.returnsWith(repoOk(List((id, env.oldSession))))
+    env.uniApi.refresh.returnsWith(clientOk(env.shortTerm))
+    env.uniApi.getUserData.returnsWith(clientOk(env.userData))
+    env.uniApi.getStudentData.returnsWith(clientOk(Some(env.studentData)))
+    env.oauthSessionRepo.create.returnsWith(EitherT.leftT(RepositoryError.Conflict("BUSY", "temporary conflict")))
+    env.program.map: _ =>
+      assert(env.userRepo.createOrUpdateRoleCalled)
+      assertEquals(env.oauthSessionRepo.create.times, 1)
+      assertEquals(env.sessionRepo.revokeAll.times, 0)

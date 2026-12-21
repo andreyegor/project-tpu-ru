@@ -323,3 +323,38 @@ class TpuApiClientSpec extends CatsEffectSuite:
       _ = assertLeftAs[ClientError.Timeout](result)
       _ <- assertIO(attempts.get, 3)
     yield ()
+
+  test("an error on the second student endpoint does not become a missing enrolment"):
+    val http = Client.fromHttpApp(HttpApp[IO]: req =>
+      if req.uri.path.renderString.endsWith("info-short") then IO.pure(Response[IO](Status.Forbidden))
+      else IO.pure(Response[IO](Status.Ok).withEntity(s"""{"data":{"studies":[${study(1, 1)}]}}"""))
+    )
+    val api = TPUAPIClient.impl(mockConfig, http, mockTokenEncryptor)
+    api.getStudentData(localSession).value.map: result =>
+      assertEquals(result.left.map(_.code), Left("UPSTREAM_AUTH_FAILED"))
+
+  test("a transient gateway error is retried and a successful response stops the retry loop"):
+    import cats.effect.Ref
+    for
+      attempts <- Ref.of[IO, Int](0)
+      http = Client.fromHttpApp(HttpApp[IO]: _ =>
+        attempts.getAndUpdate(_ + 1).map: number =>
+          if number == 0 then Response[IO](Status.ServiceUnavailable)
+          else Response[IO](Status.Ok).withEntity("""{"access_token":"access","refresh_token":"refresh"}""")
+      )
+      client = TPUAPIClient.impl(mockConfig, http, mockTokenEncryptor)
+      result <- client.login("code", "verifier", None).value
+      _ = assertEquals(expectRight(result).accessToken.value, "access")
+      _ <- assertIO(attempts.get, 2)
+    yield ()
+
+  test("unexpected transport faults stay distinct from invalid provider payloads"):
+    def login(e: Throwable) =
+      val http = Client.fromHttpApp(HttpApp[IO](_ => IO.raiseError(e)))
+      TPUAPIClient.impl(mockConfig, http, mockTokenEncryptor).login("code", "verifier", None).value
+    val error = new IllegalStateException("transport failed")
+    for
+      wrongBody <- login(MalformedMessageBodyFailure("bad JSON"))
+      _ = assertEquals(wrongBody.left.map(_.code), Left("UPSTREAM_INVALID_JSON"))
+      _ <- assertIO(login(error).attempt, Left(error))
+    yield ()

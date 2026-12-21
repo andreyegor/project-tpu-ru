@@ -274,3 +274,71 @@ trait RepositoryScenarios extends CatsEffectSuite:
       _ <- assertIO(guest.request(GET, "/tag-groups"), response)
       preserved <- guest.request(GET, s"/platforms/$linked")
     yield assertEquals(preserved.field[String]("platformId"), linked)
+
+  scenario("university login provisions a default user and removes only an obsolete student role"): backend =>
+    import ru.tpu.project.core.domain.user.roles.default.Default
+    import ru.tpu.project.core.domain.user.roles.student.Student
+    import ru.tpu.project.core.service.auth.AuthService
+    given Hasher = Sha256Hasher.impl
+    val m = backend.modules
+    // Use the dev/prod provisioning policy with an in-memory local identity provider.
+    val repo = UserDoobie.impl(backend.xa)
+    val auth = AuthService.impl(m.tokensBuilder, m.uniApiClient, repo, m.sessionRepo, m.oauthSessionRepo, m.tokenEncryptor)
+    def login(code: String) = auth.login(code, "verifier", None).value.rethrow
+    def roles(id: Int) = repo.find(UserId(id)).value.rethrow.map(_.get.roles)
+    for
+      _ <- login("local-user")
+      newUser <- roles(7)
+      _ = assertEquals(newUser, Set[ru.tpu.project.core.domain.user.roles.Role](Default(UserId(7))))
+      _ <- login("local-user")
+      _ <- assertIO(roles(7), newUser)
+      enrolled <- roles(5)
+      _ = assert(enrolled.exists(_.isInstanceOf[Student]))
+      _ <- login("local-teacher")
+      former <- roles(5)
+      _ = assertEquals(former, enrolled.filterNot(_.isInstanceOf[Student]))
+      _ <- assertIO(sql"SELECT user_id FROM user_student_details".query[Int].to[List].transact(backend.xa), List(2))
+      _ <- assertIO(sql"SELECT count(*) FROM sessions WHERE user_id = 7".query[Int].unique.transact(backend.xa), 2)
+      _ <- assertIO(sql"SELECT count(*) FROM oauth_sessions WHERE user_id = 5".query[Int].unique.transact(backend.xa), 1)
+    yield ()
+
+  scenario("batch user loading isolates corrupt optional fields and ignores unknown capability names"): backend =>
+    import ru.tpu.project.core.domain.user.roles.UserCapability
+    import ru.tpu.project.core.domain.common.strings.*
+    val repo = backend.modules.userRepo
+    val interests = "Разработка программного обеспечения. " * 4
+    for
+      _ <- sql"""UPDATE users SET patronym = 'Иванович', interests = $interests,
+        profile_picture = 'https://example.org/picture.svg',
+        messenger_vk = 'ivan', messenger_element = '@ivan:example.org',
+        excluded_capabilities = ARRAY['CanApplyOnProjectRoles','OldCapability'] WHERE user_id = 2""".update.run.transact(backend.xa)
+      _ <- sql"""UPDATE users SET patronym = '', interests = 'x', messenger_vk = '',
+        messenger_element = '', portfolio_link = 'not-a-link' WHERE user_id = 5""".update.run.transact(backend.xa)
+      batch <- repo.findMany(List(UserId(2), UserId(5), UserId(999))).value.rethrow.map(_.map(u => u.userId.value -> u).toMap)
+      _ = assertEquals(batch.keySet, Set(2, 5))
+      _ = assertEquals(batch(2).meta.patronym.map(_.value), Some("Иванович"))
+      _ = assertEquals(batch(2).meta.interests.map(_.value), Some(interests))
+      _ = assertEquals(batch(2).meta.messengers.vk.map(_.value), Some("ivan"))
+      _ = assertEquals(batch(2).meta.messengers.element.map(_.value), Some("@ivan:example.org"))
+      _ = assertEquals(batch(2).profilePicture.map(_.value), Some("https://example.org/picture.svg"))
+      _ = assertEquals(batch(2).capabilities, batch(5).capabilities - UserCapability.CanApplyOnProjectRoles)
+      _ = assertEquals(batch(5).meta.patronym, None)
+      _ = assertEquals(batch(5).meta.interests, None)
+      _ = assertEquals(batch(5).meta.messengers.vk, None)
+      _ = assertEquals(batch(5).meta.messengers.element, None)
+      _ = assertEquals(batch(5).meta.portfolioLink, None)
+      _ <- assertIO(repo.findMany(List(UserId(999))).value.rethrow, List.empty)
+    yield ()
+
+  scenario("empty vector lookups and an empty hours batch leave the database unchanged"): backend =>
+    import ru.tpu.project.core.algebra.repository.sprint.HoursSubmitOutcome
+    val hours = SprintStudentHoursDoobie.impl(backend.xa)
+    val sprint = Sprint.calculateDefaultSprints(YearMonth.of(2028, 2)).toOption.get._1
+    val id = ProjectId.unsafe("noRecord")
+    for
+      _ <- assertIO(backend.modules.userRepo.findVectors(Nil).value.rethrow, List.empty)
+      _ <- assertIO(backend.modules.projectRepo.findVectors(Nil).value.rethrow, List.empty)
+      _ <- assertIO(hours.hasUngradedPastSprints(id, sprint.startDate, sprint.endDate, Nil, sprint.endDate.plusDays(10)).value, Right(false))
+      _ <- assertIO(hours.submitHoursBatch(sprint.sprintId, id, Nil, Instant.EPOCH).value, Right(HoursSubmitOutcome.Applied))
+      _ <- assertIO(sql"SELECT count(*) FROM sprint_student_hours".query[Int].unique.transact(backend.xa), 0)
+    yield ()
