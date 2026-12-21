@@ -3,10 +3,10 @@ package ru.tpu.project.app.run.local
 import cats.effect.IO
 import cats.effect.unsafe.implicits.global
 import munit.FunSuite
+import scala.jdk.CollectionConverters.*
 
 import java.net.URLClassLoader
 import java.nio.file.Path
-import scala.jdk.CollectionConverters.*
 
 object LocalStartupProbe:
   def main(@scala.annotation.unused args: Array[String]): Unit =

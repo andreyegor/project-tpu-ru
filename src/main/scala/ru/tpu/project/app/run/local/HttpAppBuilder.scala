@@ -12,10 +12,10 @@ import org.http4s.server.middleware.Logger as Http4sLogger
 import org.http4s.server.middleware.RequestId
 import org.http4s.server.middleware.ResponseTiming
 import org.typelevel.log4cats.Logger
+import scala.concurrent.duration.*
+
 import ru.tpu.project.app.domain.Modules
 import ru.tpu.project.core.domain.error.ErrorPayload
-
-import scala.concurrent.duration.*
 
 object HttpAppBuilder:
   def build[F[_]: Async](

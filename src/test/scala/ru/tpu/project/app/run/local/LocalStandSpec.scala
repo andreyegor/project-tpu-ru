@@ -10,14 +10,15 @@ import org.http4s.client.Client
 import org.http4s.ember.server.EmberServerBuilder
 import org.typelevel.log4cats.Logger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
+
+import java.nio.file.Files
+import java.nio.file.Path
+
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.session.SessionRefreshToken
 import ru.tpu.project.infra.client.infinity.InfinityConfig
 import ru.tpu.project.infra.client.meilisearch.MeilisearchConfig
 import ru.tpu.project.infra.http.SecurityCookiesProvider
-
-import java.nio.file.Files
-import java.nio.file.Path
 
 class LocalStandSpec extends CatsEffectSuite:
   given Logger[IO] = Slf4jLogger.getLogger[IO]

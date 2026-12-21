@@ -3,18 +3,19 @@ package ru.tpu.project.infra.client.uniMock
 import cats.Monad
 import cats.data.EitherT
 import cats.effect.Clock
+
+import java.time.Instant
+
 import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.domain.common.strings.*
 import ru.tpu.project.core.domain.error.ClientError
 import ru.tpu.project.core.domain.uniapi.*
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthAccessToken
-import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthRefreshToken
+import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.student.*
-
-import java.time.Instant
 
 object MockAPIClient:
   final private case class LocalAccount(

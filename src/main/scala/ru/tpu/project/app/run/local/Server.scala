@@ -11,13 +11,13 @@ import org.http4s.ember.client.EmberClientBuilder
 import org.http4s.ember.server.EmberServerBuilder
 import org.typelevel.log4cats.Logger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
+import scala.annotation.unused
+import scala.concurrent.duration.*
+
 import ru.tpu.project.*
 import ru.tpu.project.core.job.*
 import ru.tpu.project.infra.client.infinity.InfinityConfig
 import ru.tpu.project.infra.client.meilisearch.MeilisearchConfig
-
-import scala.annotation.unused
-import scala.concurrent.duration.*
 
 object ShowcasebackendServer:
   def run[F[_]: Async: Network]: F[Nothing] = {

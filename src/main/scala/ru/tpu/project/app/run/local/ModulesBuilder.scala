@@ -7,6 +7,8 @@ import fs2.io.net.Network
 import org.http4s.client.Client
 import org.http4s.ember.client.EmberClientBuilder
 import org.typelevel.log4cats.Logger
+import scala.concurrent.duration.*
+
 import ru.tpu.project.*
 import ru.tpu.project.app.domain.Modules
 import ru.tpu.project.core.*
@@ -16,8 +18,6 @@ import ru.tpu.project.infra.client.infinity.InfinityEmbeddingClient
 import ru.tpu.project.infra.client.meilisearch.MeilisearchConfig
 import ru.tpu.project.infra.client.meilisearch.MeilisearchProjectClient
 import ru.tpu.project.infra.client.meilisearch.MeilisearchRawClient
-
-import scala.concurrent.duration.*
 
 object ModulesBuilder:
   private val infinityTimeout = 10.minutes
