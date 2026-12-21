@@ -1,5 +1,7 @@
 # Аудит безопасности и критических багов — Витрина проектов ТПУ (backend)
 
+> **[Архив](README.md)**. Отчёт относится к указанной ниже ревизии. Статус исправлений не проверялся при переносе в архив. Значения учётных данных в примере скрыты.
+
 > Дата: 2026-09-13 · Ревизия: `b10e8d5` (feat/project-score-basic-flow, dev синхронизирован до `b011263`)
 > Метод: статический анализ `src/` (297 scala-файлов) + миграций `db/migration/` + инфраструктуры (compose, CI, Docker). Документация в корне использована как контекст, приоритет — код.
 > Формат находок: **[тяжесть]** название — файл:строка, сценарий, последствие. Тяжесть: 🔴 Critical / 🟠 High / 🟡 Medium.
@@ -17,7 +19,7 @@
 | 5 | Публичные `/users/{id}`, `/users?query`, `/projects/{id}/team` отдают email + ФИО + capabilities + мессенджеры всех пользователей без авторизации, без rate-limit → полный скрап базы контактов ТПУ | 🔴 Critical | PII |
 | 6 | CSRF: куки `SameSite=None` + credentials, CSRF-защиты нет ни на одном state-changing эндпоинте | 🟠 High | Auth |
 | 7 | Заявки: approve не guard-ится статусом Pending в транзакции; студент может занять 2 роли в одном проекте; Invite-флоу обходит лимит заявок | 🟠 High | Флоу заявок |
-| 8 | dbgate на dev-сервере: `admin/qwert`, JWT-секрет захардкожен, порт опубликован наружу → полный SQL-доступ к продоподобной БД | 🔴 Critical | Инфраструктура |
+| 8 | dbgate на dev-сервере: `admin/[скрыто]`, JWT-секрет захардкожен, порт опубликован наружу → полный SQL-доступ к продоподобной БД | 🔴 Critical | Инфраструктура |
 | 9 | Джобы векторов: сдвиг парности эмбеддингов портит семантический поиск безвозвратно; гонка сброса `vectors_outdated` теряет актуальность индекса | 🟠 High | Джобы |
 | 10 | Админ может опустошить чекпоинт-сет → у всех его проектов падает проставление часов (`NO_CHECKPOINTS`); `discipline_target=60` захардкожен вопреки спеке (55/100) | 🟠 High | Timesheet/Скоринг |
 
@@ -123,22 +125,22 @@ private val getUserByIdPublicEndpoint = endpoint.get
 
 ---
 
-### 1.6. [Инфраструктура] dbgate на dev-сервере: `admin/qwert`, захардкоженный JWT-секрет, порт наружу
+### 1.6. [Инфраструктура] dbgate на dev-сервере: `admin/[скрыто]`, захардкоженный JWT-секрет, порт наружу
 
-**Файл:** `dev-server/compose.yml:16-35`; деплой автоматический: `.github/workflows/dev-deploy.yml`
+**Файл:** `infra/dev/compose.yml:16-35`
 
 ```yaml
 ports:
   - 8081:3000
 environment:
-  DBGATE_JWT_SECRET: "supersecretkey123"
+  DBGATE_JWT_SECRET: "[скрыто]"
   LOGIN: admin
-  PASSWORD: qwert
+  PASSWORD: "[скрыто]"
 ```
 
 dev-сервер — реальная машина с публичным доступом (`https://tpu.community.design/dev/api` в `OpenApiHeader.scala`). dbgate — полноценный веб-SQL-клиент к той же БД, где `POSTGRES_USER=docker / POSTGRES_PASSWORD=docker`.
 
-**Сценарий:** вход `admin/qwert` (или самоподписанный JWT с известным секретом) → полный SQL: дамп email'ов, правка `users.excluded_capabilities` и `user_roles` (выдать себе Admin), чтение `oauth_sessions.encrypted_token` (AES-ключ неизвестен — ок) и `sessions.token_hash` (SHA-256 от refresh-токенов — оффлайн-брутфорс невозможен из-за 64 байт энтропии, но hash-подмена сессии требует коллизии). Главное — полный write-доступ к финансовым таблицам (`student_score_balances`, `score_transactions`) мимо всех проверок приложения.
+**Сценарий:** вход `admin/[скрыто]` (или самоподписанный JWT с известным секретом) → полный SQL: дамп email'ов, правка `users.excluded_capabilities` и `user_roles` (выдать себе Admin), чтение `oauth_sessions.encrypted_token` (AES-ключ неизвестен — ок) и `sessions.token_hash` (SHA-256 от refresh-токенов — оффлайн-брутфорс невозможен из-за 64 байт энтропии, но hash-подмена сессии требует коллизии). Главное — полный write-доступ к финансовым таблицам (`student_score_balances`, `score_transactions`) мимо всех проверок приложения.
 
 Даже если это «только dev» — БД содержит реальные данные пользователей (OAuth-флоу работает с реальным uni-api).
 
@@ -181,7 +183,7 @@ dev-сервер — реальная машина с публичным дос�
 2. **Гонка с редактированием:** `updateVectors` пишет `SET ... vectors_outdated = FALSE` без `WHERE vectors_outdated = TRUE` — параллельное `updateProjectAggregated` успело пометить проект устаревшим после чтения джобом → джоб перезаписывает флаг со **старыми** векторами; проект выпадает из переиндексации надолго.
 3. **Пустой ответ при непустых текстах** → `indexMany(projects, Map.empty)` (проекты без векторов в индексе) и `vectors_outdated` остаётся TRUE → вечный цикл «переиндексация каждые 5 минут».
 
-`SyncProjectSearchJob` индексирует **все** проекты (`findAllIds` без фильтра по статусу — `ProjectDoobie.scala:513-519`): Pending/Rejected/NotImplemented проекты присутствуют в индексе поиска, а фильтрация публичных статусов происходит только на уровне выдачи (`ProjectService.searchProjects:296-307`). Это не утечка контента через сам API-флоу (DB-только по id), но `MeiliSearchRequest` уходит с фильтром `status IN [...]` — обойти можно любым прямым клиентом Meilisearch (dev: `MEILI_MASTER_KEY=localdevkey` в `dev-local/compose.yml:42`).
+`SyncProjectSearchJob` индексирует **все** проекты (`findAllIds` без фильтра по статусу — `ProjectDoobie.scala:513-519`): Pending/Rejected/NotImplemented проекты присутствуют в индексе поиска, а фильтрация публичных статусов происходит только на уровне выдачи (`ProjectService.searchProjects:296-307`). Это не утечка контента через сам API-флоу (DB-только по id), но `MeiliSearchRequest` уходит с фильтром `status IN [...]` — обойти можно любым прямым клиентом Meilisearch (dev: `MEILI_MASTER_KEY=localdevkey` в `infra/local/compose.yml:42`).
 
 ---
 
@@ -225,7 +227,7 @@ dev-сервер — реальная машина с публичным дос�
 `AuthRoutes.scala:47, 99-103` → `TPUAPIClient.login(..., redirectUri = Origin)` — если uni-oauth провайдер мягко валидирует redirect_uri, ослабляется привязка authorization code. Плюс login-CSRF (см. 2.1): атакующий может инициировать логин жертвы под своим кодом.
 
 ### 3.3. [Файлы] Upload: нет квот, нет cleanup, тип по объявлению клиента
-`UploadRoutes.scala:50-79`, `LocalFileStorage.scala:12-37`. Имя генерируется сервером (NanoId) + whitelist расширений — **path traversal исключён** (и на чтении regex `^[A-Za-z0-9_\-]{16}\.(jpg|png|gif|webp)$`), SVG нет — XSS через svg невозможен. Но: любой аутентифицированный (даже Default) без capability-проверки грузит файлы по 6 МБ без квоты; файлы не удаляются никогда (смена аватара оставляет сироты, а CI `down -v` сносит их при сбое деплоя — `dev-deploy.yml:103-113`); магические байты не проверяются; `X-Content-Type-Options: nosniff` не выставляется нигде. EntityLimiter 6 МБ применён к **всем** роутам (JSON тоже), без rate-limit — дешёвый CPU/memory-DoS парсингом.
+`UploadRoutes.scala:50-79`, `LocalFileStorage.scala:12-37`. Имя генерируется сервером (NanoId) + whitelist расширений — **path traversal исключён** (и на чтении regex `^[A-Za-z0-9_\-]{16}\.(jpg|png|gif|webp)$`), SVG нет — XSS через svg невозможен. Но: любой аутентифицированный (даже Default) без capability-проверки грузит файлы по 6 МБ без квоты; файлы не удаляются никогда (смена аватара оставляет сироты); магические байты не проверяются; `X-Content-Type-Options: nosniff` не выставляется нигде. EntityLimiter 6 МБ применён к **всем** роутам (JSON тоже), без rate-limit — дешёвый CPU/memory-DoS парсингом.
 
 ### 3.4. [Миграции] Отсутствующие индексы и констрейнты
 - `sessions.token_hash` — нет индекса: каждый refresh — full scan (`SessionDoobie.scala:31-41`); нет индексов на `sessions.user_id`, `oauth_sessions.user_id`, `project_role_applications(role_id/user_id)`, `project_role_places(user_id)`, `projects.owner_id`.
@@ -246,7 +248,7 @@ dev-сервер — реальная машина с публичным дос�
 - `getModerationMode` не читается бизнес-логикой — режим модерации мёртвый флаг (см. 2.5).
 
 ### 3.8. [JWT] Пустой/слабый `TOKENS_SECRET_KEY` принимается молча
-`Server.scala envOrFail` проверяет только наличие переменной: `TOKENS_SECRET_KEY=""` (плейсхолдеры в `.envrc.example` — буквально `["Случайная Base64 строка"]`, в dev-server/.env.example пустые кавычки) → сервер стартует с HS256-ключом нулевой длины → офлайн-подделка access-токена любого userId. Проверки длины/энтропии нет. JWT без `iss`/`aud` — токен, подписанный тем же секретом другим сервисом, будет принят.
+`Server.scala envOrFail` проверяет только наличие переменной: `TOKENS_SECRET_KEY=""` (плейсхолдеры в `.envrc.example` — буквально `["Случайная Base64 строка"]`, в infra/dev/.env.example пустые кавычки) → сервер стартует с HS256-ключом нулевой длины → офлайн-подделка access-токена любого userId. Проверки длины/энтропии нет. JWT без `iss`/`aud` — токен, подписанный тем же секретом другим сервисом, будет принят.
 
 ### 3.9. [Деньги] Таймзоны: оценивание по UTC, спринты по системной зоне
 `TimesheetService.scala:59` (`clock: Clock.systemUTC()`), `:87,171` (`LocalDate.ofInstant(now, UTC)`) против `SprintService.scala:33,42,66` (`LocalDate.now()` — зона JVM) и `GenerateSprintsJob.scala:43` (`YearMonth.now()`). Окно «четверг 00:00» фактически по UTC: для Томска (UTC+7) окна открываются в 07:00 местного четверга, а «закрытие» спринта наступает на 7 часов позже календарной даты `end_date` — в этом окне рассинхрона можно доначислить часы формально закрытого спринта, а фронт (считающий локально) показывает не те состояния. AGENTS.md требует UTC везде — соблюдено только в Timesheet.
@@ -275,7 +277,7 @@ dev-сервер — реальная машина с публичным дос�
 - **Генерация спринтов:** детерминированные id `YYYYMM_S1/S2` + `ON CONFLICT DO NOTHING` — параллельные джобы не плодят дублей.
 - **Скалярные паники `.head`/`maxBy`** на прод-путях: проверены — guarded везде, где нашёл (кроме уже отмеченных `ProjectStatus.valueOf` и «no partner»).
 - **Каскады при удалении:** часы каскадируются по проекту — «осиротевших» часов нет; каскадное удаление пользователя стирает кошелёк и всю финансовую историю (`student_score_balances`/`score_transactions` ON DELETE CASCADE, V7) — при штатном удалении юзера админом это потеря баллов без переноса (отметить как будущий риск).
-- **Скролл .env в репо:** `.envrc.example` — только placeholder'ы, реальных секретов в git нет (`dev-local/.env` в gitignore).
+- **Скролл .env в репо:** `.envrc.example` — только placeholder'ы, реальных секретов в git нет (`infra/local/.env` в gitignore).
 - **CI:** секреты только через `secrets.*`, без инлайн-токенов.
 
 ---
@@ -290,7 +292,7 @@ dev-сервер — реальная машина с публичным дос�
 6. **`SameSite=None` → `Lax`** (как TODO и говорит) + Origin-check на state-changing POST (2.1).
 7. **`project_role_places`: UNIQUE (project_id, user_id)** миграцией + проверка существующего места в `createApplication`; guard `AND application_status_id = Pending` в `updateStatus`/`approve` (2.2).
 8. **PII:** убрать email из публичных `UserCard`/`UserResponse` (или потребовать auth) + rate-limit на публичные роуты (1.5).
-9. **dbgate:** убрать из dev-server compose или добавить сеть/пароль (1.6).
+9. **dbgate:** убрать из `infra/dev/compose.yml` или добавить сеть/пароль (1.6).
 10. **CheckpointService.update:** запрет пустого списка + предупреждение, если набор используется активными проектами (2.4).
 
 ---
@@ -300,7 +302,7 @@ dev-сервер — реальная машина с публичным дос�
 - **Auth/OAuth/JWT/Cookies/Roles** — проверено: `AuthService`, `AuthenticationMiddleware`, `TokensBuilder`, `SecurityCookiesProvider`, `TPUAPIClient`, `UpdateUserDataJob`, `SessionDoobie`, `OauthSessionsDoobie`, `UserDoobie` (capabilities), все `*Routes` (publicEndpoints). Эскалации ролей через API не найдено; идентификация по `user_id` от uni-api (email не участвует) — takeover через подделку ответа невозможен без компрометации uni-api.
 - **Деньги/Timesheet/Sprints** — `TimesheetService`, `SprintService`, `SprintStudentHoursDoobie`, `StudentWalletDoobie`, `ProjectOverrideDoobie`, `GenerateSprintsJob`, `Sprint.scala`, миграции V7/V11.
 - **Проекты/Заявки/ACL** — `ProjectService`, `ApplicationService`, `ProjectDoobie`, `ApplicationDoobie`, `ProjectStatus` (переходы), `CheckpointService`, `ProjectDraftService`, `ComplaintService`, `SettingsService`, `UserService`, `MeilisearchProjectClient` (фильтры).
-- **Инфраструктура** — compose (dev-local, dev-server), Dockerfile(.dev), CI-воркфлоу, HttpAppBuilder (CORS/лог/лимиты), `LocalFileStorage`, `FileRoutes`/`UploadRoutes`, `RunDoobie`, `TapirCommon`, `error.scala`, `NanoId`, `SafeString`.
+- **Инфраструктура** — compose (`infra/local`, `infra/dev`), Dockerfile(.dev), CI-воркфлоу, HttpAppBuilder (CORS/лог/лимиты), `LocalFileStorage`, `FileRoutes`/`UploadRoutes`, `RunDoobie`, `TapirCommon`, `error.scala`, `NanoId`, `SafeString`.
 
 ## Приложение: методология и ограничения
 

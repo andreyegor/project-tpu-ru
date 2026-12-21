@@ -1,5 +1,7 @@
 # Исследование: API обновления проекта vs обновления пользователя
 
+> **[Архив](README.md)**. Исследование относится к прежней версии API. Сверяйте модель запроса с [OpenAPI](../../contracts/openapi.yaml), а правила согласования — с [описанием проекта](../domain.md).
+
 ## TL;DR
 
 API обновления проекта (`PATCH /api/projects/{projectId}`) использует **полную замену** (replace-all) для всего запроса — все поля обязательны. API обновления пользователя (`PATCH /api/users/me`) — **частичное обновление** (patch-merge), каждое поле `Option`-ально. Семантика ролей проекта особенно неочевидна.
@@ -8,7 +10,7 @@ API обновления проекта (`PATCH /api/projects/{projectId}`) ис
 
 ## 1. Как работает обновление пользователя (`PATCH /api/users/me`)
 
-### DTO: [`UpdateProfileMetaRequest`](file:///c:/Users/Pavel/IdeaProjects/tpu-vitrina-test/src/main/scala/ru/tpu/project/core/service/user/UpdateProfileMetaRequest.scala)
+### DTO: [`UpdateProfileMetaRequest`](../../apps/backend/src/main/scala/ru/tpu/project/core/service/user/UpdateProfileMetaRequest.scala)
 
 ```scala
 case class UpdateProfileMetaRequest(
@@ -26,7 +28,7 @@ case class UpdateProfileMetaRequest(
 
 ## 2. Как работает обновление проекта (`PATCH /api/projects/{projectId}`)
 
-### DTO: [`UpdateProjectRequest`](file:///c:/Users/Pavel/IdeaProjects/tpu-vitrina-test/src/main/scala/ru/tpu/project/core/service/project/UpdateProjectRequest.scala)
+### DTO: [`UpdateProjectRequest`](../../apps/backend/src/main/scala/ru/tpu/project/core/service/project/UpdateProjectRequest.scala)
 
 ```scala
 sealed trait UpdateProjectRequest:
@@ -48,7 +50,7 @@ sealed trait UpdateProjectRequest:
 
 ## 3. Неочевидная семантика ролей (`ProjectRole`)
 
-Роли передаются через [`RoleUpdateDto`](file:///c:/Users/Pavel/IdeaProjects/tpu-vitrina-test/src/main/scala/ru/tpu/project/core/service/project/UpdateProjectRequest.scala#L133-L138):
+Роли передаются через [`RoleUpdateDto`](../../apps/backend/src/main/scala/ru/tpu/project/core/service/project/UpdateProjectRequest.scala):
 
 ```scala
 case class RoleUpdateDto(
@@ -59,7 +61,7 @@ case class RoleUpdateDto(
 )
 ```
 
-### Логика в [`ProjectService.updateProject`](file:///c:/Users/Pavel/IdeaProjects/tpu-vitrina-test/src/main/scala/ru/tpu/project/core/service/project/ProjectService.scala#L198-L288)
+### Логика в [`ProjectService.updateProject`](../../apps/backend/src/main/scala/ru/tpu/project/core/service/project/ProjectService.scala)
 
 existingRoleIds  = существующие роли проекта в БД
 incomingRoleIds  = req.roles.flatMap(_.roleId)   // только те, где roleId задан
@@ -147,8 +149,8 @@ case class UpdateProjectRequest(
 
 | Файл | Изменение |
 | --- | --- |
-| [`UpdateProjectRequest.scala`](file:///c:/Users/Pavel/IdeaProjects/tpu-vitrina-test/src/main/scala/ru/tpu/project/core/service/project/UpdateProjectRequest.scala) | Все поля → `Option`, рефакторинг sealed trait |
-| [`ProjectService.scala`](file:///c:/Users/Pavel/IdeaProjects/tpu-vitrina-test/src/main/scala/ru/tpu/project/core/service/project/ProjectService.scala#L198) | Обработка `Option`-полей в `updateProject` |
-| [`DtoProjectUpdate.scala`](file:///c:/Users/Pavel/IdeaProjects/tpu-vitrina-test/src/main/scala/ru/tpu/project/core/domain/project/usecase/dto/DtoProjectUpdate.scala) | Поля также становятся `Option` |
-| [`ProjectDoobie.scala`](file:///c:/Users/Pavel/IdeaProjects/tpu-vitrina-test/src/main/scala/ru/tpu/project/infra/repository/ProjectDoobie.scala#L478) | Условные SQL-запросы только для заданных полей |
-| [`ProjectServiceSpec.scala`](file:///c:/Users/Pavel/IdeaProjects/tpu-vitrina-test/src/test/scala/ru/tpu/project/core/service/project/ProjectServiceSpec.scala) | Обновление тестов |
+| [`UpdateProjectRequest.scala`](../../apps/backend/src/main/scala/ru/tpu/project/core/service/project/UpdateProjectRequest.scala) | Все поля → `Option`, рефакторинг sealed trait |
+| [`ProjectService.scala`](../../apps/backend/src/main/scala/ru/tpu/project/core/service/project/ProjectService.scala) | Обработка `Option`-полей в `updateProject` |
+| [`DtoProjectUpdate.scala`](../../apps/backend/src/main/scala/ru/tpu/project/core/domain/project/usecase/dto/DtoProjectUpdate.scala) | Поля также становятся `Option` |
+| [`ProjectDoobie.scala`](../../apps/backend/src/main/scala/ru/tpu/project/infra/repository/ProjectDoobie.scala) | Условные SQL-запросы только для заданных полей |
+| [`ProjectServiceSpec.scala`](../../apps/backend/src/test/scala/ru/tpu/project/core/service/project/ProjectServiceSpec.scala) | Обновление тестов |

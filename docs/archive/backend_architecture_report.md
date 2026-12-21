@@ -1,5 +1,7 @@
 # Архитектурный отчёт: Бэкенд «Витрина проектов ТПУ»
 
+> **[Архив](README.md)**. Отчёт описывает исходную архитектуру и варианты её развития. Текущие профили запуска и связи компонентов описаны в [README бэкенда](../../apps/backend/README.md).
+
 ## Анализ текущего состояния, каталог сущностей и стратегия перехода к модульной/сервисной архитектуре
 
 > **Дата составления:** Сентябрь 2026 г.  
@@ -153,7 +155,7 @@ flowchart TD
 
 ### 3.1. Таймшиты, Спринты и Начисление баллов (Критический ACID-контур)
 
-В файле [`SprintStudentHoursDoobie.scala`](file:///c:/Users/Pavel/IdeaProjects/tpu-vitrina-test/src/main/scala/ru/tpu/project/infra/repository/SprintStudentHoursDoobie.scala#L98-L180) реализован метод `submitHoursBatch`. Он выполняет в рамках **одной неделимой `ConnectionIO`-транзакции** следующие операции:
+В файле [`SprintStudentHoursDoobie.scala`](../../apps/backend/src/main/scala/ru/tpu/project/infra/repository/SprintStudentHoursDoobie.scala) реализован метод `submitHoursBatch`. Он выполняет в рамках **одной неделимой `ConnectionIO`-транзакции** следующие операции:
 
 1. `ensureWalletRow(studentId)` — гарантия наличия кошелька.
 2. `lockWallet(studentId)` — пессимистическая блокировка кошелька (`SELECT ... FOR UPDATE`), сериализующая параллельные попытки начисления.
@@ -171,7 +173,7 @@ flowchart TD
 
 ### 3.2. Комплектование команд и квоты ролей
 
-Флоу одобрения заявок [`ApplicationService.scala`](file:///c:/Users/Pavel/IdeaProjects/tpu-vitrina-test/src/main/scala/ru/tpu/project/core/service/application/ApplicationService.scala#L140-L200) тесно завязан на таблицы:
+Флоу одобрения заявок [`ApplicationService.scala`](../../apps/backend/src/main/scala/ru/tpu/project/core/service/application/ApplicationService.scala) тесно завязан на таблицы:
 
 - `project_roles` (ограничение `places_count`)
 - `project_role_places` (фактический состав команды)
@@ -181,7 +183,7 @@ flowchart TD
 
 ### 3.3. Блокировки проектов и контроль переопределений (Fail-Fast)
 
-Бизнес-правило ТПУ: если у проекта есть хотя бы один активный студент, которому вовремя не выставили оценку за прошедший спринт, **проект блокируется целиком** ([`TimesheetService.scala:184-194`](file:///c:/Users/Pavel/IdeaProjects/tpu-vitrina-test/src/main/scala/ru/tpu/project/core/service/timesheet/TimesheetService.scala#L184-L194)).  
+Бизнес-правило ТПУ: если у проекта есть хотя бы один активный студент, которому вовремя не выставили оценку за прошедший спринт, **проект блокируется целиком** ([`TimesheetService.scala`](../../apps/backend/src/main/scala/ru/tpu/project/core/service/timesheet/TimesheetService.scala)).
 Запрос `hasUngradedPastSprints` выполняет тяжелый `CROSS JOIN` по студентам проекта (`project_role_places`), календарю спринтов (`sprints`), окну дат чекпоинтов (`checkpoint_items`) и наличию оценок (`sprint_student_hours`).
 
 - Проверка выполняется на каждый сабмит часов и на каждый запрос статуса оценивания.
@@ -240,7 +242,7 @@ classDiagram
 #### Сервис: **`ai-matching-service` (FastAPI / Celery / PyTorch)**
 
 - **Почему Python:**  
-  Абсолютный отраслевой стандарт для ML/NLP. Текущее решение опирается на внешний контейнер `infinity` (`sentence-transformers/all-mpnet-base-v2`) и тяжелый фоновый джоб на Scala [`UpdateVectorsJob.scala`](file:///c:/Users/Pavel/IdeaProjects/tpu-vitrina-test/src/main/scala/ru/tpu/project/core/job/UpdateVectorsJob.scala), который периодически опрашивает БД, пакует строки и обновляет вектора в PostgreSQL (`vector(312)`).
+  Абсолютный отраслевой стандарт для ML/NLP. Текущее решение опирается на внешний контейнер `infinity` (`sentence-transformers/all-mpnet-base-v2`) и тяжелый фоновый джоб на Scala [`UpdateVectorsJob.scala`](../../apps/backend/src/main/scala/ru/tpu/project/core/job/UpdateVectorsJob.scala), который периодически опрашивает БД, пакует строки и обновляет вектора в PostgreSQL (`vector(312)`).
 - **Зона ответственности нового сервиса:**
   1. **Семантический поиск:** векторизация запросов пользователей и гибридный поиск (Keyword BM25 + Dense Vectors) без нагрузки на основную БД.
   2. **Умный подбор команд (AI Recommender):** анализ резюме/скиллов студента и ранжирование проектов, где эти навыки наиболее востребованы.
@@ -267,7 +269,7 @@ classDiagram
 #### Сервис Б: **`tpu-integration-gateway` (Java / Quarkus или Spring Cloud Gateway)**
 
 - **Почему Java:**  
-  Аудит безопасности ([`security_and_bugs_audit.md:72-86`](file:///c:/Users/Pavel/IdeaProjects/tpu-vitrina-test/security_and_bugs_audit.md#L72-L86)) показал, что текущий `UpdateUserDataJob` на Scala нестабилен: сбой внешнего TPU API приводит к массовому отзыву сессий и потере роли `Student`. Java-стек предоставляет проверенные инструменты обеспечения отказоустойчивости: **Resilience4j** (Circuit Breaker, Rate Limiter, Retry), кэширование Caffeine/Redis.
+  Аудит безопасности ([`security_and_bugs_audit.md`](security_and_bugs_audit.md)) показал, что текущий `UpdateUserDataJob` на Scala нестабилен: сбой внешнего TPU API приводит к массовому отзыву сессий и потере роли `Student`. Java-стек предоставляет проверенные инструменты обеспечения отказоустойчивости: **Resilience4j** (Circuit Breaker, Rate Limiter, Retry), кэширование Caffeine/Redis.
 - **Зона ответственности нового сервиса:**
   1. Изоляция нестабильного внешнего REST/SOAP API университета ТПУ.
   2. Буферизация и кэширование справочников кафедр, групп и контингента студентов.

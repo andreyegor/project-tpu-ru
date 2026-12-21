@@ -1,137 +1,88 @@
-# AGENTS.md — Инструкция для AI-агентов разработчиков
+# Бэкенд витрины проектов ТПУ
 
-> **Добро пожаловать в репозиторий бэкенда «Витрина проектов ТПУ»!**
-> Этот файл — стартовая точка контекста для любых AI-агентов (Antigravity, Claude Code, Cursor, Copilot, Aider). Прочти его перед выполнением любых задач.
-> Полное архитектурное и доменное описание содержится в файле [vitrina_initial.md](docs/vitrina_initial.md).
+Эти правила дополняют [общие инструкции](../../AGENTS.md) для `apps/backend`.
+Команды `make` запускай из корня репозитория, `sbt` — из `apps/backend`.
 
----
+## Архитектура и код
 
-## Загрузка внешних файлов
+Используй Scala 3 с отступами в два пробела, без фигурных скобок для блоков.
+Версии Scala, Cats Effect, Tapir, http4s, Circe, Doobie и Flyway заданы в
+[build.sbt](build.sbt). Следуй [.scalafmt.conf](.scalafmt.conf) и [.scalafix.conf](.scalafix.conf).
 
-ВАЖНО: Если ты встречаешь ссылку на файл (например, [vitrina_initial.md](docs/vitrina_initial.md)), используй инструмент Read, чтобы загрузить его по мере необходимости.
+Пути в таблице отсчитываются от [src/main/scala/ru/tpu/project](src/main/scala/ru/tpu/project).
 
-Инструкции:
+| Каталог | Что в нём менять |
+| --- | --- |
+| `core/domain` | Доменные типы, инварианты, ошибки и валидация значений |
+| `core/algebra` | Интерфейсы репозиториев и внешних клиентов |
+| `core/service`, `core/job` | Бизнес-операции, права доступа и фоновые задачи |
+| `infra/repository`, `infra/client` | SQL на Doobie и реализации клиентов внешних сервисов |
+| `http/routes`, `http/middleware`, `http/openapi` | Маршруты Tapir, аутентификация и HTTP-контракты |
+| `app/run` | Подключение зависимостей, маршрутов и конфигурации для `local`, `dev` и `prod` |
 
-- НЕ загружай заранее все ссылки — используй отложенную (ленивую) загрузку по мере фактической необходимости
-- После загрузки считай содержимое обязательными инструкциями, которые переопределяют настройки по умолчанию
-- При необходимости следуй ссылкам рекурсивно
+### Сервисы и доступ
 
-## Стек и ключевые инварианты
+- Сервисы зависят от интерфейсов из `core/algebra`. Используй
+  `EitherT[F, AppError, A]` для бизнес-операций и `EitherT[F, RepositoryError, A]`
+  в репозиториях. Поднимай ошибку через `.leftWiden[AppError]`. Если отсутствие
+  записи означает ошибку, обрабатывай `Option` через `EitherT.fromOption`.
+  Сверяйся с [ProjectService](src/main/scala/ru/tpu/project/core/service/project/ProjectService.scala),
+  [ProjectRepository](src/main/scala/ru/tpu/project/core/algebra/repository/project/ProjectRepository.scala)
+  и [ProjectDoobie](src/main/scala/ru/tpu/project/infra/repository/ProjectDoobie.scala).
+- [AuthenticationMiddleware](src/main/scala/ru/tpu/project/http/middleware/AuthenticationMiddleware.scala)
+  устанавливает личность пользователя. Проверь в сервисе полномочия и доступ
+  к конкретному объекту. Для проверки полномочий см. [CheckCapabilities](src/main/scala/ru/tpu/project/core/service/common/CheckCapabilities.scala).
 
-- **Язык**: Scala 3.7.1 (Синтаксис на отступах, **без фигурных скобок** `{}`: флаги `-rewrite`, `-indent`, `-Xmax-inlines 128`).
-- **Стек**: Cats Effect 3.5.x (`IO`), Tapir 1.11.x, Doobie 1.0.x, Circe, PureConfig, PostgreSQL (`pgvector`), Flyway. [Локальный стенд](dev-local/db.dockerfile) использует PostgreSQL 18 и pg_cron.
-- **Архитектура**: Луковая / Гексагональная (Onion):
-  - `http/routes/` $\to$ декларация Tapir API, DTO, проверка ролей/прав, маппинг `AppError` $\to$ `ErrorPayload`.
-  - `core/service/` $\to$ бизнес-логика, транзакции, возвращает `EitherT[F, AppError, A]`.
-  - `core/domain/` $\to$ чистые ADT, Enums, case classes.
-  - `infra/repository/` $\to$ Doobie SQL (`sql"..."`), возвращает `EitherT[F, RepositoryError, A]`.
+### Данные и транзакции
 
----
+- Объединяй связанные записи в одну программу `ConnectionIO` и выполняй её
+  одним вызовом `runDoobie(program)`. Например, `submitHoursBatch` сохраняет
+  часы, баланс студента и историю начислений в [одной транзакции](src/main/scala/ru/tpu/project/infra/repository/SprintStudentHoursDoobie.scala).
+  Преобразование SQLState в ошибки репозитория находится в [RunDoobie](src/main/scala/ru/tpu/project/infra/repository/RunDoobie.scala).
+- Изменения схемы добавляй новой версионной [миграцией Flyway](src/main/resources/db/migration).
+  Сохраняй уже применённые миграции. Проверяй миграцию и затронутые запросы
+  на [локальном PostgreSQL](../../infra/local/db.dockerfile).
 
-## Золотые правила для агента (Crucial Constraints)
+### HTTP и OpenAPI
 
-1. **Синтаксис Scala 3 (Indentation-based)**:
-   - Пиши код **без фигурных скобок**: классы, методы, паттерн-матчинг и условия форматируются отступами в 2 пробела и двоеточием (`:`).
-2. **Контракт HTTP-статуса `NotFound`**:
-   - В Tapir-маршрутах (`OpenApiCommon.scala`) ошибка `AppError.NotFound` транслируется в **HTTP `422 Unprocessable Entity`** (НЕ 404). Не ломай этот контракт.
-3. **Спринты: 2 спринта в месяц**:
-   - Каждый календарный месяц делится ровно на 2 глобальных спринта: с 1 по 15 число и с 16 по последнее число месяца (длительность ~14–16 дней). Спринты создаются через `SprintService` / `GenerateSprintsJob`.
-   - Старт спринтов проекта = дедлайн 2-го чекпоинта; Конец = дедлайн последнего чекпоинта.
-4. **Таймшиты и оценивание (Fail-Fast)**:
-   - Оценивание ментором открывается в четверг в 00:00 текущей недели (`LockedBeforeMidweek` $\to$ `Open`).
-   - Если прошлые недели не оценены вовремя (`BlockedOverdue`), весь проект блокируется. Разблокировка делается админом через `project_overrides` на 14 дней.
-5. **Все транзакции Doobie — атомарны**:
-   - Если операция затрагивает несколько таблиц (например, начисление баллов в `student_score_balances` и добавление записи в `score_transactions`), объединяй `ConnectionIO` в единую транзакцию.
+- Сохраняй HTTP **422** для `RepositoryError.NotFound` и тело `ErrorPayload(code, msg)`.
+  Проверяй фактический обработчик ошибки в [OpenApiCommon](src/main/scala/ru/tpu/project/http/openapi/OpenApiCommon.scala)
+  и [AppError](src/main/scala/ru/tpu/project/core/domain/error/error.scala).
+- При добавлении маршрута проверь `Routes.scala` и подключение зависимостей
+  в [local](src/main/scala/ru/tpu/project/app/run/local),
+  [dev](src/main/scala/ru/tpu/project/app/run/dev) и [prod](src/main/scala/ru/tpu/project/app/run/prod).
+  Проверь, что эндпоинт попадает в нужный список `publicEndpoints` или
+  `authedEndpoints` в [GenerateOpenApi](src/main/scala/ru/tpu/project/app/run/GenerateOpenApi.scala).
+  Выполни `make generate-api` и проверь оба фронтенда по [общим правилам](../../AGENTS.md#изменение-api).
 
----
+## Спринты и оценивание
 
-## Верификация изменений
+- В месяце два глобальных спринта. [Sprint.calculateDefaultSprints](src/main/scala/ru/tpu/project/core/domain/project/sprint/Sprint.scala)
+  делит число дней месяца пополам с округлением вниз для первого спринта.
+  Обычно второй спринт начинается 16-го, в феврале — 15-го.
+  Проверь также [GenerateSprintsJob](src/main/scala/ru/tpu/project/core/job/GenerateSprintsJob.scala).
+- [SprintService](src/main/scala/ru/tpu/project/core/service/sprint/SprintService.scala)
+  определяет период проекта от дедлайна второго чекпоинта до дедлайна
+  последнего. Если чекпоинтов меньше двух, началом служит дата создания
+  проекта в UTC. Если их нет, концом служит дата через четыре месяца после начала.
+- В [TimesheetService](src/main/scala/ru/tpu/project/core/service/timesheet/TimesheetService.scala)
+  оценивание открывается через 3 и 10 дней от начала спринта по часам сервиса
+  (по умолчанию UTC). Указанный в сообщениях четверг совпадает с этими датами
+  только при старте в понедельник. Проверяй границы `LockedBeforeMidweek` и
+  `Open` для чтения и записи.
+- Долг за прошлые спринты блокирует выставление часов по проекту
+  (`BlockedOverdue`, `PROJECT_BLOCKED`). Администратор может снять блокировку
+  на 14 дней через `project_overrides`. При изменении этих правил добавь
+  тесты на границы дат, просрочку и истечение разрешения.
 
-При функциональных изменениях бэкенда, API, авторизации, миграций, seed, фронтендов или локальной инфраструктуры открой [local-fullstack-testing](.agents/skills/local-fullstack-testing/SKILL.md) и проверь изменённый сценарий на стенде. Если меняется только документация, проверь её без запуска стенда.
+## Проверки и материалы
 
-Не меняй данные и не останавливай сервисы чужого стенда. Для изолированной проверки выбери отдельное имя проекта и свободные порты. Не удаляй тома Docker.
+Добавляй тесты MUnit рядом с [тестами соответствующего слоя](src/test/scala/ru/tpu/project).
+Для отдельного набора используй, например, `sbt "testOnly *ProjectServiceSpec"`.
+Все тесты бэкенда запускает `make test-backend`. При функциональных изменениях
+проверь сценарий по [инструкции локального стенда](../../.agents/skills/local-fullstack-testing/SKILL.md).
 
----
-
-## Карта репозитория
-
-src/main/
-├── resources/
-│   ├── application.conf               # Конфигурация бэкенда (порт, БД, JWT, Infinity)
-│   └── db/migration/                  # Миграции Flyway (V1..V11)
-└── scala/ru/tpu/project/
-    ├── core/
-    │   ├── domain/                    # Доменные модели (User, Project, Sprint, Wallet)
-    │   ├── service/                   # Сервисы (ProjectService, SprintService, etc.)
-    │   └── job/                       # Периодические задачи (GenerateSprintsJob)
-    ├── infra/
-    │   ├── repository/                # Репозитории Doobie (DoobieProjectRepository, etc.)
-    │   ├── database/                  # RunDoobie, маппинг SQLState (23505, 23503)
-    │   └── client/                    # HTTP-клиенты (Infinity Client для эмбеддингов)
-    ├── http/
-    │   ├── routes/                    # Эндпоинты Tapir
-    │   ├── middleware/                # AuthMiddleware (Cookie: accessToken)
-    │   └── responses/                 # ErrorPayload, ApiResponse
-    └── Main.scala                     # Точка входа приложения
-dev-local/
-└── compose.yml                        # Docker Compose: postgres (pgvector), backend, infinity
-
----
-
-## Паттерны написания кода
-
-### Пример сервиса (Scala 3 Indentation & EitherT)
-
-```scala
-package ru.tpu.project.core.service
-
-import cats.data.EitherT
-import cats.effect.Async
-import cats.syntax.all.*
-import ru.tpu.project.core.domain.project.*
-import ru.tpu.project.core.domain.common.AppError
-import ru.tpu.project.infra.repository.ProjectRepository
-
-final class ProjectService[F[_]: Async](
-  projectRepo: ProjectRepository[F]
-):
-  def getProject(id: ProjectId): EitherT[F, AppError, Project] =
-    projectRepo.findById(id).leftMap(AppError.fromRepoError)
-```
-
-### Пример репозитория Doobie
-
-```scala
-package ru.tpu.project.infra.repository
-
-import cats.data.EitherT
-import cats.effect.Async
-import doobie.*
-import doobie.implicits.*
-import ru.tpu.project.core.domain.common.RepositoryError
-import ru.tpu.project.infra.database.RunDoobie
-
-final class DoobieProjectRepository[F[_]: Async](
-  xa: Transactor[F],
-  runDoobie: RunDoobie[F]
-) extends ProjectRepository[F]:
-  override def findById(id: ProjectId): EitherT[F, RepositoryError, Project] =
-    val query = sql"SELECT id, name, status FROM projects WHERE id = $id"
-      .query[Project]
-      .option
-
-    runDoobie.runOption(query, "Project", id.value.toString)(xa)
-```
-
----
-
-## Дополнительная документация
-
-- [vitrina_initial.md](docs/vitrina_initial.md) — главное системное руководство.
-- [backend_architecture_report.md](docs/backend_architecture_report.md) — подробный архитектурный отчет, каталог сущностей и план сервисов.
-- [project_timesheet_core.md](docs/project_timesheet_core.md) — детализация таймшитов, автоматов состояний и сетки часов.
-- [score_system.md](docs/score_system.md) — спецификация начисления баллов, закрытия дисциплин и магазина.
-- [security_and_bugs_audit.md](docs/security_and_bugs_audit.md) — реестр уязвимостей безопасности и критических багов.
-- [sprint_code_drift.md](docs/sprint_code_drift.md) — реестр расхождений между спецификацией и реализацией.
-- [project_update_api_research.md](docs/project_update_api_research.md) — архитектурное исследование семантики обновления проектов и ролей.
-- [Руководство по локальному стенду](.agents/skills/local-fullstack-testing/references/local_testing_guide.md) — запуск стенда, локальный вход и проверка API.
+Открывай материалы по задаче. В [README бэкенда](README.md) описаны профили
+запуска и обработка запросов, в [предметной области](../../docs/domain.md) —
+роли, заявки, спринты и баллы. Сверяй выводы [архивных отчётов](../../docs/archive/README.md)
+с текущей реализацией.

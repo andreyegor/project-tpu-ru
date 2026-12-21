@@ -1,0 +1,63 @@
+# Бэкенд витрины проектов ТПУ
+
+Сервис на Scala 3 принимает HTTP-запросы от [витрины](../frontend-main/README.md)
+и [админки](../frontend-admin/README.md). Он проверяет права, хранит данные
+в PostgreSQL и обновляет поисковый индекс. [Правила предметной области](../../docs/domain.md)
+описывают путь от заявки в команду до начисления баллов.
+
+## Запуск и проверка
+
+Для разработки с обоими интерфейсами поднимите [локальный стенд](../../docs/local-development.md).
+Сервис `backend` в [Compose](../../infra/local/compose.yml) подключает
+исходники из `apps/backend/src` и запускает `sbt ~reStart`. После изменения
+Scala-кода дождитесь повторной компиляции и перезапуска сервера.
+
+Из корня репозитория проверьте готовность API тем же запросом, что и Compose.
+При нестандартном порте задайте `BACKEND_PORT` в той же оболочке.
+
+```bash
+curl -fsS "http://127.0.0.1:${BACKEND_PORT:-8080}/api/sprints/current"
+```
+
+Для запуска тестов на хосте используйте JDK 25, как в [CI](../../.github/workflows/backend.yml),
+и sbt. Версия sbt задана в [build.properties](project/build.properties),
+версии Scala и библиотек — в [build.sbt](build.sbt).
+
+| Задача | Команда из корня репозитория |
+| --- | --- |
+| Все тесты Scala | `make test-backend` |
+| Только [ProjectServiceSpec](src/test/scala/ru/tpu/project/core/service/project/ProjectServiceSpec.scala) | `(cd apps/backend && sbt "testOnly *ProjectServiceSpec")` |
+| После правок HTTP-контракта | `make generate-api` и [проверка обоих клиентов](../../docs/development.md#изменение-api) |
+
+Генерация требует установленных зависимостей pnpm (`make install`). Она обновляет
+[OpenAPI](../../contracts/openapi.yaml) и [типы TypeScript](../../packages/api-client/src/schema.ts).
+
+## Как проходит запрос
+
+На примере `GET /api/projects` удобно проследить, почему проект виден в карточке,
+но ещё не попал в выдачу.
+
+1. [ProjectRoutes](src/main/scala/ru/tpu/project/http/routes/project/ProjectRoutes.scala)
+   описывает параметры Tapir и передаёт фильтры и идентификатор пользователя в сервис.
+2. [ProjectService.searchProjects](src/main/scala/ru/tpu/project/core/service/project/ProjectService.scala)
+   проверяет доступ к статусам, получает идентификаторы из
+   [Meilisearch](src/main/scala/ru/tpu/project/infra/client/meilisearch) и загружает
+   сами проекты через [ProjectDoobie](src/main/scala/ru/tpu/project/infra/repository/ProjectDoobie.scala).
+3. [Фоновые задачи](src/main/scala/ru/tpu/project/core/job) синхронизируют индекс
+   и рассчитывают векторы через Infinity. При расхождениях проверьте фильтр
+   по статусу и журналы `SyncProjectSearchJob` и `UpdateVectorsJob`.
+
+## Окружения
+
+| Профиль | Точка входа и интеграции |
+| --- | --- |
+| [local](src/main/scala/ru/tpu/project/app/run/local) | Локальный OAuth и `MockAPIClient` вместо обращения в ТПУ |
+| [dev](src/main/scala/ru/tpu/project/app/run/dev) | Клиент API ТПУ, сборка через [Dockerfile.dev](Dockerfile.dev), [конфигурация Compose](../../infra/dev/compose.yml) |
+| [prod](src/main/scala/ru/tpu/project/app/run/prod) | Отдельная точка входа для [Dockerfile](Dockerfile) |
+
+В каждом профиле `Server.scala` читает переменные окружения и запускает
+[миграции Flyway](src/main/resources/db/migration). `ModulesBuilder.scala`
+связывает сервисы с репозиториями и клиентами. `Routes.scala` собирает маршруты,
+а `HttpAppBuilder.scala` добавляет префикс `/api`. При подключении нового
+маршрута проверьте все три профиля и список эндпоинтов в
+[GenerateOpenApi](src/main/scala/ru/tpu/project/app/run/GenerateOpenApi.scala).
