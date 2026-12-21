@@ -5,11 +5,8 @@ import cats.effect.IO
 import cats.effect.unsafe.implicits.global
 import munit.FunSuite
 import org.http4s.implicits.*
-import scala.jdk.CollectionConverters.*
 
-import java.net.URLClassLoader
-import java.nio.file.Path
-
+import ru.tpu.project.app.run.TestJvm
 import ru.tpu.project.app.run.dev
 import ru.tpu.project.app.run.prod
 import ru.tpu.project.infra.client.infinity.InfinityConfig
@@ -83,19 +80,4 @@ class LocalStartupSpec extends FunSuite:
     probe("missing", (base ++ tpu).updated("JDBC_DATABASE_URL", "jdbc:unused") - "TOKENS_ENCRYPTION_KEY")
 
   private def probe(mode: String, variables: Map[String, String])(using munit.Location): Unit =
-    val urls = Iterator.iterate(getClass.getClassLoader)(_.getParent).takeWhile(_ != null).collect:
-      case loader: URLClassLoader => loader.getURLs.toList
-    val files = urls.flatten.map(url => Path.of(url.toURI).toString).toList.distinct
-    val classpath = if files.isEmpty then System.getProperty("java.class.path") else files.mkString(java.io.File.pathSeparator)
-    val executable = Path.of(System.getProperty("java.home"), "bin", "java").toString
-    val builder = new ProcessBuilder(executable, "-cp", classpath, "ru.tpu.project.app.run.local.LocalStartupProbe", mode)
-    builder.environment().clear()
-    builder.environment().putAll(variables.asJava)
-    val process = builder.redirectErrorStream(true).start()
-    try
-      assert(process.waitFor(30, java.util.concurrent.TimeUnit.SECONDS), "Configuration probe timed out")
-      val output = new String(process.getInputStream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)
-      assertEquals(process.exitValue(), 0, clues(output))
-    finally
-      if process.isAlive then
-        val _ = process.destroyForcibly()
+    TestJvm.run("ru.tpu.project.app.run.local.LocalStartupProbe", List(mode), variables)

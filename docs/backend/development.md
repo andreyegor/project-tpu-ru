@@ -20,6 +20,13 @@ make test-backend
 набор, `make test-backend` — все тесты без PostgreSQL. Если не выбрано ни одного
 теста, проверьте имя класса и кавычки вокруг команды с `*`.
 
+[OpenApiContractSpec](../../apps/backend/src/test/scala/ru/tpu/project/app/run/OpenApiContractSpec.scala)
+запускает генератор в отдельной JVM и проверяет YAML во временном каталоге.
+Тесты проверяют уникальность идентификаторов операций, ссылки на схемы, методы
+редактирования чекпоинтов и профиля, обязательность тела при смене статуса
+и варианты правок проекта. Для сравнения с файлами репозитория запускайте
+[`make check-api`](../development.md#изменение-api).
+
 ## Тесты с PostgreSQL
 
 `make test-backend-integration` запускает [PostgresIntegrationSpec](../../apps/backend/src/test/scala/ru/tpu/project/integration/PostgresIntegrationSpec.scala).
