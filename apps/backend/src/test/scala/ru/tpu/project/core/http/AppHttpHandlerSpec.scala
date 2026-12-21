@@ -57,3 +57,17 @@ class AppHttpHandlerSpec extends CatsEffectSuite:
       _ <- assertIO(decode("{").map(_.status), Status.BadRequest)
       _ <- assertIO(decode("\"Привет\"").flatMap(_.as[String]), "Привет")
     yield ()
+
+  test("validated JSON distinguishes a typed payload from invalid syntax and a wrong field type"):
+    import ru.tpu.project.core.http.DecodeValidate.*
+    import ru.tpu.project.core.service.project.UpdateProjectStatusRequest
+    def parse(body: String) = Request[IO]().withEntity(body).decodeAsValidated[UpdateProjectStatusRequest].value
+    for
+      valid <- parse("""{"comment":"Причина"}""")
+      malformed <- parse("{")
+      wrong <- parse("""{"comment":42}""")
+    yield
+      assertEquals(valid, Right(UpdateProjectStatusRequest(Some("Причина"))))
+      List(malformed, wrong).foreach: error =>
+        assertEquals(error.left.map(_.code), Left("VALIDATION_ERROR"))
+        assert(error.left.exists(_.msg.nonEmpty))

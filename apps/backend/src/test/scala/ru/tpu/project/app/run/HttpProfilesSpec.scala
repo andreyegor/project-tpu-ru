@@ -7,23 +7,30 @@ import doobie.Transactor
 import fs2.io.file.Files
 import munit.CatsEffectSuite
 import org.http4s.*
+import org.http4s.circe.*
 import org.http4s.client.Client
 import org.http4s.ember.server.EmberServerBuilder
+import org.http4s.headers.`Content-Type`
 import org.http4s.implicits.*
+import org.http4s.multipart.Multiparts
+import org.http4s.multipart.Part
 import org.typelevel.ci.CIStringSyntax
 import org.typelevel.log4cats.Logger
-import org.typelevel.log4cats.slf4j.Slf4jLogger
+import org.typelevel.log4cats.noop.NoOpLogger
 
 import ru.tpu.project.app.domain.Modules
+import ru.tpu.project.core.domain.error.ErrorPayload
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.session.SessionRefreshToken
+import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.infra.client.infinity.InfinityConfig
 import ru.tpu.project.infra.client.meilisearch.MeilisearchConfig
 import ru.tpu.project.infra.client.tpu.TPUAPIConfig
 import ru.tpu.project.infra.crypto.AesGcmTokenEncryptor
 
 class HttpProfilesSpec extends CatsEffectSuite:
-  given Logger[IO] = Slf4jLogger.getLogger[IO]
+  // Keep the synthetic six MiB multipart request out of the CI log.
+  given Logger[IO] = NoOpLogger[IO]
 
   private def checkCookies(modules: Modules[IO], accessPath: String, refreshPath: String): Unit =
     val provider = modules.securityCookiesProvider
@@ -45,6 +52,20 @@ class HttpProfilesSpec extends CatsEffectSuite:
       assert(cookie.secure && cookie.httpOnly && expired.secure && expired.httpOnly)
       assertEquals(cookie.sameSite, Some(SameSite.None))
 
+  private def checkMultipartLimit(app: HttpApp[IO], modules: Modules[IO], expectedCode: String): IO[Unit] =
+    // A six MiB image exceeds the request limit once the multipart headers and boundary are included.
+    val block = fs2.Chunk.array(new Array[Byte](64 * 1024))
+    val image = fs2.Stream.chunk(block).repeatN(96)
+    val part = Part.fileData[IO]("image", "avatar.png", image, `Content-Type`(MediaType.image.png))
+    for
+      token <- modules.tokensBuilder.buildAccessToken(UserId(1))
+      multipart <- Multiparts.forSync[IO].flatMap(_.multipart(Vector(part)))
+      req = Request[IO](Method.POST, uri"/api/files/upload").withEntity(multipart).withHeaders(multipart.headers)
+      response <- app.run(req.addCookie("accessToken", token.value))
+      _ = assertEquals(response.status, Status.PayloadTooLarge)
+      body <- response.as[io.circe.Json]
+    yield assertEquals(body.as[ErrorPayload].map(_.code), Right(expectedCode))
+
   private def checkRoutes(app: HttpApp[IO], allowed: String, denied: String): IO[Unit] =
     def preflight(origin: String) =
       app.run(Request[IO](Method.OPTIONS, uri"/api/auth/status").putHeaders(
@@ -57,7 +78,7 @@ class HttpProfilesSpec extends CatsEffectSuite:
       _ <- assertIO(app.run(Request[IO](uri = uri"/api/auth/status")).map(_.status), Status.Unauthorized)
     yield ()
 
-  test("local, dev and prod wire the protected API with environment-specific cookie scope and origins"):
+  test("local, dev and prod enforce cookie scope, allowed origins and the multipart size limit"):
     val xa = Transactor.fromDriverManager[IO]("org.postgresql.Driver", "jdbc:unused", None)
     val key = AesGcmTokenEncryptor.generate()
     val loopback = "http://localhost:5173"
@@ -76,13 +97,16 @@ class HttpProfilesSpec extends CatsEffectSuite:
           val prodConfig = prod.ModulesBuilder.Secrets("test-secret", key, university, meili, infinity, dir.toString, publicOrigin)
           for
             _ <- local.ModulesBuilder.make(localConfig, client, xa).use: modules =>
-              local.HttpAppBuilder.build(modules).flatMap(checkRoutes(_, loopback, publicOrigin))
+              local.HttpAppBuilder.build(modules).flatMap: app =>
+                checkRoutes(app, loopback, publicOrigin) *> checkMultipartLimit(app, modules, "FILE_TOO_LARGE")
             _ <- dev.ModulesBuilder.make(devConfig, client, xa).use: modules =>
               checkCookies(modules, "/dev/api", "/dev/api/auth")
-              dev.HttpAppBuilder.build(modules).flatMap(checkRoutes(_, loopback, "http://localhost:9999"))
+              dev.HttpAppBuilder.build(modules).flatMap: app =>
+                checkRoutes(app, loopback, "http://localhost:9999") *> checkMultipartLimit(app, modules, "FILE_TOO_LARGE")
             _ <- prod.ModulesBuilder.make(prodConfig, client, xa).use: modules =>
               checkCookies(modules, "/api/", "/api/auth/")
-              prod.HttpAppBuilder.build(modules).flatMap(checkRoutes(_, publicOrigin, loopback))
+              prod.HttpAppBuilder.build(modules).flatMap: app =>
+                checkRoutes(app, publicOrigin, loopback) *> checkMultipartLimit(app, modules, "PAYLOAD_TOO_LARGE")
           yield ()
       observed <- calls.get
     yield assertEquals(observed, List.fill(3)((Method.PATCH, "/indexes/projects/settings")))

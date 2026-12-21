@@ -1,5 +1,6 @@
 package ru.tpu.project.app.run.local
 
+import cats.effect.ExitCode
 import cats.effect.IO
 import cats.effect.unsafe.implicits.global
 import munit.FunSuite
@@ -47,8 +48,9 @@ object LocalStartupProbe:
         assert(devModules.publicBaseUrl == "http://frontend.test" && prodModules.publicBaseUrl == devModules.publicBaseUrl)
         assert(devModules.uploadDir == "/tmp/tpu-config-upload" && prodModules.uploadDir == devModules.uploadDir)
       case "missing" =>
-        for settings <- List(ShowcasebackendServer.loadSecrets[IO].void, devSettings.void, prodSettings.void) do
-          val result = settings.attempt.unsafeRunSync()
+        for entry <- List(Main, dev.Main, prod.Main) do
+          assert(entry.run(List("unexpected")).unsafeRunSync() == ExitCode.Error)
+          val result = entry.run(Nil).attempt.unsafeRunSync()
           assert(result.left.exists(_.getMessage.contains("TOKENS_ENCRYPTION_KEY")))
 
 class LocalStartupSpec extends FunSuite:
@@ -77,8 +79,8 @@ class LocalStartupSpec extends FunSuite:
   test("dev and prod bind search, uploads and all university settings independently"):
     probe("configured", base ++ tpu)
 
-  test("all profiles reject missing token configuration before starting the server"):
-    probe("missing", (base ++ tpu) - "TOKENS_ENCRYPTION_KEY")
+  test("all entry points reject unexpected arguments and fail before connecting when token settings are missing"):
+    probe("missing", (base ++ tpu).updated("JDBC_DATABASE_URL", "jdbc:unused") - "TOKENS_ENCRYPTION_KEY")
 
   private def probe(mode: String, variables: Map[String, String])(using munit.Location): Unit =
     val urls = Iterator.iterate(getClass.getClassLoader)(_.getParent).takeWhile(_ != null).collect:

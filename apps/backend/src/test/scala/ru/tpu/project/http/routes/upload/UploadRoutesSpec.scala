@@ -73,3 +73,14 @@ class UploadRoutesSpec extends CatsEffectSuite:
         _ <- assertIO(app.run(Request[IO](uri = uri"/files/1234567890123456.jpg")).map(_.status), Status.NotFound)
         _ <- assertIO(app.run(Request[IO](uri = uri"/files/avatar.txt")).map(_.status), Status.NotFound)
       yield ()
+
+  test("unknown media are stored as binary files and cannot be served by the public image route"):
+    Files[IO].tempDirectory.use: dir =>
+      val store = LocalFileStorage.impl[IO](dir.toString)
+      val app = FileRoutes.routes(store).orNotFound
+      for
+        name <- store.store(bytes.toArray, "application/octet-stream")
+        _ = assert(name.endsWith(".bin"))
+        _ <- assertIO(store.readBytes(name).map(_.map(_.toVector)), Some(bytes))
+        _ <- assertIO(app.run(Request[IO](uri = Uri.unsafeFromString(s"/files/$name"))).map(_.status), Status.NotFound)
+      yield ()
