@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { useUpdateProfileMeta } from '@/entities/user'
 import { api } from '@/shared/api'
 import styles from './TestMenu.module.css'
 
 // Хардкод эндпоинтов, чтобы не засорять shared/config/endpoints.ts
 const ENDPOINTS = {
-  ME_META: '/users/me',
   ROLE_TYPES: '/role-types',
   SKILLS: '/skills',
   TAGS: '/tags',
@@ -109,13 +109,14 @@ const formatError = (err: any): string => {
 
 export const TestMenu = () => {
   const queryClient = useQueryClient()
+  const { mutateAsync: updateProfile } = useUpdateProfileMeta()
   const [isOpen, setIsOpen] = useState(true)
   const [isLoading, setIsLoading] = useState(false)
   const [status, setStatus] = useState<{ text: string; isError?: boolean } | null>(null)
 
   const clearProfileData = async () => {
     try {
-      await api.put(ENDPOINTS.ME_META, {
+      await updateProfile({
         bio: '',
         skills: [],
       })

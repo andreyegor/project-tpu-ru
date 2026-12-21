@@ -17,17 +17,16 @@ function menu(routes: Routes) {
   return { ...transport, user }
 }
 
-it.fails('сворачивает панель и очищает только описание и навыки профиля', async () => {
-  vi.spyOn(console, 'error').mockImplementation(() => {})
-  const { user, requests } = menu({ 'PUT /users/me': failure(405), 'PATCH /users/me': null })
+it('сворачивает панель и очищает только описание и навыки профиля', async () => {
+  const { user, requests } = menu({ 'PATCH /users/me': null })
   queryClient.setQueryData(userKeys.me(), { id: '2' })
   queryClient.setQueryData(userKeys.user(2), { id: '2' })
   await user.click(screen.getByTitle('Свернуть'))
   expect(screen.queryByText('Очистить данные профиля')).toBeNull()
   await user.click(screen.getByTitle('Развернуть'))
   await user.click(screen.getByText('Очистить данные профиля'))
-  expect(requests('PATCH /users/me').map(r => r.body)).toEqual([{ bio: '', skills: [] }])
   expect(await screen.findByText('Данные профиля успешно очищены')).toBeVisible()
+  expect(requests('PATCH /users/me').map(r => r.body)).toEqual([{ bio: '', skills: [] }])
   expect(queryClient.getQueryState(userKeys.me())?.isInvalidated).toBe(true)
   expect(queryClient.getQueryState(userKeys.user(2))?.isInvalidated).toBe(true)
 })
