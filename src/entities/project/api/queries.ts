@@ -1,9 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { queryKeys } from './queryKeys'
 import {
+  getAllProjects,
   getProjectById,
   getProjectReview,
+  getProjectSprints,
   getProjectTeam,
+  getProjectTimesheetSummary,
   getProjects,
   getUserProjects,
   type ProjectListFilters
@@ -112,7 +115,7 @@ export const useProjectsStatusCounts = (statuses: string[]) => {
 }
 
 /** Снимок проектов для отчётов (воронка + укомплектованность). */
-export const useProjectsReportSnapshot = (limit = 100) => {
+export const useProjectsReportSnapshot = (limit = 100, enabled = true) => {
   return useQuery({
     queryKey: [...queryKeys.reportSnapshot(), { limit }] as const,
     queryFn: () =>
@@ -121,6 +124,36 @@ export const useProjectsReportSnapshot = (limit = 100) => {
         limit,
         sort: 'created_desc'
       }),
-    staleTime: 60 * 1000
+    staleTime: 60 * 1000,
+    enabled
+  })
+}
+
+export const useAllProjectsSnapshot = (enabled = true) => {
+  return useQuery({
+    queryKey: queryKeys.allSnapshot(),
+    queryFn: () => getAllProjects(),
+    staleTime: 60 * 1000,
+    enabled
+  })
+}
+
+export const useProjectSprints = (projectId: string, enabled = true) => {
+  return useQuery({
+    queryKey: queryKeys.sprints(projectId),
+    queryFn: () => getProjectSprints(projectId),
+    enabled: enabled && Boolean(projectId),
+    staleTime: 60 * 1000,
+    retry: false
+  })
+}
+
+export const useProjectTimesheetSummary = (projectId: string, enabled = true) => {
+  return useQuery({
+    queryKey: queryKeys.timesheetSummary(projectId),
+    queryFn: () => getProjectTimesheetSummary(projectId),
+    enabled: enabled && Boolean(projectId),
+    staleTime: 60 * 1000,
+    retry: false
   })
 }

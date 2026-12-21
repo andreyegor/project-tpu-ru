@@ -1,5 +1,6 @@
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import styles from './ReportsPage.module.css'
+import { ParticipantsAnalytics } from '@/widgets/participants-analytics'
 import {
   getProjectTeamStats,
   getStatusTranslation,
@@ -8,6 +9,8 @@ import {
   type TeamReadiness
 } from '@/entities/project'
 import { Card, LoadingState, projectPath, ROUTES } from '@/shared'
+
+type ReportsTab = 'projects' | 'participants'
 
 const FUNNEL_STATUSES: ProjectStatus[] = ['pending', 'recruiting', 'inprogress', 'completed']
 const SIDE_STATUSES: ProjectStatus[] = ['needsrework', 'recruitmentcompleted', 'rejected', 'notimplemented']
@@ -28,7 +31,21 @@ const READINESS_CLASS: Record<TeamReadiness, string> = {
 }
 
 export const ReportsPage = () => {
-  const snapshot = useProjectsReportSnapshot(100)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const rawTab = searchParams.get('tab')
+  const activeTab: ReportsTab = rawTab === 'participants' ? 'participants' : 'projects'
+
+  const setActiveTab = (tab: ReportsTab) => {
+    const next = new URLSearchParams(searchParams)
+    if (tab === 'projects') {
+      next.delete('tab')
+    } else {
+      next.set('tab', tab)
+    }
+    setSearchParams(next, { replace: true })
+  }
+
+  const snapshot = useProjectsReportSnapshot(100, activeTab === 'projects')
   const projects = snapshot.data?.projects ?? []
   const totalKnown = snapshot.data?.total ?? projects.length
 
@@ -72,16 +89,46 @@ export const ReportsPage = () => {
         <div>
           <h2>Отчёты</h2>
           <p className={styles.lead}>
-            Статусы жизненного цикла и укомплектованность команд по {projects.length}
-            {totalKnown > projects.length ? ` из ${totalKnown}` : ''} проектам
+            {activeTab === 'participants'
+              ? 'Занятость студентов в активных проектах и сводка по спринтам'
+              : `Статусы жизненного цикла и укомплектованность команд по ${projects.length}${totalKnown > projects.length ? ` из ${totalKnown}` : ''} проектам`}
           </p>
         </div>
-        <Link to={ROUTES.PROJECTS} className={styles.headerAction}>
-          Каталог проектов
-        </Link>
+        <div className={styles.headerControls}>
+          <div className={styles.tabSwitch} role='tablist' aria-label='Раздел аналитики'>
+            <button
+              type='button'
+              role='tab'
+              aria-selected={activeTab === 'projects'}
+              className={`${styles.tabBtn} ${activeTab === 'projects' ? styles.tabBtnActive : ''}`}
+              onClick={() => setActiveTab('projects')}
+            >
+              Проекты
+            </button>
+            <button
+              type='button'
+              role='tab'
+              aria-selected={activeTab === 'participants'}
+              className={`${styles.tabBtn} ${activeTab === 'participants' ? styles.tabBtnActive : ''}`}
+              onClick={() => setActiveTab('participants')}
+            >
+              Участники
+            </button>
+          </div>
+          <Link
+            to={activeTab === 'participants' ? ROUTES.USERS : ROUTES.PROJECTS}
+            className={styles.headerAction}
+          >
+            {activeTab === 'participants' ? 'Каталог пользователей' : 'Каталог проектов'}
+          </Link>
+        </div>
       </div>
 
-      <div className={styles.topGrid}>
+      {activeTab === 'participants' ? (
+        <ParticipantsAnalytics />
+      ) : (
+        <>
+          <div className={styles.topGrid}>
         <Card title='Воронка жизненного цикла' className={styles.card}>
           {snapshot.isLoading ? <LoadingState variant='section' label='Загрузка отчёта...' /> : null}
           {snapshot.isError ? <p className={styles.error}>Не удалось загрузить данные</p> : null}
@@ -234,6 +281,8 @@ export const ReportsPage = () => {
           </div>
         ) : null}
       </Card>
+        </>
+      )}
     </main>
   )
 }

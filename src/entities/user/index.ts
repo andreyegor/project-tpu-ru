@@ -5,7 +5,8 @@ export {
   useMe,
   useUsersByName,
   useUserById,
-  useUserScores
+  useUserScores,
+  useAllUsersSnapshot
 } from './api/queries'
 export { type AuthStatusResponse, type OAuthExchangeParams } from './api/types'
 export { useAuthStore } from './model/store/useAuthStore'

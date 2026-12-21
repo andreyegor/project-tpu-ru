@@ -34,6 +34,8 @@ export const ENDPOINTS = {
   PROJECT_PROMOTED: (projectId: string) => `${PROJECTS_BASE}/${projectId}/promoted`,
   PROJECT_TEAM: (projectId: string) => `${PROJECTS_BASE}/${projectId}/team`,
   PROJECT_TEAM_MEMBER: (projectId: string, userId: string) => `${PROJECTS_BASE}/${projectId}/team/${userId}`,
+  PROJECT_SPRINTS: (projectId: string) => `${PROJECTS_BASE}/${projectId}/sprints`,
+  PROJECT_TIMESHEET_SUMMARY: (projectId: string) => `${PROJECTS_BASE}/${projectId}/timesheet/summary`,
   PROJECT_UNBLOCK: (projectId: string) => `/admin/projects/${projectId}/unblock`,
   USER_ROLES: (userId: string, roleName: string) => `${USERS_BASE}/${userId}${ROLES_SUFFIX}/${roleName}`,
   TAGS: TAGS_BASE,

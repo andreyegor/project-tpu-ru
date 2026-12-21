@@ -171,4 +171,54 @@ type RealProjectPrdDto = {
   projectPlan?: string[]
 }
 
+export type ProjectSprintDto = {
+  id: string
+  startDate: string
+  endDate: string
+  isCurrent: boolean
+}
+
+export type ProjectSprint = {
+  id: string
+  startDate: string
+  endDate: string
+  isCurrent: boolean
+}
+
+export type StudentSprintSummaryDto = {
+  sprintId: string
+  hoursByWeeks?: number[]
+  totalHours: number
+}
+
+export type StudentSprintSummary = {
+  sprintId: string
+  hoursByWeeks: number[]
+  totalHours: number
+}
+
+export type StudentTimesheetSummaryDto = {
+  studentId: number
+  studentName: string
+  totalHours: number
+  sprints?: StudentSprintSummaryDto[]
+}
+
+export type StudentTimesheetSummary = {
+  studentId: string
+  studentName: string
+  totalHours: number
+  sprints: StudentSprintSummary[]
+}
+
+export type ProjectTimesheetSummaryDto = {
+  projectId: string
+  students?: StudentTimesheetSummaryDto[]
+}
+
+export type ProjectTimesheetSummary = {
+  projectId: string
+  students: StudentTimesheetSummary[]
+}
+
 export type { StudyProjectPrdDto, CaseProjectPrdDto, RealProjectPrdDto }

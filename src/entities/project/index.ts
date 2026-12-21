@@ -1,5 +1,13 @@
 export { ProjectSlot } from './ui/project-slot/ProjectSlot.tsx'
-export type { Project, ProjectStatus, ProjectType } from './model/types.ts'
+export type {
+  Project,
+  ProjectStatus,
+  ProjectType,
+  ProjectSprint,
+  StudentSprintSummary,
+  StudentTimesheetSummary,
+  ProjectTimesheetSummary
+} from './model/types.ts'
 export {
   useProjects as useProjectsByName,
   useUserProjects,
@@ -7,7 +15,10 @@ export {
   useProjectTeam,
   useProjectReview,
   useProjectsStatusCounts,
-  useProjectsReportSnapshot
+  useProjectsReportSnapshot,
+  useAllProjectsSnapshot,
+  useProjectSprints,
+  useProjectTimesheetSummary
 } from './api/queries.ts'
 export {
   updateProjectStatus,

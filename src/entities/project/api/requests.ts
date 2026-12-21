@@ -1,7 +1,19 @@
 import type { GetProjectsResponse } from './types'
-import { mapProjectDto } from '../lib/mappers'
+import {
+  mapProjectDto,
+  mapProjectSprintDto,
+  mapProjectTimesheetSummaryDto
+} from '../lib/mappers'
 import { toApiStatus } from '../lib/getStatusTranslation'
-import type { Project, ProjectDto, ProjectStatus } from '../model/types'
+import type {
+  Project,
+  ProjectDto,
+  ProjectSprint,
+  ProjectSprintDto,
+  ProjectStatus,
+  ProjectTimesheetSummary,
+  ProjectTimesheetSummaryDto
+} from '../model/types'
 import { api, ENDPOINTS } from '@/shared'
 
 export type ProjectTeamMember = {
@@ -207,4 +219,71 @@ export async function setProjectPromoted(projectId: string, isPromoted: boolean)
 
 export async function unblockProject(projectId: string): Promise<void> {
   await api.post(ENDPOINTS.PROJECT_UNBLOCK(projectId))
+}
+
+const PROJECTS_PAGE_SIZE = 100
+const PROJECTS_CONCURRENCY = 4
+
+export async function getAllProjects(
+  maxProjects = 1000
+): Promise<{ projects: Project[]; total: number; isTruncated: boolean }> {
+  const firstPage = await getProjects({
+    offset: 0,
+    limit: PROJECTS_PAGE_SIZE,
+    sort: 'created_desc'
+  })
+
+  const map = new Map<string, Project>()
+  for (const project of firstPage.projects) {
+    map.set(project.id, project)
+  }
+
+  const targetTotal = Math.min(firstPage.total, maxProjects)
+  if (targetTotal > firstPage.projects.length) {
+    const offsets: number[] = []
+    for (let offset = PROJECTS_PAGE_SIZE; offset < targetTotal; offset += PROJECTS_PAGE_SIZE) {
+      offsets.push(offset)
+    }
+
+    for (let i = 0; i < offsets.length; i += PROJECTS_CONCURRENCY) {
+      const batch = offsets.slice(i, i + PROJECTS_CONCURRENCY)
+      const pages = await Promise.all(
+        batch.map(offset =>
+          getProjects({
+            offset,
+            limit: PROJECTS_PAGE_SIZE,
+            sort: 'created_desc'
+          })
+        )
+      )
+      for (const page of pages) {
+        for (const project of page.projects) {
+          map.set(project.id, project)
+        }
+      }
+    }
+  }
+
+  const projects = Array.from(map.values())
+  return {
+    projects,
+    total: firstPage.total,
+    isTruncated: firstPage.total > projects.length
+  }
+}
+
+export async function getProjectSprints(projectId: string): Promise<ProjectSprint[]> {
+  const { data } = await api.get<ProjectSprintDto[]>(ENDPOINTS.PROJECT_SPRINTS(projectId))
+  return (data ?? [])
+    .map(mapProjectSprintDto)
+    .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.id.localeCompare(b.id))
+}
+
+export async function getProjectTimesheetSummary(
+  projectId: string
+): Promise<ProjectTimesheetSummary> {
+  const { data } = await api.get<ProjectTimesheetSummaryDto>(
+    ENDPOINTS.PROJECT_TIMESHEET_SUMMARY(projectId)
+  )
+  return mapProjectTimesheetSummaryDto(data)
 }

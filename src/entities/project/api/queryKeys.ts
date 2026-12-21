@@ -8,5 +8,8 @@ export const queryKeys = {
   review: (id: string) => [...queryKeys.all, 'review', id] as const,
   user: (userId: string) => [...queryKeys.all, 'user', userId] as const,
   userList: (userId: string, params: object) => [...queryKeys.user(userId), params] as const,
-  reportSnapshot: () => [...queryKeys.all, 'report-snapshot'] as const
+  reportSnapshot: () => [...queryKeys.all, 'report-snapshot'] as const,
+  allSnapshot: () => [...queryKeys.all, 'all-snapshot'] as const,
+  sprints: (projectId: string) => [...queryKeys.all, 'sprints', projectId] as const,
+  timesheetSummary: (projectId: string) => [...queryKeys.all, 'timesheet-summary', projectId] as const
 }

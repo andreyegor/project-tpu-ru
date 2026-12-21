@@ -3,7 +3,14 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import type { User } from '../model/types'
 import type { AuthStatusResponse } from './types'
 import { queryKeys } from './queryKeys'
-import { getAuthStatus, getMe, getUserById, getUserScores, getUsersByName } from './requests'
+import {
+  getAllUsers,
+  getAuthStatus,
+  getMe,
+  getUserById,
+  getUserScores,
+  getUsersByName
+} from './requests'
 
 export const useAuthStatus = (enabled = true): UseQueryResult<AuthStatusResponse, AxiosError> => {
   return useQuery({
@@ -57,5 +64,14 @@ export const useUserScores = (userId: string | undefined, enabled = true) => {
     enabled: enabled && Boolean(userId),
     staleTime: 60 * 1000,
     retry: false
+  })
+}
+
+export const useAllUsersSnapshot = (enabled = true) => {
+  return useQuery({
+    queryKey: queryKeys.allSnapshot(),
+    queryFn: () => getAllUsers(),
+    staleTime: 60 * 1000,
+    enabled
   })
 }

@@ -1,4 +1,13 @@
-import type { Project, ProjectDto, ProjectStatus, ProjectType } from '../model/types'
+import type {
+  Project,
+  ProjectDto,
+  ProjectSprint,
+  ProjectSprintDto,
+  ProjectStatus,
+  ProjectTimesheetSummary,
+  ProjectTimesheetSummaryDto,
+  ProjectType
+} from '../model/types'
 
 function parseDate(value: string): Date {
   const [year, month, day] = value.split('-').map(Number)
@@ -82,4 +91,27 @@ export const mapProjectDto = (dto: ProjectDto): Project => ({
   prdMeta: dto.prdMeta,
   isPromoted: dto.isPromoted,
   isLikedByMe: dto.isLikedByMe
+})
+
+export const mapProjectSprintDto = (dto: ProjectSprintDto): ProjectSprint => ({
+  id: dto.id,
+  startDate: dto.startDate,
+  endDate: dto.endDate,
+  isCurrent: dto.isCurrent
+})
+
+export const mapProjectTimesheetSummaryDto = (
+  dto: ProjectTimesheetSummaryDto
+): ProjectTimesheetSummary => ({
+  projectId: dto.projectId,
+  students: (dto.students ?? []).map(student => ({
+    studentId: String(student.studentId),
+    studentName: student.studentName,
+    totalHours: student.totalHours,
+    sprints: (student.sprints ?? []).map(sprint => ({
+      sprintId: sprint.sprintId,
+      hoursByWeeks: sprint.hoursByWeeks ?? [],
+      totalHours: sprint.totalHours
+    }))
+  }))
 })

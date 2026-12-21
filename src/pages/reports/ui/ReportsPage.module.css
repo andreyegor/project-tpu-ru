@@ -37,6 +37,45 @@
   line-height: 1.45;
 }
 
+.headerControls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tabSwitch {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--radius-sm);
+  background-color: var(--sec-color);
+  border: 1px solid var(--outline-color);
+}
+
+.tabBtn {
+  padding: 6px 14px;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    color: var(--text-color);
+  }
+}
+
+.tabBtnActive {
+  background-color: var(--pill-bg);
+  color: var(--pill-fg);
+  box-shadow: var(--pill-shadow);
+}
+
 .headerAction {
   padding: 7px 14px;
   border-radius: var(--radius-sm);
