@@ -40,3 +40,30 @@ class InfinityEmbeddingClientSpec extends CatsEffectSuite:
       assertEquals(status.left.map(_.code), Left("INFINITY_ERROR"))
       assertEquals(malformed.left.map(_.code), Left("INFINITY_INVALID_JSON"))
       assertEquals(timedOut.left.map(_.code), Left("INFINITY_TIMEOUT"))
+
+  private def response(body: String) =
+    client(_ => IO.pure(Response[IO](Status.Ok).withEntity(body))).embed(List("теги", "описание")).value
+
+  List(
+    "empty" -> List.empty[Int],
+    "missing" -> List(0),
+    "extra" -> List(0, 1, 2),
+    "duplicate" -> List(1, 1),
+    "negative" -> List(-1, 0),
+    "gap" -> List(0, 2)
+  ).foreach: (kind, indices) =>
+    test(s"the client rejects $kind result indices before associating vectors with texts".fail):
+      val items = indices.map(i => s"""{"index":$i,"embedding":[0.4,0.8]}""").mkString(",")
+      response(s"""{"data":[$items]}""").map: result =>
+        val expected = if indices.size == 2 then "INFINITY_INVALID_JSON" else "VECTOR_COUNT_MISMATCH"
+        assertEquals(result.left.map(_.code), Left(expected))
+
+  test("a valid JSON document with missing fields is reported as an invalid Infinity response".fail):
+    response("""{"data":[{"index":0}]}""").map: result =>
+      assertEquals(result.left.map(_.code), Left("INFINITY_INVALID_JSON"))
+
+  test("paired embeddings must have a nonzero common dimension before averaging".fail):
+    import cats.syntax.all.*
+    List(("[]", "[]"), ("[1,2]", "[3]")).traverse_ : (tags, text) =>
+      response(s"""{"data":[{"index":0,"embedding":$tags},{"index":1,"embedding":$text}]}""").map: result =>
+        assertEquals(result.left.map(_.code), Left("INFINITY_INVALID_JSON"))

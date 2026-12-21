@@ -66,3 +66,44 @@ class SyncProjectSearchJobSpec extends CatsEffectSuite, Stubs:
       assertEquals(projects.updateVectors.times, 0)
       assertEquals(search.indexMany.times, 0)
       assertEquals(users.findOutdatedIds.times, 0)
+
+  test("missing project results never mark a partial batch as updated or publish it to search".fail):
+    import org.http4s.*
+    import org.http4s.client.Client
+    import org.http4s.implicits.*
+    import ru.tpu.project.infra.client.infinity.InfinityConfig
+    import ru.tpu.project.infra.client.infinity.InfinityEmbeddingClient
+
+    val projects = stub[ProjectRepository[IO]]
+    val users = stub[UserRepository[IO]]
+    val search = stub[ProjectSearchClient[IO]]
+    val batch = List(project, project.copy(id = ProjectId.unsafe("PROJECT2")))
+    projects.findOutdatedIds.returnsWith(ok(batch.map(_.id)))
+    projects.findMany.returnsWith(ok(batch))
+    projects.updateVectors.returnsWith(ok(()))
+    search.indexMany.returnsWith(EitherT.rightT(()))
+    users.findOutdatedIds.returnsWith(ok(Nil))
+    users.findMany.returnsWith(ok(Nil))
+    val upstream = Client.fromHttpApp(HttpApp[IO](_ =>
+      IO.pure(Response[IO](Status.Ok).withEntity(
+        """{"data":[{"index":0,"embedding":[1]},{"index":1,"embedding":[2]}]}"""
+      ))
+    ))
+    val embeddings = InfinityEmbeddingClient.impl(InfinityConfig(uri"http://infinity.test"), upstream)
+    UpdateVectorsJob.run(projects, users, embeddings, search).map: _ =>
+      assertEquals((projects.updateVectors.times, search.indexMany.times, users.findOutdatedIds.times), (0, 0, 0))
+
+  test("a partial user vector pair cannot replace a complete stored profile"):
+    val projects = stub[ProjectRepository[IO]]
+    val users = stub[UserRepository[IO]]
+    val search = stub[ProjectSearchClient[IO]]
+    val embeddings = stub[EmbeddingClient[IO]]
+    projects.findOutdatedIds.returnsWith(ok(Nil))
+    projects.findMany.returnsWith(ok(Nil))
+    search.indexMany.returnsWith(EitherT.rightT(()))
+    users.findOutdatedIds.returnsWith(ok(List(studentId)))
+    users.findMany.returnsWith(ok(List(student)))
+    embeddings.embed.returnsWith(EitherT.rightT(List(Array(1d))))
+    UpdateVectorsJob.run(projects, users, embeddings, search).map: _ =>
+      assertEquals(embeddings.embed.calls.map(_.length), List(2))
+      assertEquals(users.updateVectors.times, 0)
