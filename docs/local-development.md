@@ -143,7 +143,8 @@ python3 infra/local/local-stand.py logs --follow backend
 
 Для тестов и сборки на хосте см. [руководство по разработке](development.md).
 Команды `make test-backend`, `make test-frontend-main`, `make test-frontend-admin`
-и `make build` выполняются из корня. Проверка `make smoke` обращается к уже
+и `make build` выполняются из корня. Команда [make test-infra](development.md#скрипты-локального-стенда)
+проверяет скрипты на хосте без Docker. Проверка `make smoke` обращается к уже
 запущенному стенду по HTTP. Проверяйте пользовательский сценарий отдельно.
 
 ## Тестовые данные

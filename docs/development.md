@@ -30,10 +30,11 @@
 | [Бэкенд](../apps/backend/README.md) | `make test-backend` |
 | [Витрина](../apps/frontend-main/README.md) | `make test-frontend-main build-frontend-main` |
 | [Админка](../apps/frontend-admin/README.md) | `make test-frontend-admin build-frontend-admin` |
+| [Скрипты стенда](../infra/local/tests) | `make test-infra` |
 | Общий пакет | `make test-frontend-main test-frontend-admin build` |
 | API | [Обновите контракт](#изменение-api), затем выполните `make test` и `make build` |
 
-`make test` запускает MUnit без PostgreSQL, проверку типов и Vitest обоих
+`make test` запускает тесты скриптов стенда, MUnit без PostgreSQL, проверку типов и Vitest обоих
 приложений, а также проверку границ FSD витрины. `make build` собирает оба фронтенда в их
 собственные каталоги `dist/`. Полный список целей приведён в [Makefile](../Makefile).
 
@@ -50,8 +51,7 @@ pnpm --filter @tpu/frontend-admin run lint
 
 ## Покрытие тестами
 
-После `make install` команда `make coverage` запускает все три набора с измерением
-покрытия. Нужны JDK, sbt, Node.js, pnpm, Python 3, OpenSSL и Docker. Отдельно
+После `make install` команда `make coverage` измеряет покрытие трёх приложений. Нужны JDK, sbt, Node.js, pnpm, Python 3, OpenSSL и Docker. Отдельно
 можно выполнить одну из команд ниже.
 
 | Команда | Что запускает | Минимум покрытия строк | Отчёт |
@@ -73,6 +73,23 @@ scoverage показывает выражения и ветви, включая 
 [общий адаптер Axios](../packages/test-utils/src/index.ts). Он фиксирует
 запросы и завершает тест с ошибкой при обращении к неизвестному маршруту.
 
+### Скрипты локального стенда
+
+`make test-infra` проверяет CLI, снимок данных и генерацию SQL, OAuth-заглушку и
+smoke-проверки. Нужна только стандартная библиотека Python. Тесты поднимают
+HTTP-сервер на свободном порту `127.0.0.1`. Команды Docker подменяются, данные
+запущенных стендов остаются без изменений.
+
+Для отдельного отчёта установите coverage.py в виртуальное окружение и выполните
+`make coverage-infra`. Порог составляет 95% исполняемых строк. Откройте
+`target/coverage-infra/index.html`, чтобы увидеть пропущенные участки.
+
+```bash
+python3 -m venv target/coverage-venv
+target/coverage-venv/bin/python -m pip install coverage
+make coverage-infra PYTHON=target/coverage-venv/bin/python
+```
+
 ## Проверки GitHub Actions
 
 При открытии и обновлении PR, а также при push в `dev` или `main` фильтры
@@ -84,7 +101,7 @@ scoverage показывает выражения и ветви, включая 
 | [Бэкенд](../.github/workflows/backend.yml) | MUnit с PostgreSQL и проверкой покрытия, проверка Compose, автоформатирование и генерация OpenAPI и типов |
 | [Витрина](../.github/workflows/frontend-main.yml) | TypeScript, границы FSD, Vitest с проверкой покрытия и сборка |
 | [Админка](../.github/workflows/frontend-admin.yml) | TypeScript, Vitest с проверкой покрытия и сборка |
-| [Локальный стенд](../.github/workflows/smoke.yml) | Запуск изолированного Compose, загрузка данных и smoke-тесты |
+| [Локальный стенд](../.github/workflows/smoke.yml) | Тесты скриптов, запуск изолированного Compose, загрузка данных и smoke-тесты |
 
 В PR из ветки этого репозитория workflow **Backend** запускает Scalafmt и
 Scalafix, затем `make generate-api`. Бот фиксирует форматирование Scala и
