@@ -7,6 +7,7 @@ on:
       - 'contracts/**'
       - 'packages/api-client/**'
       - 'infra/local/compose.yml'
+      - 'infra/local/db.dockerfile'
       - 'infra/dev/**'
       - 'Makefile'
       - 'package.json'
@@ -47,7 +48,7 @@ jobs:
           java-version: '25'
           cache: sbt
       - uses: sbt/setup-sbt@v1
-      - run: make test-backend
+      - run: make coverage-backend
 
   format-and-api:
     runs-on: ubuntu-latest

@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from 'vite'
 import fs from 'fs'
 import path from 'path'
@@ -6,6 +7,18 @@ import svgr from 'vite-plugin-svgr'
 import tsconfigPaths from 'vite-tsconfig-paths'
 
 export default defineConfig({
+  test: {
+    maxWorkers: 4,
+    env: { VITE_API_BASE_URL: '/dev/api', VITE_API_PROJECTS_URL: '/projects', VITE_API_PROJECTS_REVIEW_URL: '/review' },
+    coverage: {
+      provider: 'v8',
+      thresholds: { lines: 90, statements: 85, branches: 77, functions: 80 },
+      include: ['src/**/*.{ts,tsx}', '../../packages/{api-client,ui}/src/**/*.{ts,tsx}'],
+      exclude: ['../../packages/api-client/src/schema.ts', '**/*.d.ts', '**/*.test.{ts,tsx}'],
+      allowExternal: true,
+      reporter: ['text-summary', 'html', 'json-summary', 'json']
+    }
+  },
   plugins: [
     react({
       babel: {

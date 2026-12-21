@@ -1,0 +1,11 @@
+{
+  "name": "@tpu/test-utils",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@tpu/api-client": "workspace:*",
+    "axios": "^1.22.0"
+  }
+}

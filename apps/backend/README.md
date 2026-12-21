@@ -37,7 +37,9 @@ curl -fsS "http://127.0.0.1:${BACKEND_PORT:-8080}/api/sprints/current"
 
 | Задача | Команда из корня репозитория |
 | --- | --- |
-| Все тесты Scala | `make test-backend` |
+| MUnit без PostgreSQL | `make test-backend` |
+| Интеграционные тесты с PostgreSQL в Docker | `make test-backend-integration` |
+| Все тесты Scala с [измерением покрытия](../../docs/development.md#покрытие-тестами) | `make coverage-backend` |
 | Только [ProjectServiceSpec](src/test/scala/ru/tpu/project/core/service/project/ProjectServiceSpec.scala) | `(cd apps/backend && sbt "testOnly *ProjectServiceSpec")` |
 | После правок HTTP-контракта | `make generate-api` и [проверка обоих клиентов](../../docs/development.md#изменение-api) |
 

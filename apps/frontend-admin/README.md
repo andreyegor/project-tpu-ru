@@ -71,11 +71,12 @@
 
 | Команда | Результат |
 | --- | --- |
-| `make test-frontend-admin` | Только проверка типов TypeScript |
+| `make test-frontend-admin` | Проверка типов TypeScript и [Vitest](tests/) |
+| `make coverage-frontend-admin` | Отчёт V8 в `apps/frontend-admin/coverage/` |
 | `pnpm --filter @tpu/frontend-admin run lint` | ESLint с [общими правилами](../../packages/eslint-config) и [проверкой FSD](eslint.config.js) |
 | `make build-frontend-admin` | Сборка в `apps/frontend-admin/dist/` |
 
-У админки нет отдельного скрипта модульных тестов. При изменении прав
+При изменении прав
 или экранов проверьте [сценарии в браузере](../../docs/frontend-admin/development.md#проверка-в-браузере)
 до и после правки.
 

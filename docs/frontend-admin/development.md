@@ -140,16 +140,18 @@ pnpm --filter @tpu/frontend-admin run dev
 
 ```bash
 make test-frontend-admin
+make coverage-frontend-admin
 pnpm --filter @tpu/frontend-admin run lint
 make build-frontend-admin
 test -s apps/frontend-admin/dist/index.html
 ```
 
-- `make test-frontend-admin` запускает `tsc -p tsconfig.app.json --noEmit`.
-  [Конфигурация](../../apps/frontend-admin/tsconfig.app.json) включает
-  исходники и декларации окружения. Скрипта unit-тестов в админке нет.
+- `make test-frontend-admin` проверяет типы приложения и [тестов](../../apps/frontend-admin/tests),
+  затем запускает Vitest. Отдельный файл можно выполнить командой
+  `pnpm --filter @tpu/frontend-admin run test tests/settings.test.tsx`.
+- `make coverage-frontend-admin` строит [отчёт о покрытии](../development.md#покрытие-тестами).
 - `lint` проверяет код, React Hooks и границы FSD. Команда
-  `pnpm --filter @tpu/frontend-admin run check` объединяет проверку типов и линтер.
+  `pnpm --filter @tpu/frontend-admin run check` проверяет типы, запускает тесты и линтер.
 - `make build-frontend-admin` выполняет `tsc -b && vite build`.
   Для просмотра собранных файлов запустите
   `pnpm --filter @tpu/frontend-admin run preview`. Проверяйте адрес API,
@@ -158,7 +160,7 @@ test -s apps/frontend-admin/dist/index.html
 - [GitHub Actions](../../.github/workflows/frontend-admin.yml) выбирает проверку
   по путям админки, общих пакетов, контрактов и файлов сборки.
   [Общий workflow](../../.github/workflows/frontend-build.yml) проверяет типы,
-  сборку и наличие непустого `dist/index.html`. Линтер запускайте отдельно.
+  тесты, покрытие, сборку и наличие непустого `dist/index.html`. Линтер запускайте отдельно.
 
 ## Проверка в браузере
 

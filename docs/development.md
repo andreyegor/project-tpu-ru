@@ -33,8 +33,8 @@
 | Общий пакет | `make test-frontend-main test-frontend-admin build` |
 | API | [Обновите контракт](#изменение-api), затем выполните `make test` и `make build` |
 
-`make test` запускает тесты Scala, проверку типов обоих приложений, проверку
-границ FSD и тесты Vitest витрины. `make build` собирает оба фронтенда в их
+`make test` запускает MUnit без PostgreSQL, проверку типов и Vitest обоих
+приложений, а также проверку границ FSD витрины. `make build` собирает оба фронтенда в их
 собственные каталоги `dist/`. Полный список целей приведён в [Makefile](../Makefile).
 
 ESLint запускается отдельно. В админке он также проверяет границы FSD.
@@ -48,6 +48,31 @@ pnpm --filter @tpu/frontend-admin run lint
 действие и отказ. Если действие зависит от прав, повторите его для разных
 ролей. Убедитесь, что после обновления страницы виден сохранённый результат.
 
+## Покрытие тестами
+
+После `make install` команда `make coverage` запускает все три набора с измерением
+покрытия. Нужны JDK, sbt, Node.js, pnpm, Python 3, OpenSSL и Docker. Отдельно
+можно выполнить одну из команд ниже.
+
+| Команда | Что запускает | Минимум покрытия строк | Отчёт |
+| --- | --- | --- | --- |
+| `make coverage-backend` | MUnit, включая [PostgreSQL](backend/development.md#тесты-с-postgresql) | 85% | `apps/backend/target/scala-*/scoverage-report/index.html` |
+| `make coverage-frontend-main` | Витрина и исходники `@tpu/api-client` и `@tpu/ui` | 90% | `apps/frontend-main/coverage/index.html` |
+| `make coverage-frontend-admin` | Админка | 93% | `apps/frontend-admin/coverage/index.html` |
+
+scoverage показывает выражения и ветви, включая код, который Scala выводит
+для схем и кодеков. [Скрипт](../apps/backend/scripts/line-coverage.py) дополнительно
+печатает долю строк по слоям. Он учитывает каждую пару «файл и номер строки»
+из XML один раз. Строка покрыта, если выполнено хотя бы одно выражение на ней.
+
+Во фронтендах Vitest использует V8 и учитывает в том числе файлы, которые
+тесты не импортируют. Декларации, сгенерированные типы API и сами тесты
+исключены из расчёта. Пороги для строк, выражений, функций и ветвей заданы
+в конфигурациях [витрины](../apps/frontend-main/vite.config.ts) и
+[админки](../apps/frontend-admin/vite.config.ts). Сценарии в jsdom используют
+[общий адаптер Axios](../packages/test-utils/src/index.ts). Он фиксирует
+запросы и завершает тест с ошибкой при обращении к неизвестному маршруту.
+
 ## Проверки GitHub Actions
 
 При открытии и обновлении PR, а также при push в `dev` или `main` фильтры
@@ -56,9 +81,9 @@ pnpm --filter @tpu/frontend-admin run lint
 
 | Проверка | Что выполняется |
 | --- | --- |
-| [Бэкенд](../.github/workflows/backend.yml) | Тесты Scala, проверка Compose, автоформатирование и генерация OpenAPI и типов |
-| [Витрина](../.github/workflows/frontend-main.yml) | TypeScript, границы FSD, Vitest и проверочная сборка |
-| [Админка](../.github/workflows/frontend-admin.yml) | TypeScript и проверочная сборка |
+| [Бэкенд](../.github/workflows/backend.yml) | MUnit с PostgreSQL и проверкой покрытия, проверка Compose, автоформатирование и генерация OpenAPI и типов |
+| [Витрина](../.github/workflows/frontend-main.yml) | TypeScript, границы FSD, Vitest с проверкой покрытия и сборка |
+| [Админка](../.github/workflows/frontend-admin.yml) | TypeScript, Vitest с проверкой покрытия и сборка |
 | [Локальный стенд](../.github/workflows/smoke.yml) | Запуск изолированного Compose, загрузка данных и smoke-тесты |
 
 В PR из ветки этого репозитория workflow **Backend** запускает Scalafmt и

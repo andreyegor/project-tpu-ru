@@ -21,7 +21,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/install-workspace
-      - run: make "test-$APP"
+      - run: make "test-$APP" FRONTEND_TEST=test:coverage
       - name: Verify production build
         run: |
           make "build-$APP"

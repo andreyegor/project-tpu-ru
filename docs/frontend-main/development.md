@@ -152,12 +152,16 @@ make build-frontend-main
 test -s apps/frontend-main/dist/index.html
 ```
 
-Для локализации ошибки можно запускать отдельные этапы или файлы тестов.
+Для [измерения покрытия](../development.md#покрытие-тестами) выполните
+`make coverage-frontend-main`. Сценарии с навигацией, формами и запросами
+находятся в [tests/](../../apps/frontend-main/tests). Для локализации ошибки
+можно запускать отдельные этапы или файлы тестов.
 Пути для Vitest указывайте относительно каталога пакета.
 
 ```bash
 pnpm --filter @tpu/frontend-main run type-check
 pnpm --filter @tpu/frontend-main run check:fsd
+pnpm --filter @tpu/frontend-main run test tests/catalog.test.tsx
 pnpm --filter @tpu/frontend-main run test src/features/filter/model/useFilterStore.test.ts
 pnpm --filter @tpu/frontend-main run test src/features/create-project/model/buildUpdateProjectPayload.test.ts
 ```

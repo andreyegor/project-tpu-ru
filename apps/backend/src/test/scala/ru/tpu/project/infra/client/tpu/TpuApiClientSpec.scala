@@ -217,3 +217,96 @@ class TpuApiClientSpec extends CatsEffectSuite:
 
     val apiDomain = config.apiDomain
     assertEquals(apiDomain.toString(), "https://api.tpu.test")
+
+  private val localSession =
+    OauthShortTermSession.create(OAuthAccessToken("access"), OAuthRefreshToken("refresh"), Instant.EPOCH)
+
+  private def infoClient(studies: List[String], departments: List[(Int, Int)]): Client[IO] =
+    val short = departments.map { case (id, school) =>
+      s"""{"id":$id,"department_id":$school,"department":"Школа"}"""
+    }
+    Client.fromHttpApp(HttpApp[IO] { req =>
+      val entries = if req.uri.path.renderString.endsWith("info-short") then short else studies
+      IO.pure(Response[IO](Status.Ok).withEntity(s"""{"data":{"studies":[${entries.mkString(",")}]}}"""))
+    })
+
+  private def study(id: Int, course: Int, length: Int = 4, graduation: Int = 2099): String =
+    s"""{"id":$id,"gruppa":{"id":$id,"title":"Группа $id","is_elder":false},"study":{
+      "current":{"course":$course,"semester":1},"quantity":{"course":$length,"semester":${length * 2}},
+      "years":{"admission":${graduation - length},"graduation":$graduation}}}"""
+
+  test("student data joins studies by ID and selects the latest active record with a known course and school"):
+    import ru.tpu.project.core.domain.user.roles.student.{Course, School}
+    val records = List(study(3, 3), study(2, 1), study(4, 4, graduation = 2001), study(5, 0), study(6, 2), study(7, 1))
+    val departments = List(7 -> -1, 5 -> 7950, 4 -> 7950, 2 -> 8021, 3 -> 7950, 1 -> 8021)
+    val client = TPUAPIClient.impl(mockConfig, infoClient(records, departments), mockTokenEncryptor)
+    client.getStudentData(localSession).value.map: result =>
+      val data = expectRight(result).getOrElse(fail("Missing student"))
+      assertEquals(data.group.value, "Группа 3")
+      assertEquals(data.school, School.ISHITR)
+      assertEquals(data.course, Course.Third)
+
+  test("a former student's data does not grant an active student role"):
+    val http = infoClient(List(study(1, 4, graduation = 2005)), List(1 -> 7950))
+    val client = TPUAPIClient.impl(mockConfig, http, mockTokenEncryptor)
+    assertIO(client.getStudentData(localSession).value, Right(None))
+
+  import ru.tpu.project.core.domain.user.roles.student.Course
+  List(
+    (1, 2, Course.FirstMag), (2, 2, Course.SecondMag),
+    (1, 4, Course.First), (2, 4, Course.Second), (3, 4, Course.Third), (4, 4, Course.Fourth),
+    (5, 6, Course.Fifth), (6, 6, Course.Sixth)
+  ).foreach: (year, length, expected) =>
+    val name = s"study year $year of $length maps to ${expected.name}"
+    test(if expected == Course.SecondMag then name.fail else munit.TestOptions(name)):
+      val http = infoClient(List(study(1, year, length)), List(1 -> 7950))
+      val client = TPUAPIClient.impl(mockConfig, http, mockTokenEncryptor)
+      assertIO(client.getStudentData(localSession).value.map(expectRight(_).map(_.course)), Some(expected))
+
+  test("student endpoints propagate upstream authentication failures instead of returning a missing role"):
+    val client = TPUAPIClient.impl(mockConfig, mockForbidden, mockTokenEncryptor)
+    client.getStudentData(localSession).value.map(assertLeftAs[ClientError.AuthFailed](_))
+
+  test("login falls back to the configured callback, refresh uses the long session and logout uses the new access token"):
+    import org.http4s.headers.Authorization
+    import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
+    import ru.tpu.project.core.domain.user.UserId
+    val http = Client.fromHttpApp(HttpApp[IO] { req =>
+      val body = req.uri.path.renderString match
+        case "/access_token" =>
+          assertEquals(req.uri.params("redirect_uri"), mockConfig.oAuthRedirectUri.renderString)
+          assertEquals(req.uri.params("code_verifier"), "local-verifier")
+          """{"access_token":"first","refresh_token":"old"}"""
+        case "/v2/auth/token" =>
+          assertEquals(req.method, Method.PUT)
+          assertEquals(req.uri.params("refresh_token"), "old")
+          """{"body":{"token":"next","refresh_token":"updated"}}"""
+        case "/v2/auth/logout" =>
+          assertEquals(req.method, Method.POST)
+          assertEquals(req.headers.get[Authorization], Some(Authorization(Credentials.Token(AuthScheme.Bearer, "next"))))
+          "null"
+        case other => fail(s"Unexpected endpoint $other")
+      IO.pure(Response[IO](Status.Ok).withEntity(body))
+    })
+    val client = TPUAPIClient.impl(mockConfig, http, mockTokenEncryptor)
+    for
+      first <- client.login("local-code", "local-verifier", None).value.map(expectRight)
+      session = OauthLongTermSession.fromShortTerm(first, UserId(2))(mockTokenEncryptor)
+      refreshed <- client.refresh(session).value.map(expectRight)
+      _ = assertEquals(refreshed.refreshToken.value, "updated")
+      _ = assert(refreshed.isValid(refreshed.issuedAt))
+      _ <- assertIO(client.logout(refreshed).value, Right(()))
+    yield ()
+
+  test("connection timeouts retry twice, an unavailable provider does not loop indefinitely"):
+    import cats.effect.Ref
+    for
+      attempts <- Ref.of[IO, Int](0)
+      http = Client.fromHttpApp(HttpApp[IO] { _ =>
+        attempts.update(_ + 1) *> IO.raiseError[Response[IO]](new java.net.SocketTimeoutException("test"))
+      })
+      client = TPUAPIClient.impl(mockConfig, http, mockTokenEncryptor)
+      result <- client.logout(localSession).value
+      _ = assertLeftAs[ClientError.Timeout](result)
+      _ <- assertIO(attempts.get, 3)
+    yield ()

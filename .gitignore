@@ -1,6 +1,7 @@
 .metals/
 .vscode/
 .bloop/
+.scala-build/
 .bsp/
 
 *.log
@@ -120,3 +121,4 @@ __pycache__/
 
 node_modules/
 .pnpm-store/
+apps/frontend-*/coverage/

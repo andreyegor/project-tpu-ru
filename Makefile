@@ -2,15 +2,17 @@
 
 PNPM ?= pnpm
 SBT ?= sbt
+FRONTEND_TEST ?= test
 STAND = python3 infra/local/local-stand.py
 
 .PHONY: help init up down restart status config logs seed smoke install generate-api check-api \
-        test test-backend test-frontend-main test-frontend-admin build build-frontend-main build-frontend-admin \
+        coverage coverage-backend coverage-frontend-main coverage-frontend-admin \
+        test test-backend test-backend-integration test-frontend-main test-frontend-admin build build-frontend-main build-frontend-admin \
         test-frontend test-admin build-frontend build-admin
 
 help:
 	@echo "Local stack: make init config up status seed smoke logs restart down"
-	@echo "Development: make install test build generate-api check-api"
+	@echo "Development: make install test coverage build generate-api check-api"
 
 init config status logs restart seed smoke:
 	$(STAND) $@
@@ -37,13 +39,26 @@ test: test-backend test-frontend-main test-frontend-admin
 test-backend:
 	cd apps/backend && $(SBT) test
 
+test-backend-integration:
+	cd apps/backend && bash scripts/with-test-postgres.sh $(SBT) "testOnly *PostgresIntegrationSpec"
+
 test-frontend-main:
 	$(PNPM) --dir apps/frontend-main run type-check
 	$(PNPM) --dir apps/frontend-main run check:fsd
-	$(PNPM) --dir apps/frontend-main test
+	$(PNPM) --dir apps/frontend-main run $(FRONTEND_TEST)
 
 test-frontend-admin:
 	$(PNPM) --dir apps/frontend-admin run type-check
+	$(PNPM) --dir apps/frontend-admin run $(FRONTEND_TEST)
+
+coverage: coverage-backend coverage-frontend-main coverage-frontend-admin
+
+coverage-backend:
+	cd apps/backend && bash scripts/with-test-postgres.sh $(SBT) clean coverage test coverageReport
+	cd apps/backend && python3 scripts/line-coverage.py target/scala-*/scoverage-report/scoverage.xml --minimum 85
+
+coverage-frontend-main coverage-frontend-admin:
+	$(PNPM) --dir apps/$(@:coverage-%=%) run test:coverage
 
 build: build-frontend-main build-frontend-admin
 

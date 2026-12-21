@@ -93,3 +93,40 @@ describe('buildUpdateProjectPayload', () => {
     })
   })
 })
+
+it('sends changed project fields without duplicating roles or tags', () => {
+  const original = makeProject()
+  const changed = makeDto(original, {
+    type: 'Case',
+    meta: { ...original.meta, description: 'Новое описание' },
+    primaryTagId: 'new', tagIds: ['new', 'tag-2', 'tag-2'],
+    partnerId: 'other', checkpoints: 'winter',
+    customCheckpoints: [{ title: 'Отчёт', deadline: '2028-01-15' }],
+    roles: [
+      { roleTypeId: 'frontend', placesCount: 1, minPlacesCount: 1, skillIds: [] },
+      { roleTypeId: 'frontend', placesCount: 2, minPlacesCount: 1, skillIds: [] }
+    ],
+    prdMeta: { prerequisites: 'Пример', audience: [], projectGoal: 'Найти аудиторию', functional: [], problemStatement: 'Описание' },
+    taskTracker: [{ platformId: 'tasks', name: 'Задачи', url: 'https://example.org/tasks' }],
+    repository: [{ platformId: 'repo', name: 'Код', url: 'https://example.org/source' }],
+    otherPlatforms: [{ platformId: 'design', name: 'Макет', url: 'https://example.org/design' }]
+  })
+  expect(buildUpdateProjectPayload(changed, original, original.roles)).toEqual({
+    type: 'Case', description: 'Новое описание', primaryTagId: 'new', tagIds: ['tag-2'],
+    partnerId: 'other', checkpoints: 'winter', customCheckpoints: changed.customCheckpoints,
+    roles: [{ ...changed.roles[0], roleId: 'role-row-1' }, changed.roles[1]],
+    prdMeta: changed.prdMeta, taskTracker: changed.taskTracker, repository: changed.repository,
+    otherPlatforms: changed.otherPlatforms
+  })
+})
+
+it('recognizes identical design links and reordered role skills', () => {
+  const original = makeProject()
+  const link = { platformId: 'design', name: 'Макет', url: 'https://example.org/design' }
+  original.otherPlatforms = [link]
+  original.designEnvironment = [link]
+  original.roles[0].skills.push({ skillId: 'sk-2', skillName: 'CSS' })
+  const next = makeDto(original, { otherPlatforms: [link] })
+  next.roles[0].skillIds.reverse()
+  expect(buildUpdateProjectPayload(next, original)).toEqual({})
+})

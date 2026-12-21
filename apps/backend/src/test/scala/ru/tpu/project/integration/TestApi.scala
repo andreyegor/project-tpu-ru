@@ -1,0 +1,138 @@
+package ru.tpu.project.integration
+
+import cats.effect.IO
+import cats.effect.Ref
+import cats.effect.Resource
+import cats.syntax.all.*
+import doobie.Transactor
+import doobie.implicits.*
+import fs2.io.file.Files
+import io.circe.Decoder
+import io.circe.Json
+import io.circe.parser.parse
+import org.http4s.*
+import org.http4s.circe.*
+import org.http4s.client.Client
+import org.http4s.implicits.*
+import org.typelevel.log4cats.Logger
+import org.typelevel.log4cats.slf4j.Slf4jLogger
+
+import java.util.Base64
+
+import ru.tpu.project.app.domain.Modules
+import ru.tpu.project.app.run.local.ModulesBuilder
+import ru.tpu.project.app.run.local.Repository
+import ru.tpu.project.app.run.local.Routes
+import ru.tpu.project.core.domain.error.ErrorPayload
+import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.infra.client.infinity.InfinityConfig
+import ru.tpu.project.infra.client.meilisearch.MeilisearchConfig
+
+/** A real local API and database. Only external HTTP traffic is substituted. */
+final class TestApi(
+  val xa: Transactor[IO],
+  val modules: Modules[IO],
+  val searchHits: Ref[IO, List[String]],
+  val searches: Ref[IO, List[Json]]
+):
+  val app: HttpApp[IO] = Routes.make(modules).orNotFound
+
+  // Tests use known local identities. Each scenario starts from the same empty catalogue.
+  def reset: IO[Unit] =
+    val seed =
+      for
+        _ <- sql"""TRUNCATE users, checkpoints, project_partners, tag_groups,
+                        project_role_types_catalog, platforms, sprints CASCADE""".update.run
+        _ <- sql"""INSERT INTO users (user_id, email, first_name, last_name, bio) VALUES
+        (1, 'local-admin@local.test', 'Анна', 'Администратор', ''),
+        (2, 'local-student@local.test', 'Иван', 'Студент', ''),
+        (3, 'local-mentor@local.test', 'Олег', 'Наставник', ''),
+        (4, 'local-moderator@local.test', 'Елена', 'Модератор', ''),
+        (5, 'second@example.org', 'Вера', 'Петрова', '')""".update.run
+        _ <- sql"""INSERT INTO user_roles (user_id, role_id)
+        SELECT u.user_id, r.role_id FROM users u CROSS JOIN user_roles_catalog r
+        WHERE role_name = 'Default' OR (u.user_id, r.role_name) IN
+          ((1, 'Admin'), (2, 'Student'), (3, 'Mentor'), (4, 'Moderator'), (5, 'Student'))""".update.run
+        _ <- sql"""INSERT INTO user_student_details (user_id, course_id, study_group)
+        SELECT u.user_id, c.course_id, '8К31' FROM users u CROSS JOIN courses_catalog c
+        WHERE u.user_id IN (2, 5) AND c.course_name = '2'""".update.run
+        _ <- sql"""INSERT INTO user_roles_schools (user_id, role_id, school_id)
+        SELECT ur.user_id, ur.role_id, sc.school_id FROM user_roles ur
+        JOIN user_roles_catalog r USING (role_id) CROSS JOIN schools_catalog sc
+        WHERE r.role_name = 'Student' AND sc.school_name = 'ИШИТР'""".update.run
+      yield ()
+    seed.transact(xa) *> searchHits.set(Nil) *> searches.set(Nil)
+
+  final class ClientAs(user: Option[UserId], routes: HttpApp[IO] = app) extends munit.Assertions:
+    def request(method: Method, path: String, data: Json = Json.Null, status: Status = Status.Ok): IO[Json] =
+      val base = Request[IO](method, Uri.unsafeFromString(path))
+      val req = if data.isNull then base else base.withEntity(data)
+      for
+        token <- user.traverse(modules.tokensBuilder.buildAccessToken)
+        response <- routes.run(token.fold(req)(t => req.addCookie("accessToken", t.value)))
+        text <- response.as[String]
+      yield
+        assertEquals(response.status, status, s"$method $path: $text")
+        if text.isEmpty then Json.Null else parse(text).fold(throw _, identity)
+
+    def create(path: String, data: Json, id: String): IO[String] =
+      request(Method.POST, path, data).map(_.hcursor.get[String](id).fold(throw _, identity))
+
+    def noContent(method: Method, path: String, data: Json = Json.Null): IO[Unit] =
+      request(method, path, data, Status.NoContent).map(body => assertEquals(body, Json.Null))
+
+    def error(method: Method, path: String, status: Status, code: String, data: Json = Json.Null): IO[Unit] =
+      request(method, path, data, status).map: body =>
+        val payload = body.as[ErrorPayload].fold(throw _, identity)
+        assertEquals(payload.code, code, s"$method $path: $body")
+        assert(payload.msg.nonEmpty)
+
+  val guest = new ClientAs(None)
+  val admin = new ClientAs(Some(UserId(1)))
+  val student = new ClientAs(Some(UserId(2)))
+  val mentor = new ClientAs(Some(UserId(3)))
+  val moderator = new ClientAs(Some(UserId(4)))
+  val secondStudent = new ClientAs(Some(UserId(5)))
+
+object TestApi:
+  given Logger[IO] = Slf4jLogger.getLogger[IO]
+
+  def json(raw: String): Json = parse(raw).fold(throw _, identity)
+
+  extension (body: Json)
+    def field[A: Decoder](name: String): A = body.hcursor.get[A](name).fold(throw _, identity)
+
+  // No fallback to a local stand or JDBC_DATABASE_URL. Only the ephemeral loopback port
+  // and credentials generated by scripts/with-test-postgres.sh can be used.
+  val resource: Resource[IO, TestApi] =
+    for
+      db <- Resource.eval(IO:
+        val port = sys.env("TPU_TEST_POSTGRES_PORT").toInt
+        val password = sys.env("TPU_TEST_POSTGRES_PASSWORD")
+        Repository.Secrets(s"jdbc:postgresql://127.0.0.1:$port/tpu_test?user=tpu_test&password=$password")
+      )
+      _ <- Resource.eval(Repository.migrate[IO](db))
+      xa <- Repository.postgresTransactor[IO](db)
+      uploads <- Files[IO].tempDirectory
+      config = ModulesBuilder.Secrets(
+        "integration-test-only", Base64.getEncoder.encodeToString(Array.fill[Byte](32)(7)),
+        MeilisearchConfig(uri"http://search.test", "local"),
+        InfinityConfig(uri"http://embedding.test"), uploads.toString, "http://local.test"
+      )
+      hits <- Resource.eval(Ref.of[IO, List[String]](Nil))
+      searches <- Resource.eval(Ref.of[IO, List[Json]](Nil))
+      search = Client.fromHttpApp(HttpApp[IO]: req =>
+        if req.uri.path.renderString.endsWith("/search") then
+          for
+            request <- req.as[Json]
+            _ <- searches.update(_ :+ request)
+            ids <- hits.get
+            body = Json.obj(
+              "hits" -> Json.fromValues(ids.map(id => Json.obj("id" -> Json.fromString(id)))),
+              "estimatedTotalHits" -> Json.fromInt(ids.size)
+            )
+          yield Response[IO](Status.Ok).withEntity(body)
+        else IO.pure(Response[IO](Status.Ok).withEntity(Json.obj()))
+      )
+      modules <- ModulesBuilder.make[IO](config, search, xa)
+    yield new TestApi(xa, modules, hits, searches)
