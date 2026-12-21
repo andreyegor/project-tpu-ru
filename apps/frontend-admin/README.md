@@ -4,6 +4,13 @@
 пользователями и справочниками, рассматривают жалобы и просматривают отчёты.
 Приложение использует React, TypeScript и Vite.
 
+| Что нужно сделать | Руководство |
+| --- | --- |
+| Найти страницу, выбрать роль, проверить проект или понять цифры в отчёте | [Маршруты и полномочия](../../docs/frontend-admin/routes.md) |
+| Проследить запуск, авторизацию, запрос и обновление кеша | [Архитектура админки](../../docs/frontend-admin/architecture.md) |
+| Настроить Vite, добавить фильтр или раздел, собрать и проверить приложение | [Разработка и диагностика](../../docs/frontend-admin/development.md) |
+| Сверить правила переходов и параметры методов | [Предметная область](../../docs/domain.md) и [справочник HTTP API](../../docs/api.md) |
+
 ## Запуск и проверка доступа
 
 1. Поднимите [локальный стенд](../../docs/local-development.md) с тестовыми данными.
@@ -12,6 +19,9 @@
    Для обеих страниц используйте одно имя хоста, чтобы браузер передал cookie сессии.
 3. Проверьте вход под студентом в отдельном профиле браузера. Вместо списка
    проектов должна появиться страница «Доступ ограничен».
+4. Для проверки [очереди жалоб](http://localhost:5174/settings/complaints)
+   войдите под модератором. В стандартных тестовых данных администратор
+   может одобрять проекты, но у него нет полномочия на разбор жалоб.
 
 Указаны стандартные порты. Текущие адреса показывает `make config`.
 В Compose сервис `admin` использует [локальную конфигурацию Vite](../../infra/local/vite.config.admin.local.ts).
@@ -35,7 +45,9 @@
 
 | Раздел | Код |
 | --- | --- |
+| `/`, `/login` | [Сводка и быстрые переходы](src/pages/main/ui/MainPage.tsx), [вход](src/pages/login/ui/LoginPage.tsx) |
 | `/projects` | [Список, поиск и фильтры](src/widgets/projects-list/ui/ProjectsList.tsx), [запросы проектов](src/entities/project/api/queries.ts) |
+| `/projects/:id` | [Карточка проекта](src/pages/project/ui/ProjectPage.tsx), [смена статуса и управление командой](src/features/manage-project/api/mutations.ts) |
 | `/users`, `/user/:id` | [Список пользователей](src/widgets/users-list), [изменение ролей](src/features/update-user-roles) |
 | `/roles` | [Справочник проектных ролей и компетенций](src/pages/roles) |
 | `/settings` | [Вкладки настроек](src/widgets/settings-tabs), [обработка жалоб](src/features/manage-complaints) |
@@ -62,6 +74,10 @@
 | `make test-frontend-admin` | Только проверка типов TypeScript |
 | `pnpm --filter @tpu/frontend-admin run lint` | ESLint с [общими правилами](../../packages/eslint-config) и [проверкой FSD](eslint.config.js) |
 | `make build-frontend-admin` | Сборка в `apps/frontend-admin/dist/` |
+
+У админки нет отдельного скрипта модульных тестов. При изменении прав
+или экранов проверьте [сценарии в браузере](../../docs/frontend-admin/development.md#проверка-в-браузере)
+до и после правки.
 
 При изменении контракта или общего пакета проверьте также
 [витрину](../frontend-main/README.md) по [руководству разработчика](../../docs/development.md).

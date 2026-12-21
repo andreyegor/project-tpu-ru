@@ -1,0 +1,231 @@
+# PostgreSQL и миграции
+
+[Бэкенд](../../apps/backend/README.md) · [Архитектура](architecture.md) · [Сценарии](../domain.md) · [Локальные данные](../local-development.md#тестовые-данные)
+
+PostgreSQL хранит профили, проекты, состав команд и историю начислений.
+Поисковый индекс Meilisearch и файлы изображений живут отдельно. Для сверки
+данных определите нужный идентификатор. Например, у проектной роли есть
+`role_id`, у её типа — `role_type_id`, у заявки — `application_id`.
+Эти значения нельзя подставлять друг вместо друга.
+
+## Основные связи
+
+На схемах подпись линии указывает внешний ключ в дочерней таблице.
+Две черты означают ровно одну запись, кружок с развилкой — от нуля до
+нескольких записей, кружок с чертой — ноль или одну запись.
+Ниже перечислены все 45 прикладных таблиц из [миграций](../../apps/backend/src/main/resources/db/migration).
+Техническую таблицу `flyway_schema_history` создаёт Flyway.
+
+### Владение проектом и календарь
+
+```mermaid
+erDiagram
+    users ||--o{ user_roles : user_id
+    users ||--o{ projects : owner_id
+    checkpoints ||--o{ projects : checkpoint_id
+    checkpoints ||--o{ checkpoint_items : checkpoints_id
+    projects ||--o{ project_update_proposals : project_id
+    projects ||--o{ project_custom_checkpoints : project_id
+```
+
+### Заявка и место в команде
+
+```mermaid
+erDiagram
+    projects ||--o{ project_roles : project_id
+    project_role_types_catalog ||--o{ project_roles : role_type_id
+    project_roles ||--o{ project_role_applications : role_id
+    project_roles ||--o{ project_role_places : role_id
+    project_role_applications }o--|| users : user_id
+    project_role_places }o--|| users : user_id
+```
+
+### Учёт часов и начисление баллов
+
+```mermaid
+erDiagram
+    projects ||--o{ sprint_student_hours : project_id
+    sprints ||--o{ sprint_student_hours : sprint_id
+    users ||--o{ sprint_student_hours : student_id
+    users ||--o| student_score_balances : student_id
+    student_score_balances ||--o{ score_transactions : student_id
+```
+
+## Пользователи и доступ
+
+| Таблицы | Назначение и ограничения |
+| --- | --- |
+| `users` | Целочисленный `user_id`, данные профиля, ссылки, контакты, исключённые полномочия и векторы поиска. Идентификатор пользователя приходит извне. |
+| `user_roles_catalog`, `user_roles` | Список системных ролей и уникальные пары пользователя с ролью. Набор полномочий определяется [в Scala](../../apps/backend/src/main/scala/ru/tpu/project/core/domain/user/roles). |
+| `user_roles_schools`, `user_roles_projects` | Уточняющие связи для назначенной роли. Обе таблицы ссылаются на пару `user_id` и `role_id`. Внешнего ключа с `user_roles_projects.project_id` на `projects` в V2 нет. |
+| `courses_catalog`, `schools_catalog`, `user_student_details` | Курс и учебная группа хранятся в записи студента. Школа связана с ролью через `user_roles_schools`. |
+| `project_role_types_catalog`, `skills`, `user_skills` | Типы проектных ролей, их навыки и тройки пользователь–тип–навык. Для поиска по имени и ID навыка предусмотрен индекс GIN. |
+| `sessions`, `oauth_sessions` | Локальные сессии с хешем и внешние сессии с зашифрованным токеном. UUID, срок и признак отзыва хранятся раздельно для двух видов сессий. |
+
+[UserDoobie](../../apps/backend/src/main/scala/ru/tpu/project/infra/repository/UserDoobie.scala) собирает профиль и вычисляет доступ.
+При неожиданном отказе проверьте одновременно роли и `excluded_capabilities`.
+Для диагностики сессии достаточно срока, факта отзыва и агрегированных
+счётчиков. Не выгружайте токены или их хеши в логи.
+
+## Проекты и команды
+
+| Таблицы | Назначение и ограничения |
+| --- | --- |
+| `projects`, `project_types_catalog`, `project_statuses_catalog` | Карточка с ID длиной до 8 символов, владельцем, типом, статусом, общим календарём и основным тегом. У проекта ровно один партнёр — организация либо пользователь. |
+| `project_partners` | Организации, на которые ссылается `projects.real_partner_id`. Для пользователя-партнёра есть `user_partner_id`. |
+| `study_project_details`, `case_project_details`, `real_project_details` | Поля соответствующего типа проекта. Каждая запись использует ID проекта как первичный ключ. Типовую ветку при чтении выбирает [ProjectDoobie](../../apps/backend/src/main/scala/ru/tpu/project/infra/repository/ProjectDoobie.scala). |
+| `project_audiences` | Сегменты целевой аудитории с номером от 1 до 3. Пара проекта и номера уникальна. |
+| `checkpoints`, `checkpoint_items` | Общий набор и его этапы. В `projects.checkpoint_id` хранится ссылка на `checkpoints.checkpoints_id`. Внутри набора заголовки уникальны. |
+| `project_custom_checkpoints` | Дополнительные этапы отдельного проекта. Уникальная пара проекта и заголовка. При расчёте спринтов сервис берёт даты из общего набора. |
+| `tags`, `tag_groups`, `project_tags` | Группы и теги для фильтров. Список тегов связан с проектом через пары идентификаторов. Основной тег также задан в `projects.primary_tag_id`. |
+| `platforms`, `project_platform_links` | Справочник уникальных пар названия и категории. У проекта есть максимум одна ссылка на конкретную площадку. |
+| `project_roles`, `project_role_skills` | План мест на конкретную роль, минимальный набор и необходимые навыки. Несколько проектов могут использовать один тип роли. |
+| `project_role_places` | Фактическое участие. Первичный ключ — пара роли проекта и пользователя, `joined_at` влияет на расчёт задолженности. |
+| `project_role_applications`, `project_role_applications_statuses_catalog`, `project_role_application_types_catalog` | Все заявки и приглашения с типом и статусом. Для определения проекта соедините запись с `project_roles` по `role_id`. |
+| `project_likes`, `project_drafts` | Один лайк пользователя на проект и один JSONB-черновик на пользователя. У черновика нет собственного ID проекта. |
+| `project_update_proposals` | JSONB-правка, автор, решение, проверяющий и комментарий. Частичный уникальный индекс разрешает только одну запись `Pending` для проекта. |
+
+**Выбор партнёра.** В БД допустима ссылка на пользователя, но
+[ProjectDoobie.findMany](../../apps/backend/src/main/scala/ru/tpu/project/infra/repository/ProjectDoobie.scala)
+собирает объект партнёра по `real_partner_id` из `project_partners`.
+Если заполнен только `user_partner_id`, чтение завершится ошибкой
+`Project … has no partner!`. Учитывайте это при подготовке тестовых данных.
+
+Для выбора текущего календаря [CheckpointDoobie](../../apps/backend/src/main/scala/ru/tpu/project/infra/repository/CheckpointDoobie.scala)
+сначала ищет набор, в интервал которого попадает сегодняшняя дата. Если таких
+наборов несколько, побеждает более ранняя начальная дата. Если активных
+наборов нет, выбирается ближайший набор с предстоящей контрольной точкой.
+
+### Две операции, где важна транзакция
+
+- **Зачисление.** [ApplicationDoobie.approve](../../apps/backend/src/main/scala/ru/tpu/project/infra/repository/ApplicationDoobie.scala)
+  блокирует строку роли через `FOR UPDATE`, пересчитывает места и при наличии
+  вакансии одновременно меняет статус заявки и добавляет участника.
+  При заполнении последнего места [ApplicationService](../../apps/backend/src/main/scala/ru/tpu/project/core/service/application/ApplicationService.scala)
+  отдельным вызовом закрывает остальные ожидающие записи этой роли.
+  Для состава команды читайте места, для истории решений — заявки.
+- **Согласование правки.** [ProjectProposalDoobie](../../apps/backend/src/main/scala/ru/tpu/project/infra/repository/ProjectProposalDoobie.scala)
+  заменяет содержимое текущего предложения при повторной отправке. При рассмотрении
+  блокирует строку, заново сверяет `Pending` и фиксирует решение. При одобрении
+  в эту же транзакцию входит обновление проекта. Комментарий к правке находится
+  в предложении, комментарий к статусу самой карточки — в `projects.moderator_comment`.
+
+## Спринты, начисления и модерация
+
+| Таблицы | Назначение и ограничения |
+| --- | --- |
+| `sprints` | Общие интервалы с включёнными датами начала и конца. Прямой связи с проектом нет, [SprintService](../../apps/backend/src/main/scala/ru/tpu/project/core/service/sprint/SprintService.scala) отбирает интервалы по пересечению дат. |
+| `sprint_student_hours` | Одна запись на сочетание спринта, проекта, студента и недели. Номер недели 1 или 2, часы от 0 до 40. Отсутствие строки отличается от нуля. |
+| `project_overrides` | Временное разрешение для проекта. Хранятся его срок `allowed_until`, администратор и дата выдачи. |
+| `student_score_balances` | По одной записи кошелька на студента. Цель по умолчанию 60, значение дисциплины ограничено целью, остаток хранится в `store_currency`. |
+| `score_transactions` | Журнал операций со ссылкой на кошелёк. Для `EarnedFromSprint` нужны спринт, проект и неделя. Ограничения БД допускают и другие типы, текущий [API](../api.md#часы-и-баллы) возвращает суммарный балл. |
+| `user_complaints` | Автор, пользователь, на которого подана жалоба, причина, статус и данные решения. Индексы по статусу и адресату помогают выбирать очередь. |
+| `system_settings` | Пары ключ–значение. V8 создаёт `moderation_mode` со значением `KPP`. У этой настройки нет подключённого HTTP-маршрута. |
+
+[Запись часов](../../apps/backend/src/main/scala/ru/tpu/project/infra/repository/SprintStudentHoursDoobie.scala) оставляет последнюю
+запись для каждой пары студента и недели в пакете, блокирует кошельки
+в порядке ID студента и проверяет уменьшение часов до начислений.
+При положительной разнице обновляются часы, баланс и журнал. Повтор с
+теми же часами не создаёт повторного начисления.
+
+## Миграции Flyway
+
+[Local](../../apps/backend/src/main/scala/ru/tpu/project/app/run/local/Repository.scala),
+[dev](../../apps/backend/src/main/scala/ru/tpu/project/app/run/dev/Repository.scala) и
+[prod](../../apps/backend/src/main/scala/ru/tpu/project/app/run/prod/Repository.scala) вызывают `flyway.migrate()`
+при старте. В [локальном образе](../../infra/local/db.dockerfile) и
+[образе dev](../../infra/dev/db.dockerfile) используется PostgreSQL 18.
+Нужны `pg_trgm`, `pg_cron` и `vector`. Параметры загрузки `pg_cron` и базы
+для его задач задаёт [Compose](../../infra/local/compose.yml).
+
+| Версия | Что изменяет |
+| --- | --- |
+| [V1](../../apps/backend/src/main/resources/db/migration/V1__skills.sql) | Навыки, индексы поиска по триграммам и типу роли |
+| [V2](../../apps/backend/src/main/resources/db/migration/V2__users_and_auth.sql) | Профили, системные роли, типы проектных ролей, сессии, pg_cron |
+| [V3](../../apps/backend/src/main/resources/db/migration/V3__projects.sql) | Карточки проектов, команды, теги, контрольные точки и черновики |
+| [V4](../../apps/backend/src/main/resources/db/migration/V4__project_applications.sql) | Заявки и статусы заявок |
+| [V5](../../apps/backend/src/main/resources/db/migration/V5__project_likes.sql) | Избранное |
+| [V6](../../apps/backend/src/main/resources/db/migration/V6__relevant_projects.sql) | Векторы проектов и пользователей, признак пересчёта |
+| [V7](../../apps/backend/src/main/resources/db/migration/V7__student_wallet.sql) | Спринты, часы, кошелёк и журнал баллов |
+| [V8](../../apps/backend/src/main/resources/db/migration/V8__moderator_complaints_and_mode.sql) | Комментарий к проекту, жалобы и настройки |
+| [V9](../../apps/backend/src/main/resources/db/migration/V9__platforms.sql) | Площадки и ссылки проектов |
+| [V10](../../apps/backend/src/main/resources/db/migration/V10__project_invitations.sql) | Разделение заявок и приглашений |
+| [V11](../../apps/backend/src/main/resources/db/migration/V11__project_overrides.sql) | Временная разблокировка оценивания |
+| [V12](../../apps/backend/src/main/resources/db/migration/V12__remove_checkpoint_name.sql) | Удаление поля `name` у набора контрольных точек |
+| [V13](../../apps/backend/src/main/resources/db/migration/V13__project_custom_checkpoints.sql) | Индивидуальные этапы проекта |
+| [V14](../../apps/backend/src/main/resources/db/migration/V14__project_update_proposals.sql) | Предложения правок и уникальность ожидающей правки |
+
+V2 регистрирует в `pg_cron` две задачи с расписанием `0 3 * * *`. Для отозванных
+и прочих сессий пороги после `expires_at` составляют соответственно 15 и 30 дней
+у `sessions`, 7 и 14 дней у `oauth_sessions`. При проверке времени учитывайте
+настройки планировщика БД.
+
+### Как изменить схему
+
+1. Сверьте последнюю версию в каталоге и в `flyway_schema_history`. Создайте
+   новый файл `V<номер>__<описание>.sql`, не меняйте уже применённые миграции.
+2. Продумайте заполнение существующих строк до добавления `NOT NULL`.
+   Например, при обновлении старой базы с данными до V10 проверьте
+   `project_role_applications` — миграция добавляет обязательный столбец типа
+   без значения по умолчанию. На пустой базе этот риск не проявляется.
+3. Обновите SQL чтения и записи, соответствующие модели и доменные проверки.
+   При изменении HTTP-ответа обновите и [контракт](../development.md#изменение-api).
+4. Проверьте запуск на чистой базе и обновление копии предыдущей схемы с
+   тестовыми данными. Для этого поднимите [отдельный стенд](../local-development.md#выбор-проекта).
+   Сверьте логи, историю миграций, повторный старт и изменённый сценарий.
+   При ошибке сохраните данные и разберите первую ошибку Flyway.
+
+## Запросы для диагностики
+
+Ниже только чтение. В локальном PostgreSQL их можно выполнить через
+[функцию `tpu_sql`](../local-development.md#повторная-загрузка) или клиент SQL.
+Сначала проверьте имя базы, миграции и расширения.
+
+```sql
+SELECT current_database(), current_schema();
+SELECT version, description, success
+FROM flyway_schema_history
+ORDER BY installed_rank DESC
+LIMIT 5;
+
+SELECT extname, extversion
+FROM pg_extension
+WHERE extname IN ('pg_trgm', 'pg_cron', 'vector')
+ORDER BY extname;
+```
+
+Если карточка показывает неожиданное число мест, сравните план с реальными
+участниками. В примере указан проект из [набора данных](../local-development.md#тестовые-данные).
+
+```sql
+SELECT r.role_id, t.name, r.places_count,
+       count(p.user_id) AS occupied,
+       r.places_count - count(p.user_id) AS available
+FROM project_roles r
+JOIN project_role_types_catalog t USING (role_type_id)
+LEFT JOIN project_role_places p USING (role_id)
+WHERE r.project_id = 'XnOVKCvP'
+GROUP BY r.role_id, t.name, r.places_count
+ORDER BY r.role_id;
+```
+
+Если часы сохранились, а итоговый балл вызывает вопросы, сверьте по отдельности
+недельные значения и кошелёк. Пример использует ID локального студента.
+У нового аккаунта обе выборки могут быть пустыми.
+
+```sql
+SELECT project_id, sprint_id, week_number, hours_worked
+FROM sprint_student_hours
+WHERE student_id = 2
+ORDER BY sprint_id, project_id, week_number;
+
+SELECT current_discipline_score, store_currency,
+       current_discipline_score + store_currency AS total_score
+FROM student_score_balances
+WHERE student_id = 2;
+```
+
+В [RunDoobie](../../apps/backend/src/main/scala/ru/tpu/project/infra/repository/RunDoobie.scala) код SQLSTATE `23505` преобразуется
+в конфликт, `23503` и `23502` — в ошибку `RepositoryError.NotFound`.
+Поэтому при HTTP 422 после записи проверьте также внешние ключи и
+обязательные столбцы.

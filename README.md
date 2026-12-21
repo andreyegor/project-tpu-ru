@@ -4,7 +4,18 @@
 и выставляют часы. В панели управления администраторы и модераторы работают
 с проектами, жалобами и справочниками.
 
-[Документация](docs/README.md) · [Локальный стенд](docs/local-development.md) · [Разработка](docs/development.md) · [CI](docs/development.md#проверки-github-actions)
+[Карта документации](docs/README.md) · [Локальный стенд](docs/local-development.md) · [Методы HTTP](docs/api.md) · [Разработка](docs/development.md) · [CI](docs/development.md#проверки-github-actions)
+
+## Руководства по приложениям
+
+| Приложение | Как устроено | Работа с приложением |
+| --- | --- | --- |
+| [Бэкенд](apps/backend/README.md) | [Архитектура](docs/backend/architecture.md) · [База данных](docs/backend/database.md) | [Настройки](docs/backend/configuration.md) · [Права](docs/backend/access.md) · [Интеграции](docs/backend/integrations.md) · [Тесты](docs/backend/development.md) |
+| [Витрина](apps/frontend-main/README.md) | [Архитектура](docs/frontend-main/architecture.md) | [Экраны студента, наставника и модератора](docs/frontend-main/routes.md) · [Разработка](docs/frontend-main/development.md) |
+| [Админка](apps/frontend-admin/README.md) | [Архитектура](docs/frontend-admin/architecture.md) | [Экраны, права и отчёты](docs/frontend-admin/routes.md) · [Разработка](docs/frontend-admin/development.md) |
+
+Чтобы проследить одно действие от экрана до базы и проверить результат
+во втором интерфейсе, откройте [сквозные сценарии](docs/integration.md).
 
 ## Первый запуск
 
