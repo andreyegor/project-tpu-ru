@@ -75,3 +75,33 @@ class ProjectCalendarJobSpec extends CatsEffectSuite, Stubs:
       _ <- GenerateSprintsJob.run(repo, monthsAhead = 0)
     yield
       assertEquals(repo.saveMany.calls.map(_.size), List(0, 2))
+
+  test("a failed status scan cannot trigger updates and the next run can recover"):
+    val repo = stub[ProjectRepository[IO]]
+    val error = RepositoryError.Conflict("READ_FAILED", "Status scan failed")
+    val due = ProjectStatusSnapshot(projectId, Recruiting, project.checkpoints.checkpoints)
+    repo.findAllStatusSnapshots.returnsWith(EitherT.leftT(error))
+    repo.updateStatus.returnsWith(ok(()))
+    for
+      _ <- AdvanceProjectStatusJob.run(repo)
+      _ = assertEquals(repo.updateStatus.times, 0)
+      _ = repo.findAllStatusSnapshots.returnsWith(ok(List(due)))
+      _ <- AdvanceProjectStatusJob.run(repo)
+    yield
+      assertEquals(repo.findAllStatusSnapshots.times, 2)
+      assertEquals(repo.updateStatus.calls, List((projectId, RecruitmentCompleted, None, None)))
+
+  test("a failed sprint write does not skip dates or change sprint IDs on the next run"):
+    val repo = stub[SprintRepository[IO]]
+    val month = YearMonth.of(2028, 2)
+    repo.saveMany.returnsWith(EitherT.leftT(RepositoryError.Conflict("CONCURRENT_INSERT", "Concurrent generation")))
+    for
+      _ <- GenerateSprintsJob.runForMonthsRange(repo, month, month)
+      _ = assertEquals(repo.saveMany.times, 1)
+      _ = repo.saveMany.returnsWith(ok(()))
+      _ <- GenerateSprintsJob.runForMonthsRange(repo, month, month)
+    yield
+      val periods = repo.saveMany.calls.map(_.map(s => (s.sprintId, s.startDate, s.endDate)))
+      assertEquals(periods.size, 2)
+      assertEquals(periods.head.map(_._1.value), List("202802_S1", "202802_S2"))
+      assertEquals(periods.head, periods.last)

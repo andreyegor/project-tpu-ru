@@ -135,6 +135,8 @@ trait RepositoryScenarios extends CatsEffectSuite:
     val repo = backend.modules.sprintRepo
     val (first, second) = Sprint.calculateDefaultSprints(YearMonth.of(2028, 2)).toOption.get
     for
+      _ <- repo.saveMany(Nil).value.rethrow
+      _ <- assertIO(repo.findCurrentSprints(first.startDate).value.rethrow, Nil)
       _ <- repo.saveMany(List(second, first)).value.rethrow
       _ <- repo.saveMany(List(first, second)).value.rethrow
       _ <- assertIO(repo.findCurrentSprints(first.startDate.minusDays(1)).value.rethrow, Nil)
@@ -342,3 +344,19 @@ trait RepositoryScenarios extends CatsEffectSuite:
       _ <- assertIO(hours.submitHoursBatch(sprint.sprintId, id, Nil, Instant.EPOCH).value, Right(HoursSubmitOutcome.Applied))
       _ <- assertIO(sql"SELECT count(*) FROM sprint_student_hours".query[Int].unique.transact(backend.xa), 0)
     yield ()
+
+  scenario("unconfigured and unrecognised moderation modes default to KPP and an explicit mode can replace them"): backend =>
+    import ru.tpu.project.core.domain.settings.ModerationMode
+    val repo = SettingsDoobie.impl(backend.xa)
+    val get = repo.getModerationMode.value.rethrow
+    val reset = repo.setModerationMode(ModerationMode.KPP).value.rethrow
+    val check =
+      for
+        _ <- sql"DELETE FROM system_settings WHERE key = 'moderation_mode'".update.run.transact(backend.xa)
+        _ <- assertIO(get, ModerationMode.KPP)
+        _ <- sql"INSERT INTO system_settings(key, value) VALUES ('moderation_mode', 'legacy')".update.run.transact(backend.xa)
+        _ <- assertIO(get, ModerationMode.KPP)
+        _ <- repo.setModerationMode(ModerationMode.Inspection).value.rethrow
+        _ <- assertIO(get, ModerationMode.Inspection)
+      yield ()
+    check.guarantee(reset)

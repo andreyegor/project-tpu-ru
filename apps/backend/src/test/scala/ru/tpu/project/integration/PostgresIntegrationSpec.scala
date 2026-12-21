@@ -9,6 +9,7 @@ import org.http4s.Method.*
 import org.http4s.Status.*
 import org.http4s.circe.*
 import org.http4s.implicits.*
+
 import ru.tpu.project.core.service.project.ProjectResponse
 import ru.tpu.project.infra.repository.TransactionScenarios
 import ru.tpu.project.integration.TestApi.*
@@ -900,3 +901,22 @@ class PostgresIntegrationSpec extends RepositoryScenarios with TransactionScenar
         _ <- client.error(PUT, "/admin/settings/moderation-mode", status, code, json("""{"mode":"inspection"}"""))
         _ <- assertIO(repo.getModerationMode.value, Right(ModerationMode.KPP))
       yield ()
+
+  scenario("adding and removing an optional platform preserves both required project links"): backend =>
+    import backend.*
+    for
+      id <- ProjectData.create(backend)
+      path = s"/projects/$id"
+      first <- mentor.request(GET, path)
+      platform <- admin.create("/platforms", json("""{"name":"Wiki","category":"OtherPlatforms"}"""), "platformId")
+      link = json(s"""{"platformId":"$platform","name":"Wiki","url":"https://example.org/wiki"}""")
+      added <- mentor.request(PATCH, path, Json.obj("type" -> Json.fromString("Study"), "otherPlatforms" -> Json.arr(link)))
+      _ = assertEquals(added.field[List[Json]]("otherPlatforms"), List(link))
+      _ <- assertIO(mentor.request(GET, path).map(_.field[List[Json]]("otherPlatforms")), List(link))
+      _ <- mentor.request(PATCH, path, json("""{"type":"Study","otherPlatforms":[]}"""))
+      after <- mentor.request(GET, path)
+    yield
+      assertEquals(after.field[List[Json]]("otherPlatforms"), Nil)
+      List("repository", "taskTracker").foreach: field =>
+        assertEquals(added.field[List[Json]](field), first.field[List[Json]](field))
+        assertEquals(after.field[List[Json]](field), first.field[List[Json]](field))

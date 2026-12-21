@@ -67,3 +67,9 @@ class InfinityEmbeddingClientSpec extends CatsEffectSuite:
     List(("[]", "[]"), ("[1,2]", "[3]")).traverse_ : (tags, text) =>
       response(s"""{"data":[{"index":0,"embedding":$tags},{"index":1,"embedding":$text}]}""").map: result =>
         assertEquals(result.left.map(_.code), Left("INFINITY_INVALID_JSON"))
+
+  test("an unexpected client failure propagates unchanged instead of being reported as a parse error or a timeout"):
+    val failure = new IllegalStateException("Response stream closed")
+    val broken = client(_ => IO.raiseError(failure))
+    broken.embed(List("описание")).value.attempt.map: result =>
+      assert(result.left.exists(_ eq failure))
