@@ -119,7 +119,7 @@ class ApplicationServiceSpec extends CatsEffectSuite, Stubs:
 
     val userRepo = userRepoWith(
       Map(
-        mentorId  -> makeUser(mentorId, Set(Mentor(mentorId))),
+        mentorId -> makeUser(mentorId, Set(Mentor(mentorId))),
         studentId -> makeUser(studentId, Set(studentRole(studentId, Course.Second)))
       )
     )
@@ -147,7 +147,7 @@ class ApplicationServiceSpec extends CatsEffectSuite, Stubs:
 
     val userRepo = userRepoWith(
       Map(
-        mentorId     -> makeUser(mentorId, Set(Mentor(mentorId), studentRole(mentorId, Course.Second))),
+        mentorId -> makeUser(mentorId, Set(Mentor(mentorId), studentRole(mentorId, Course.Second))),
         nonStudentId -> makeUser(nonStudentId, Set(Mentor(nonStudentId)))
       )
     )
@@ -162,7 +162,7 @@ class ApplicationServiceSpec extends CatsEffectSuite, Stubs:
     val req = CreateApplicationRequest(roleId, ProjectRoleApplicationType.Invitation, Some(nonStudentId))
     service.createApplication(mentorId, req).value.map:
       case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "NOT_A_STUDENT")
-      case other                                  => fail(s"Expected NOT_A_STUDENT, got $other")
+      case other => fail(s"Expected NOT_A_STUDENT, got $other")
 
   test("Invitation fails with WRONG_COURSE when target student course does not match project type"):
     val appRepo = stub[ApplicationRepository[IO]]
@@ -174,7 +174,7 @@ class ApplicationServiceSpec extends CatsEffectSuite, Stubs:
 
     val userRepo = userRepoWith(
       Map(
-        mentorId  -> makeUser(mentorId, Set(Mentor(mentorId), studentRole(mentorId, Course.Fourth))),
+        mentorId -> makeUser(mentorId, Set(Mentor(mentorId), studentRole(mentorId, Course.Fourth))),
         studentId -> makeUser(studentId, Set(studentRole(studentId, Course.First)))
       )
     )
@@ -189,7 +189,7 @@ class ApplicationServiceSpec extends CatsEffectSuite, Stubs:
     val req = CreateApplicationRequest(roleId, ProjectRoleApplicationType.Invitation, Some(studentId))
     service.createApplication(mentorId, req).value.map:
       case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "WRONG_COURSE")
-      case other                                  => fail(s"Expected WRONG_COURSE, got $other")
+      case other => fail(s"Expected WRONG_COURSE, got $other")
 
   test("Application still validates caller student profile and course"):
     val appRepo = stub[ApplicationRepository[IO]]
@@ -216,4 +216,4 @@ class ApplicationServiceSpec extends CatsEffectSuite, Stubs:
     val req = CreateApplicationRequest(roleId, ProjectRoleApplicationType.Application, None)
     service.createApplication(studentId, req).value.map:
       case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "WRONG_COURSE")
-      case other                                  => fail(s"Expected WRONG_COURSE, got $other")
+      case other => fail(s"Expected WRONG_COURSE, got $other")
