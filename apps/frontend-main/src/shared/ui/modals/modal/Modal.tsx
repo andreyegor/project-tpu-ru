@@ -1,6 +1,6 @@
 import styles from './Modal.module.css'
 import type { ReactNode } from "react";
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 
 type ModalProps = {
   isOpen: boolean,
@@ -16,6 +16,7 @@ const FOCUSABLE_SELECTOR =
 export function Modal({ isOpen, onClose, children, variant = 'default', disableDialogRole }: ModalProps) {
   const isOverlayClicked = useRef(false);
   const contentRef = useRef<HTMLDivElement>(null);
+  const closeOnEscape = useEffectEvent(onClose);
   const manageDialog = variant !== 'transparent' && !disableDialogRole;
 
   useEffect(() => {
@@ -35,7 +36,7 @@ export function Modal({ isOpen, onClose, children, variant = 'default', disableD
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        closeOnEscape();
         return;
       }
 
@@ -69,7 +70,7 @@ export function Modal({ isOpen, onClose, children, variant = 'default', disableD
       window.removeEventListener('keydown', handleKeyDown);
       previouslyFocused?.focus();
     };
-  }, [isOpen, manageDialog, onClose]);
+  }, [isOpen, manageDialog]);
 
   if (!isOpen) return null;
 

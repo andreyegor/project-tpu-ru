@@ -153,7 +153,7 @@ it('исключает выбранного участника из команд
   expect(requests(key)).toHaveLength(1)
 })
 
-it.fails('сохраняет фокус при вводе причины отклонения проекта с клавиатуры', async () => {
+it('сохраняет фокус при вводе причины отклонения проекта с клавиатуры', async () => {
   const { user } = await visit('/moderation#projects', moderation)
   await user.click(await screen.findByText('Отклонить проект полностью'))
   const reason = await screen.findByPlaceholderText(/Нарушения правил/)

@@ -96,9 +96,9 @@ it.each([true, false])('после запрета Clipboard API удаляет �
 it('удерживает фокус в диалоге и возвращает его после закрытия', async () => {
   const close = vi.fn()
   const user = userEvent.setup({ delay: null })
-  const dialog = (open: boolean) => <>
+  const dialog = (open: boolean, onClose = close) => <>
     <button>Открыть</button>
-    <Modal isOpen={open} onClose={close}>
+    <Modal isOpen={open} onClose={onClose}>
       <input aria-label="Имя" />
       <button>Сохранить</button>
     </Modal>
@@ -113,6 +113,13 @@ it('удерживает фокус в диалоге и возвращает е
   await waitFor(() => expect(first).toHaveFocus())
   await user.tab({ shift: true })
   expect(last).toHaveFocus()
+  const latest = vi.fn()
+  rerender(dialog(true, latest))
+  expect(last).toHaveFocus()
+  await user.keyboard('{Escape}')
+  expect(latest).toHaveBeenCalledOnce()
+  expect(close).not.toHaveBeenCalled()
+  rerender(dialog(true))
   await user.tab()
   expect(first).toHaveFocus()
   const overlay = screen.getByRole('dialog').parentElement!
