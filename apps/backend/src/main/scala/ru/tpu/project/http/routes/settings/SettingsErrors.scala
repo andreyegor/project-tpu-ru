@@ -55,5 +55,6 @@ object SettingsErrors:
       )) {
         case (_, payload: ErrorPayload) => payload.code == "SETTING_NOT_FOUND"
         case _ => false
-      }
+      },
+      oneOfDefaultVariant(statusCode.and(jsonBody[ErrorPayload]))
     )
