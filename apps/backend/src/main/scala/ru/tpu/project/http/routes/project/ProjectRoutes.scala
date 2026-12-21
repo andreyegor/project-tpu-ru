@@ -105,7 +105,9 @@ object ProjectRoutes:
     .errorOut(createProjectErrorOutput)
 
   private val updateStatusCodec: Codec.JsonCodec[Option[UpdateProjectStatusRequest]] =
-    Codec.json[Option[UpdateProjectStatusRequest]] { raw =>
+    // Codec.json converts an absent optional body to the literal "null" before decoding.
+    // Only an empty body may omit the request object.
+    Codec.fromDecodeAndMeta[String, Option[UpdateProjectStatusRequest], CodecFormat.Json](CodecFormat.Json()) { raw =>
       if raw.isBlank then DecodeResult.Value(None)
       else
         decode[UpdateProjectStatusRequest](raw) match
