@@ -166,7 +166,7 @@ function CreateProjectWizardForm({
 
         updateProject({
           projectId: editProjectId,
-          payload: patchPayload,
+          payload: { type: values.type, ...patchPayload },
         }, {
           onSuccess: () => {
             setSavedForResubmit(true);

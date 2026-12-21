@@ -353,7 +353,7 @@ it('возвращает из сводки бизнес-проекта к ред
   }))
 })
 
-it.fails('при правке названия передаёт обязательный для PATCH тип проекта без остальных полей', async () => {
+it('при правке названия передаёт обязательный для PATCH тип проекта без остальных полей', async () => {
   const { requests } = await editProject()
   await waitFor(() => expect(requests('POST /projects/project1/status/Pending')).toHaveLength(1))
   expect(requests('PATCH /projects/project1').map(r => r.body)).toEqual([{
@@ -457,4 +457,14 @@ it.fails.each([
   await user.click(screen.getByText('Сохранить черновик'))
   await waitFor(() => expect(requests(putDraft)).toHaveLength(1))
   expect(requests('POST /projects')).toHaveLength(0)
+})
+
+it('без изменений отправляет проект на повторную модерацию без пустого PATCH', async () => {
+  const { user, requests } = await visit(editPath, editing)
+  await screen.findByDisplayValue(meta.title)
+  await screen.findByRole('radio', { name: 'Веб' })
+  await user.click(screen.getByRole('button', { name: 'Проверка информации' }))
+  await user.click(await screen.findByText(submitLabel))
+  await waitFor(() => expect(requests('POST /projects/project1/status/Pending')).toHaveLength(1))
+  expect(requests('PATCH /projects/project1')).toHaveLength(0)
 })
