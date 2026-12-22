@@ -47,7 +47,7 @@
 }
 
 .active {
-  color: #198730
+  color: #198730;
 }
 
 .selector {
@@ -58,8 +58,4 @@
   transition: left 0.25s ease, width 0.25s ease, opacity 0.25s ease;
   pointer-events: none;
   z-index: 0;
-}
-
-.active .icon {
-  color: rgb(var(--green));
 }
