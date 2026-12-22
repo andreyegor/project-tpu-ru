@@ -74,13 +74,14 @@ object UpdateProfileMetaRequest:
       messengers <- c.get[Option[UpdateUserMessengers]]("messengers")
       portfolioLink <- UpdateUserMessengers.decodePatchField[Link](c, "portfolioLink")
       interests <- c.get[Option[SafeString[100, 500]]]("interests")
-    yield UpdateProfileMetaRequest(
-      bio = bio,
-      skills = skills,
-      messengers = messengers,
-      portfolioLink = portfolioLink,
-      interests = interests
-    )
+    yield
+      UpdateProfileMetaRequest(
+        bio = bio,
+        skills = skills,
+        messengers = messengers,
+        portfolioLink = portfolioLink,
+        interests = interests
+      )
   }
 
   given Schema[UpdateProfileMetaRequest] = Schema.derived

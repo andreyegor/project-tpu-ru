@@ -279,9 +279,10 @@ class ApplicationServiceSpec extends CatsEffectSuite, Stubs:
       _ = assert(second.isRight, s"Expected 2nd role in project to succeed, got $second")
       _ = appRepo.countPendingApplicationsInProject.returnsWith(EitherT.pure(2))
       third <- service.createApplication(studentId, req).value
-    yield third match
-      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "TOO_MANY_PROJECT_APPLICATIONS")
-      case other => fail(s"Expected TOO_MANY_PROJECT_APPLICATIONS, got $other")
+    yield
+      third match
+        case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "TOO_MANY_PROJECT_APPLICATIONS")
+        case other => fail(s"Expected TOO_MANY_PROJECT_APPLICATIONS, got $other")
 
   test("Sixth global application fails with TOO_MANY_ACTIVE_APPLICATIONS"):
     val appRepo = stub[ApplicationRepository[IO]]
