@@ -59,13 +59,6 @@ object ApplicationService:
               student <- EitherT.fromOption[F](user.roles.collectFirst { case s: Student => s },
                 ValidationError.Invalid("NOT_A_STUDENT", "User does not have a student profile"): AppError
               )
-              pendingCount <- applicationRepo.countPendingApplications(callerId).leftWiden[AppError]
-
-              _ <- EitherT.cond[F](
-                pendingCount < 5,
-                (),
-                ValidationError.Invalid("TOO_MANY_ACTIVE_APPLICATIONS", "You cannot have more than 5 active applications at the same time"): AppError
-              )
 
               project <- projectRepo.getProjectOwnerStatusByRoleId(req.roleId).leftWiden[AppError]
 
@@ -82,6 +75,34 @@ object ApplicationService:
                 project.status == ProjectStatus.Recruiting,
                 (),
                 ValidationError.Invalid("PROJECT_NOT_ACCEPTING", "Applications are only open for projects in recruiting status"): AppError
+              )
+
+              alreadyPending <- applicationRepo.hasPendingApplicationForRole(
+                callerId,
+                req.roleId,
+                ProjectRoleApplicationType.Application
+              ).leftWiden[AppError]
+
+              _ <- EitherT.cond[F](
+                !alreadyPending,
+                (),
+                RepositoryError.Conflict("APPLICATION_ALREADY_EXISTS", "Active application for this role already exists"): AppError
+              )
+
+              pendingCount <- applicationRepo.countPendingApplications(callerId).leftWiden[AppError]
+
+              _ <- EitherT.cond[F](
+                pendingCount < 5,
+                (),
+                ValidationError.Invalid("TOO_MANY_ACTIVE_APPLICATIONS", "You cannot have more than 5 active applications at the same time"): AppError
+              )
+
+              projectPendingCount <- applicationRepo.countPendingApplicationsInProject(callerId, project.projectId).leftWiden[AppError]
+
+              _ <- EitherT.cond[F](
+                projectPendingCount < 2,
+                (),
+                ValidationError.Invalid("TOO_MANY_PROJECT_APPLICATIONS", "You cannot apply to more than 2 roles in the same project"): AppError
               )
 
               hasFreeSpots <- projectRepo.hasFreeSpots(req.roleId).leftWiden[AppError]
@@ -104,7 +125,10 @@ object ApplicationService:
                 applicationType = ProjectRoleApplicationType.Application,
               )
 
-              _ <- applicationRepo.create(application).leftWiden[AppError]
+              _ <- applicationRepo.create(application).leftMap:
+                case _: RepositoryError.Conflict =>
+                  RepositoryError.Conflict("APPLICATION_ALREADY_EXISTS", "Active application for this role already exists"): AppError
+                case err => err: AppError
             } yield CreateApplicationResponse(application.applicationID)
 
           case ProjectRoleApplicationType.Invitation =>
@@ -147,6 +171,18 @@ object ApplicationService:
                 ValidationError.Invalid("PROJECT_NOT_ACCEPTING", "Invitations are only open for projects in recruiting status"): AppError
               )
 
+              alreadyInvited <- applicationRepo.hasPendingApplicationForRole(
+                studentId,
+                req.roleId,
+                ProjectRoleApplicationType.Invitation
+              ).leftWiden[AppError]
+
+              _ <- EitherT.cond[F](
+                !alreadyInvited,
+                (),
+                RepositoryError.Conflict("INVITATION_ALREADY_EXISTS", "Active invitation for this student and role already exists"): AppError
+              )
+
               hasFreeSpots <- projectRepo.hasFreeSpots(req.roleId).leftWiden[AppError]
 
               _ <- EitherT.cond[F](
@@ -167,7 +203,10 @@ object ApplicationService:
                 applicationType = ProjectRoleApplicationType.Invitation,
               )
 
-              _ <- applicationRepo.create(invitation).leftWiden[AppError]
+              _ <- applicationRepo.create(invitation).leftMap:
+                case _: RepositoryError.Conflict =>
+                  RepositoryError.Conflict("INVITATION_ALREADY_EXISTS", "Active invitation for this student and role already exists"): AppError
+                case err => err: AppError
             } yield CreateApplicationResponse(invitation.applicationID)
 
       override def listApplications(

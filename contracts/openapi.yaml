@@ -3798,6 +3798,15 @@ paths:
               example:
                 code: INSUFFICIENT_PERMISSIONS
                 msg: You do not have permission to do this.
+        '409':
+          description: Активная заявка или приглашение на эту роль уже существует.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: APPLICATION_ALREADY_EXISTS
+                msg: Active application for this role already exists
         '422':
           description: Заявка или роль не найдена.
           content:
@@ -3855,6 +3864,15 @@ paths:
               example:
                 code: INSUFFICIENT_PERMISSIONS
                 msg: You do not have permission to do this.
+        '409':
+          description: Активная заявка или приглашение на эту роль уже существует.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: APPLICATION_ALREADY_EXISTS
+                msg: Active application for this role already exists
         '422':
           description: Заявка или роль не найдена.
           content:
@@ -3912,6 +3930,15 @@ paths:
               example:
                 code: INSUFFICIENT_PERMISSIONS
                 msg: You do not have permission to do this.
+        '409':
+          description: Активная заявка или приглашение на эту роль уже существует.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPayload'
+              example:
+                code: APPLICATION_ALREADY_EXISTS
+                msg: Active application for this role already exists
         '422':
           description: Заявка или роль не найдена.
           content:
@@ -6040,7 +6067,7 @@ components:
           items:
             $ref: '#/components/schemas/UserRoleTypeSkillIds'
         messengers:
-          $ref: '#/components/schemas/UserMessengers'
+          $ref: '#/components/schemas/UpdateUserMessengers'
         portfolioLink:
           type: string
         interests:
@@ -6170,6 +6197,16 @@ components:
         tagName:
           type: string
         groupId:
+          type: string
+    UpdateUserMessengers:
+      title: UpdateUserMessengers
+      type: object
+      properties:
+        telegram:
+          type: string
+        vk:
+          type: string
+        element:
           type: string
     UploadResponse:
       title: UploadResponse

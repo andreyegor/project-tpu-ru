@@ -15,6 +15,7 @@ import java.time.Instant
 import ru.tpu.project.core.algebra.repository.project.*
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
@@ -42,20 +43,23 @@ sealed trait CreateProjectRequest:
   def otherPlatforms: List[ProjectPlatformLink]
 
   def toCreateProjectPayload(ownerId: UserId)(using now: Instant): Either[AppError, CreateProjectPayload] =
-    val domainRolesEither: Either[AppError, Set[ProjectRole]] = roles.toList.traverse { payload =>
-      ProjectRole.create(
-        roleId = ProjectRoleId.random,
-        roleType = ProjectRoleType(payload.roleTypeId, SafeString.trust("")),
-        placesCount = payload.placesCount,
-        minPlacesCount = payload.minPlacesCount,
-        places = Set.empty,
-        skills = payload.skillIds.map(id => Skill(id, SafeString.trust(""), payload.roleTypeId)),
-      )
-    }.map(_.toSet)
+    if roles.isEmpty || !roles.exists(_.placesCount > 0) then
+      Left(ValidationError.Invalid("ROLES_REQUIRED", "Project roles list must contain at least one role with a free spot"))
+    else
+      val domainRolesEither: Either[AppError, Set[ProjectRole]] = roles.toList.traverse { payload =>
+        ProjectRole.create(
+          roleId = ProjectRoleId.random,
+          roleType = ProjectRoleType(payload.roleTypeId, SafeString.trust("")),
+          placesCount = payload.placesCount,
+          minPlacesCount = payload.minPlacesCount,
+          places = Set.empty,
+          skills = payload.skillIds.map(id => Skill(id, SafeString.trust(""), payload.roleTypeId)),
+        )
+      }.map(_.toSet)
 
-    domainRolesEither.map { validRoles =>
-      toCreateSpecificProjectPayload(ownerId, validRoles)
-    }
+      domainRolesEither.map { validRoles =>
+        toCreateSpecificProjectPayload(ownerId, validRoles)
+      }
 
   protected def toCreateSpecificProjectPayload(ownerId: UserId, validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload
 

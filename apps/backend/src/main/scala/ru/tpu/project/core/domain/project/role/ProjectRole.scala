@@ -29,7 +29,11 @@ object ProjectRole:
     places: Set[UserId],
     skills: Set[Skill],
   ) =
-    if minPlacesCount <= placesCount then
+    if placesCount <= 0 then
+      Left(ValidationError.Invalid("INVALID_ROLE", "placesCount must be greater than 0"))
+    else if minPlacesCount < 0 || minPlacesCount > placesCount then
+      Left(ValidationError.Invalid("INVALID_ROLE", "minPlacesCount must be between 0 and placesCount"))
+    else
       Right(new ProjectRole(
         roleId,
         roleType,
@@ -38,8 +42,6 @@ object ProjectRole:
         places,
         skills,
       ))
-    else
-      Left(ValidationError.Invalid("INVALID_ROLE", "minPlacesCount should be less or equal placesCount"))
 
   given Encoder[ProjectRole] = deriveEncoder[ProjectRole]
   given Decoder[ProjectRole] = deriveDecoder[ProjectRole]

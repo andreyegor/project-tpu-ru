@@ -106,9 +106,12 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     override def findProjectIdsByApplicant(userId: UserId, offset: Int, limit: Int) = EitherT.pure((List.empty[ProjectId], 0L))
     override def findAllAppliedProjectIds(userId: UserId) = EitherT.pure(List.empty[ProjectId])
     override def countApplicantsByRole(projectId: ProjectId) = EitherT.pure(Map.empty[ProjectRoleId, Int])
+    override def countApplicantsByRoles(projectIds: List[ProjectId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
     override def findAppliedRoleIds(userId: UserId, projectId: ProjectId) = EitherT.pure(Set.empty[ProjectRoleId])
     override def isAcceptedInOtherProject(userId: UserId, excludeProjectId: ProjectId) = EitherT.pure(false)
     override def countPendingApplications(userId: UserId) = EitherT.pure(0)
+    override def countPendingApplicationsInProject(userId: UserId, projectId: ProjectId) = EitherT.pure(0)
+    override def hasPendingApplicationForRole(userId: UserId, roleId: ProjectRoleId, applicationType: ProjectRoleApplicationType) = EitherT.pure(false)
 
   val noopSkillsRepo: SkillsRepository[IO] = new SkillsRepository[IO]:
     override def create(skill: Skill) = EitherT.pure(1)
@@ -1204,3 +1207,180 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     assert(result.isRight)
     assertEquals(updatedStatus, Some(ProjectStatus.Recruiting))
     assertEquals(updatedComment, None)
+
+  test("createProject should fail with ROLES_REQUIRED when roles list is empty"):
+    val mockProjectRepo = new ProjectRepository[IO]:
+      override def create(p: CreateProjectPayload) = fail("Should not persist project without roles")
+      override def find(id: ProjectId) = EitherT.pure(None)
+      override def findTeam(id: ProjectId) = ???
+      override def findMany(ids: List[ProjectId]) = ???
+      override def findAllIds() = ???
+      override def delete(id: ProjectId) = ???
+      override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+      override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
+      override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
+      override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
+      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
+      override def hasFreeSpots(roleId: ProjectRoleId) = ???
+      override def findIdsByOwnerId(userId: UserId, offset: Int, limit: Int) = ???
+      override def findIdsByParticipantId(userId: UserId, offset: Int, limit: Int) = ???
+      override def findVectors(projectIds: List[ProjectId]) = EitherT.pure(List.empty)
+      override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
+      override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
+
+    val service = ProjectService.impl[IO](mockProjectRepo, noopUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
+    val result = service.createProject(managerId, createReq.copy(roles = Set.empty)).value.unsafeRunSync()
+
+    result match
+      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "ROLES_REQUIRED")
+      case other => fail(s"Expected ROLES_REQUIRED, got $other")
+
+  test("updateProjectStatus to Recruiting should fail with NO_AVAILABLE_ROLES when roles empty or all full"):
+    val adminId = UserId(99)
+    val adminUser = ownerUser.copy(userId = adminId)
+    val mockCaps = new CheckCapabilities[IO]:
+      def find(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanUpdateProjectStatus, UserCapability.CanReviewProjects) else Set.empty)
+      def isSubset(u: UserId, caps: Set[UserCapability]) = find(u).map(c => caps.subsetOf(c))
+      def subsetOrError(u: UserId, caps: Set[UserCapability]) =
+        isSubset(u, caps).flatMap(b => EitherT.cond(b, (), AccessError.Forbidden("INSUFFICIENT_PERMISSIONS", "Forbidden"): AppError))
+    val mockUserRepo = new UserRepository[IO]:
+      override def find(u: UserId) = EitherT.pure(if u == adminId then Some(adminUser) else None)
+      override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
+      override def setCustomProfilePicture(userId: UserId, profilePicture: Option[LimitedString[0, 2047]]) = ???
+      override def find(query: String, offset: Int, limit: Int) = ???
+      override def createOrUpdateRole[R <: Role](r: Role) = ???
+      override def deleteRole(r: Role) = ???
+      override def deleteRole(userId: UserId, roleObject: RoleObject) = ???
+      override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
+      override def findCapabilities(u: UserId) = find(u).map(_ => Set(UserCapability.CanUpdateProjectStatus, UserCapability.CanReviewProjects))
+      override def findMany(ids: List[UserId]) = ???
+      override def findVectors(userIds: List[UserId]) = EitherT.pure(List.empty)
+      override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
+      override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
+
+    val fullRole = ProjectRole.create(
+      ProjectRoleId.random,
+      ProjectRoleType(ProjectRoleTypeId.random, SafeString.trust("full")),
+      placesCount = 1,
+      minPlacesCount = 1,
+      places = Set(UserId(10)),
+      skills = Set.empty
+    ).toOption.get
+
+    def repoWith(p: Project) = new ProjectRepository[IO]:
+      override def find(id: ProjectId) = EitherT.pure(Some(p))
+      override def findTeam(id: ProjectId) = ???
+      override def findMany(ids: List[ProjectId]) = ???
+      override def findAllIds() = ???
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) =
+        fail("updateStatus must not be called when there are no free role spots")
+      override def create(p: CreateProjectPayload) = ???
+      override def delete(id: ProjectId) = ???
+      override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+      override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
+      override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
+      override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
+      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
+      override def hasFreeSpots(roleId: ProjectRoleId) = ???
+      override def findIdsByOwnerId(userId: UserId, offset: Int, limit: Int) = ???
+      override def findIdsByParticipantId(userId: UserId, offset: Int, limit: Int) = ???
+      override def findVectors(projectIds: List[ProjectId]) = EitherT.pure(List.empty)
+      override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
+      override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
+
+    val emptyRolesService = ProjectService.impl[IO](repoWith(existingProject.copy(roles = Set.empty)), mockUserRepo, mockCaps, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
+    val fullRolesService = ProjectService.impl[IO](repoWith(existingProject.copy(roles = Set(fullRole))), mockUserRepo, mockCaps, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
+
+    val emptyRes = emptyRolesService.updateProjectStatus(adminId, testProjectId, ProjectStatus.Recruiting, None).value.unsafeRunSync()
+    val fullRes = fullRolesService.updateProjectStatus(adminId, testProjectId, ProjectStatus.Recruiting, None).value.unsafeRunSync()
+
+    assertEquals(emptyRes.left.map(_.code), Left("NO_AVAILABLE_ROLES"))
+    assertEquals(fullRes.left.map(_.code), Left("NO_AVAILABLE_ROLES"))
+
+  test("searchProjects and getMyManagedProjects batch-load applicationsCount for every role"):
+    var batchCalls = 0
+    var lastBatchIds: List[ProjectId] = Nil
+    val batchAppRepo = new ApplicationRepository[IO]:
+      override def create(application: ProjectRoleApplication) = EitherT.pure(())
+      override def findById(id: ProjectRoleApplicationId) = EitherT.pure(None)
+      override def findAsStudent(userId: UserId, applicationType: Option[ProjectRoleApplicationType], status: Option[ProjectRoleApplicationStatus], projectId: Option[ProjectId], offset: Int, limit: Int) = EitherT.pure(FindUserApplicationsResult(List.empty, 0, offset, limit))
+      override def findAsOwner(ownerId: UserId, applicationType: Option[ProjectRoleApplicationType], status: Option[ProjectRoleApplicationStatus], projectId: Option[ProjectId], offset: Int, limit: Int) = EitherT.pure(FindUserApplicationsResult(List.empty, 0, offset, limit))
+      override def updateStatus(id: ProjectRoleApplicationId, status: ProjectRoleApplicationStatus) = EitherT.pure(())
+      override def approve(applicationId: ProjectRoleApplicationId, studentId: UserId, roleId: ProjectRoleId) = EitherT.pure((approved = false, hasFreeSpots = false))
+      override def closePendingForRole(roleId: ProjectRoleId) = EitherT.pure(())
+      override def findProjectIdsByApplicant(userId: UserId, offset: Int, limit: Int) = EitherT.pure((List.empty[ProjectId], 0L))
+      override def findAllAppliedProjectIds(userId: UserId) = EitherT.pure(List.empty[ProjectId])
+      override def countApplicantsByRole(projectId: ProjectId) = countApplicantsByRoles(List(projectId))
+      override def countApplicantsByRoles(projectIds: List[ProjectId]) =
+        batchCalls += 1
+        lastBatchIds = projectIds
+        EitherT.pure(Map(keptRoleId -> 1))
+      override def findAppliedRoleIds(userId: UserId, projectId: ProjectId) = EitherT.pure(Set.empty[ProjectRoleId])
+      override def isAcceptedInOtherProject(userId: UserId, excludeProjectId: ProjectId) = EitherT.pure(false)
+      override def countPendingApplications(userId: UserId) = EitherT.pure(0)
+      override def countPendingApplicationsInProject(userId: UserId, projectId: ProjectId) = EitherT.pure(0)
+      override def hasPendingApplicationForRole(userId: UserId, roleId: ProjectRoleId, applicationType: ProjectRoleApplicationType) = EitherT.pure(false)
+
+    val recruitingProject = existingProject.copy(status = ProjectStatus.Recruiting)
+    val searchClient = new ProjectSearchClient[IO]:
+      override def setupIndex = IO.unit
+      override def index(project: Project) = EitherT.pure(())
+      override def indexMany(projects: List[Project], vectors: Map[ProjectId, Array[Double]] = Map.empty) = EitherT.pure(())
+      override def delete(id: ProjectId) = EitherT.pure(())
+      override def search(query: ProjectSearchQuery, userVector: Option[Array[Double]] = None, restrictToIds: List[ProjectId] = List.empty) =
+        EitherT.pure(ProjectSearchResult(List(testProjectId), 1L))
+      override def getIndexStats = EitherT.pure(IndexStats(1, None))
+      override def getAllIds = EitherT.pure(List(testProjectId))
+
+    val repoMock = new ProjectRepository[IO]:
+      override def find(id: ProjectId) = EitherT.pure(Some(recruitingProject))
+      override def findTeam(id: ProjectId) = EitherT.pure(List.empty)
+      override def findMany(ids: List[ProjectId]) = EitherT.pure(List(recruitingProject))
+      override def findAllIds() = EitherT.pure(List(testProjectId))
+      override def findIdsByOwnerId(userId: UserId, offset: Int, limit: Int) = EitherT.pure((List(testProjectId), 1L))
+      override def findIdsByParticipantId(userId: UserId, offset: Int, limit: Int) = EitherT.pure((List.empty, 0L))
+      override def create(p: CreateProjectPayload) = ???
+      override def delete(id: ProjectId) = ???
+      override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
+      override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
+      override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
+      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
+      override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
+      override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
+      override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
+      override def hasFreeSpots(roleId: ProjectRoleId) = ???
+      override def findVectors(projectIds: List[ProjectId]) = EitherT.pure(List.empty)
+      override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
+      override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
+
+    val service = ProjectService.impl[IO](repoMock, noopUserRepo, mockCheckCapabilities, searchClient, noopLikeRepo, batchAppRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
+
+    val emptyQuery = ProjectSearchQuery(
+      q = "",
+      projectTypes = Nil,
+      statuses = Nil,
+      tagIds = Nil,
+      roleTypeIds = Nil,
+      userIds = Nil,
+      managerIds = Nil,
+      sort = ru.tpu.project.core.algebra.client.search.SearchSort.CreatedAtDesc,
+      offset = 0,
+      limit = 20,
+      onlyApplied = false
+    )
+    val searchRes = service.searchProjects(None, emptyQuery).value.unsafeRunSync()
+    assertEquals(batchCalls, 1)
+    assertEquals(lastBatchIds, List(testProjectId))
+    val searchRoles = searchRes.toOption.get.hits.head.roles
+    assertEquals(searchRoles.find(_.roleId == keptRoleId).map(_.applicationsCount), Some(1))
+    assertEquals(searchRoles.find(_.roleId == oldRoleId).map(_.applicationsCount), Some(0))
+
+    val managedRes = service.getMyManagedProjects(managerId, 0, 20).value.unsafeRunSync()
+    assertEquals(batchCalls, 2)
+    assertEquals(lastBatchIds, List(testProjectId))
+    val managedRoles = managedRes.toOption.get.hits.head.roles
+    assertEquals(managedRoles.find(_.roleId == keptRoleId).map(_.applicationsCount), Some(1))
+    assertEquals(managedRoles.find(_.roleId == oldRoleId).map(_.applicationsCount), Some(0))

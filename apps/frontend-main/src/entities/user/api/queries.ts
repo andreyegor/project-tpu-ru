@@ -73,8 +73,10 @@ export const useUpdateProfileMeta = () => {
       // exact: true оставлял кэш user(id) (свой публичный профиль, карточки
       // куратора) со старыми данными до конца сессии. Подметаем весь
       // by-id кэш вместе с me().
-      queryClient.invalidateQueries({ queryKey: queryKeys.me() })
-      queryClient.invalidateQueries({ queryKey: [...queryKeys.all, 'user'] })
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.me() }),
+        queryClient.invalidateQueries({ queryKey: [...queryKeys.all, 'user'] }),
+      ])
     }
   })
 }

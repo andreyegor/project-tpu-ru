@@ -333,3 +333,51 @@ class UserServiceSpec extends CatsEffectSuite:
     env.service.revokeRole(mockAdminId, mockAdminId, Curator).value.map { result =>
       assert(result.isRight)
     }
+
+  test("UpdateProfileMetaRequest tri-state JSON decoding distinguishes omitted, null, and string"):
+    import io.circe.parser.decode
+
+    val omitted = decode[UpdateProfileMetaRequest]("{}")
+    assertEquals(omitted, Right(UpdateProfileMetaRequest()))
+
+    val clearPortfolio = decode[UpdateProfileMetaRequest]("""{"portfolioLink": null}""")
+    assertEquals(clearPortfolio.map(_.portfolioLink), Right(Some(None)))
+    assertEquals(clearPortfolio.map(_.messengers), Right(None))
+
+    val clearTelegram = decode[UpdateProfileMetaRequest]("""{"messengers": {"telegram": null}}""")
+    assertEquals(
+      clearTelegram.map(_.messengers),
+      Right(Some(UpdateUserMessengers(telegram = Some(None), vk = None, element = None)))
+    )
+    assertEquals(clearTelegram.map(_.portfolioLink), Right(None))
+
+    val setTelegram = decode[UpdateProfileMetaRequest]("""{"messengers": {"telegram": "@valid_user"}}""")
+    assertEquals(
+      setTelegram.map(_.messengers.flatMap(_.telegram).flatten.map(_.value)),
+      Right(Some("@valid_user"))
+    )
+
+    val emptyTelegram = decode[UpdateProfileMetaRequest]("""{"messengers": {"telegram": ""}}""")
+    assert(emptyTelegram.isLeft, s"Expected decoding failure for empty telegram string, got $emptyTelegram")
+
+  test("updateProfileMeta propagates explicit null clearing and rejects element clearing"):
+    val env = new Env
+    env.userRepo.findByIdResult = _ => repoOk(Some(mockUser))
+
+    val clearReq = UpdateProfileMetaRequest(
+      messengers = Some(UpdateUserMessengers(telegram = Some(None))),
+      portfolioLink = Some(None)
+    )
+    val elementClearReq = UpdateProfileMetaRequest(
+      messengers = Some(UpdateUserMessengers(element = Some(None)))
+    )
+
+    for
+      ok <- env.service.updateProfileMeta(mockUserId, clearReq).value
+      _ = assert(ok.isRight)
+      savedMeta = env.userRepo.createOrUpdateCalls.headOption.flatMap(_.meta).get
+      _ = assertEquals(savedMeta.messengers.flatMap(_.telegram), Some(None))
+      _ = assertEquals(savedMeta.messengers.flatMap(_.vk), None)
+      _ = assertEquals(savedMeta.portfolioLink, Some(None))
+      rejected <- env.service.updateProfileMeta(mockUserId, elementClearReq).value
+    yield assertInvalidCode(rejected, "ELEMENT_READONLY")

@@ -32,6 +32,15 @@ object ApplicationErrors:
         case _ => false
       },
       oneOfVariantValueMatcher(fixedStatusError(
+        StatusCode.Conflict,
+        "Активная заявка или приглашение на эту роль уже существует.",
+        ErrorPayload("APPLICATION_ALREADY_EXISTS", "Active application for this role already exists")
+      )) {
+        case (_, p: ErrorPayload) =>
+          p.code == "APPLICATION_ALREADY_EXISTS" || p.code == "INVITATION_ALREADY_EXISTS"
+        case _ => false
+      },
+      oneOfVariantValueMatcher(fixedStatusError(
         StatusCode.BadRequest,
         "Ошибка валидации.",
         ErrorPayload("ROLE_FULL", "No free spots available on this role")
@@ -39,7 +48,7 @@ object ApplicationErrors:
         case (_, p: ErrorPayload) =>
           p.code == "ROLE_FULL" || p.code == "PROJECT_NOT_ACCEPTING" ||
           p.code == "INVALID_STATUS" || p.code == "INVALID_APPLICATION_STATUS" ||
-          p.code == "TOO_MANY_ACTIVE_APPLICATIONS"
+          p.code == "TOO_MANY_ACTIVE_APPLICATIONS" || p.code == "TOO_MANY_PROJECT_APPLICATIONS"
         case _ => false
       },
       oneOfDefaultVariant(statusCode.and(jsonBody[ErrorPayload]))

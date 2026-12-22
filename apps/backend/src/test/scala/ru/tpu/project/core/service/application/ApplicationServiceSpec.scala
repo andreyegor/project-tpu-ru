@@ -109,6 +109,7 @@ class ApplicationServiceSpec extends CatsEffectSuite, Stubs:
     val projectRepo = stub[ProjectRepository[IO]]
 
     var created: Option[ProjectRoleApplication] = None
+    appRepo.hasPendingApplicationForRole.returnsWith(EitherT.pure(false))
     appRepo.create.returns: app =>
       created = Some(app)
       EitherT.pure(())
@@ -217,3 +218,127 @@ class ApplicationServiceSpec extends CatsEffectSuite, Stubs:
     service.createApplication(studentId, req).value.map:
       case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "WRONG_COURSE")
       case other => fail(s"Expected WRONG_COURSE, got $other")
+
+  test("Application fails with APPLICATION_ALREADY_EXISTS when pending application for same role exists"):
+    val appRepo = stub[ApplicationRepository[IO]]
+    val projectRepo = stub[ProjectRepository[IO]]
+
+    appRepo.hasPendingApplicationForRole.returnsWith(EitherT.pure(true))
+    projectRepo.getProjectOwnerStatusByRoleId.returnsWith(
+      EitherT.pure((ownerId = mentorId, projectId = projectId, status = ProjectStatus.Recruiting, projectType = ProjectType.Study))
+    )
+
+    val userRepo = userRepoWith(Map(studentId -> makeUser(studentId, Set(studentRole(studentId, Course.First)))))
+    val service = ApplicationService.impl[IO](appRepo, projectRepo, userRepo, checkCaps(Map(studentId -> Set(UserCapability.CanApplyOnProjectRoles))))
+
+    val req = CreateApplicationRequest(roleId, ProjectRoleApplicationType.Application, None)
+    service.createApplication(studentId, req).value.map:
+      case Left(RepositoryError.Conflict(code, _)) => assertEquals(code, "APPLICATION_ALREADY_EXISTS")
+      case other => fail(s"Expected APPLICATION_ALREADY_EXISTS, got $other")
+
+  test("Concurrent DB conflict on application create maps to APPLICATION_ALREADY_EXISTS"):
+    val appRepo = stub[ApplicationRepository[IO]]
+    val projectRepo = stub[ProjectRepository[IO]]
+
+    appRepo.hasPendingApplicationForRole.returnsWith(EitherT.pure(false))
+    appRepo.countPendingApplications.returnsWith(EitherT.pure(0))
+    appRepo.countPendingApplicationsInProject.returnsWith(EitherT.pure(0))
+    appRepo.create.returnsWith(EitherT.leftT(RepositoryError.Conflict("CONFLICT", "Unique constraint violated")))
+    projectRepo.getProjectOwnerStatusByRoleId.returnsWith(
+      EitherT.pure((ownerId = mentorId, projectId = projectId, status = ProjectStatus.Recruiting, projectType = ProjectType.Study))
+    )
+    projectRepo.hasFreeSpots.returnsWith(EitherT.pure(true))
+
+    val userRepo = userRepoWith(Map(studentId -> makeUser(studentId, Set(studentRole(studentId, Course.First)))))
+    val service = ApplicationService.impl[IO](appRepo, projectRepo, userRepo, checkCaps(Map(studentId -> Set(UserCapability.CanApplyOnProjectRoles))))
+
+    val req = CreateApplicationRequest(roleId, ProjectRoleApplicationType.Application, None)
+    service.createApplication(studentId, req).value.map:
+      case Left(RepositoryError.Conflict(code, _)) => assertEquals(code, "APPLICATION_ALREADY_EXISTS")
+      case other => fail(s"Expected APPLICATION_ALREADY_EXISTS, got $other")
+
+  test("Second role in same project succeeds, third fails with TOO_MANY_PROJECT_APPLICATIONS"):
+    val appRepo = stub[ApplicationRepository[IO]]
+    val projectRepo = stub[ProjectRepository[IO]]
+
+    appRepo.hasPendingApplicationForRole.returnsWith(EitherT.pure(false))
+    appRepo.countPendingApplications.returnsWith(EitherT.pure(1))
+    appRepo.countPendingApplicationsInProject.returnsWith(EitherT.pure(1))
+    appRepo.create.returnsWith(EitherT.pure(()))
+    projectRepo.getProjectOwnerStatusByRoleId.returnsWith(
+      EitherT.pure((ownerId = mentorId, projectId = projectId, status = ProjectStatus.Recruiting, projectType = ProjectType.Study))
+    )
+    projectRepo.hasFreeSpots.returnsWith(EitherT.pure(true))
+
+    val userRepo = userRepoWith(Map(studentId -> makeUser(studentId, Set(studentRole(studentId, Course.First)))))
+    val service = ApplicationService.impl[IO](appRepo, projectRepo, userRepo, checkCaps(Map(studentId -> Set(UserCapability.CanApplyOnProjectRoles))))
+
+    val req = CreateApplicationRequest(roleId, ProjectRoleApplicationType.Application, None)
+    for
+      second <- service.createApplication(studentId, req).value
+      _ = assert(second.isRight, s"Expected 2nd role in project to succeed, got $second")
+      _ = appRepo.countPendingApplicationsInProject.returnsWith(EitherT.pure(2))
+      third <- service.createApplication(studentId, req).value
+    yield third match
+      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "TOO_MANY_PROJECT_APPLICATIONS")
+      case other => fail(s"Expected TOO_MANY_PROJECT_APPLICATIONS, got $other")
+
+  test("Sixth global application fails with TOO_MANY_ACTIVE_APPLICATIONS"):
+    val appRepo = stub[ApplicationRepository[IO]]
+    val projectRepo = stub[ProjectRepository[IO]]
+
+    appRepo.hasPendingApplicationForRole.returnsWith(EitherT.pure(false))
+    appRepo.countPendingApplications.returnsWith(EitherT.pure(5))
+    projectRepo.getProjectOwnerStatusByRoleId.returnsWith(
+      EitherT.pure((ownerId = mentorId, projectId = projectId, status = ProjectStatus.Recruiting, projectType = ProjectType.Study))
+    )
+
+    val userRepo = userRepoWith(Map(studentId -> makeUser(studentId, Set(studentRole(studentId, Course.First)))))
+    val service = ApplicationService.impl[IO](appRepo, projectRepo, userRepo, checkCaps(Map(studentId -> Set(UserCapability.CanApplyOnProjectRoles))))
+
+    val req = CreateApplicationRequest(roleId, ProjectRoleApplicationType.Application, None)
+    service.createApplication(studentId, req).value.map:
+      case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "TOO_MANY_ACTIVE_APPLICATIONS")
+      case other => fail(s"Expected TOO_MANY_ACTIVE_APPLICATIONS, got $other")
+
+  test("Duplicate pending invitation fails with INVITATION_ALREADY_EXISTS"):
+    val appRepo = stub[ApplicationRepository[IO]]
+    val projectRepo = stub[ProjectRepository[IO]]
+
+    appRepo.hasPendingApplicationForRole.returnsWith(EitherT.pure(true))
+    projectRepo.getProjectOwnerStatusByRoleId.returnsWith(
+      EitherT.pure((ownerId = mentorId, projectId = projectId, status = ProjectStatus.Recruiting, projectType = ProjectType.Study))
+    )
+
+    val userRepo = userRepoWith(
+      Map(
+        mentorId -> makeUser(mentorId, Set(Mentor(mentorId))),
+        studentId -> makeUser(studentId, Set(studentRole(studentId, Course.Second)))
+      )
+    )
+    val service = ApplicationService.impl[IO](appRepo, projectRepo, userRepo, checkCaps(Map(mentorId -> Set(UserCapability.CanManageOwnProjectsApplications))))
+
+    val req = CreateApplicationRequest(roleId, ProjectRoleApplicationType.Invitation, Some(studentId))
+    service.createApplication(mentorId, req).value.map:
+      case Left(RepositoryError.Conflict(code, _)) => assertEquals(code, "INVITATION_ALREADY_EXISTS")
+      case other => fail(s"Expected INVITATION_ALREADY_EXISTS, got $other")
+
+  test("Re-applying succeeds when no pending application exists for the role"):
+    val appRepo = stub[ApplicationRepository[IO]]
+    val projectRepo = stub[ProjectRepository[IO]]
+
+    appRepo.hasPendingApplicationForRole.returnsWith(EitherT.pure(false))
+    appRepo.countPendingApplications.returnsWith(EitherT.pure(0))
+    appRepo.countPendingApplicationsInProject.returnsWith(EitherT.pure(0))
+    appRepo.create.returnsWith(EitherT.pure(()))
+    projectRepo.getProjectOwnerStatusByRoleId.returnsWith(
+      EitherT.pure((ownerId = mentorId, projectId = projectId, status = ProjectStatus.Recruiting, projectType = ProjectType.Study))
+    )
+    projectRepo.hasFreeSpots.returnsWith(EitherT.pure(true))
+
+    val userRepo = userRepoWith(Map(studentId -> makeUser(studentId, Set(studentRole(studentId, Course.First)))))
+    val service = ApplicationService.impl[IO](appRepo, projectRepo, userRepo, checkCaps(Map(studentId -> Set(UserCapability.CanApplyOnProjectRoles))))
+
+    val req = CreateApplicationRequest(roleId, ProjectRoleApplicationType.Application, None)
+    service.createApplication(studentId, req).value.map: result =>
+      assert(result.isRight, s"Expected re-apply to succeed, got $result")

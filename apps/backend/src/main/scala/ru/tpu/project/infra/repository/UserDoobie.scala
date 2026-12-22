@@ -196,9 +196,9 @@ object UserDoobie:
         val telegramProvided = u.meta.flatMap(_.messengers).flatMap(_.telegram).isDefined
         val vkProvided = u.meta.flatMap(_.messengers).flatMap(_.vk).isDefined
         val elementProvided = u.meta.flatMap(_.messengers).flatMap(_.element).isDefined
-        val telegramValue = u.meta.flatMap(_.messengers).flatMap(_.telegram).map(_.value)
-        val vkValue = u.meta.flatMap(_.messengers).flatMap(_.vk).map(_.value)
-        val elementValue = u.meta.flatMap(_.messengers).flatMap(_.element).map(_.value)
+        val telegramValue = u.meta.flatMap(_.messengers).flatMap(_.telegram).flatten.map(_.value)
+        val vkValue = u.meta.flatMap(_.messengers).flatMap(_.vk).flatten.map(_.value)
+        val elementValue = u.meta.flatMap(_.messengers).flatMap(_.element).flatten.map(_.value)
         val portfolioLinkProvided = u.meta.flatMap(_.portfolioLink).isDefined
         val portfolioLinkValue = u.meta.flatMap(_.portfolioLink).flatten.map(_.value)
         val interestsProvided = u.meta.flatMap(_.interests).isDefined

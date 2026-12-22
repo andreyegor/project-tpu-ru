@@ -28,7 +28,9 @@ const useCreateApplication = () => {
     mutationFn: (roleId: string) => createApplication({ roleId, type: 'Application' }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: applicationKeys.lists() })
+      queryClient.invalidateQueries({ queryKey: projectQueryKeys.lists() })
       queryClient.invalidateQueries({ queryKey: projectQueryKeys.appliedList() })
+      queryClient.invalidateQueries({ queryKey: [...projectQueryKeys.all, 'detail'] })
     }
   })
 };
@@ -41,8 +43,10 @@ const useUpdateApplicationStatus = () => {
       updateApplicationStatus(applicationId, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: applicationKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: projectQueryKeys.lists() });
       queryClient.invalidateQueries({ queryKey: projectQueryKeys.appliedList() });
       queryClient.invalidateQueries({ queryKey: projectQueryKeys.participatingList() });
+      queryClient.invalidateQueries({ queryKey: [...projectQueryKeys.all, 'detail'] });
     },
   });
 };

@@ -23,14 +23,15 @@ const formatSocialLink = (input: string): string => {
 };
 
 export function LinkModal({ isOpen, onClose, onSubmit, onDelete, firstValue = '', typeLink }: LinkModalProps) {
-  const [value, setValue] = useState(() => formatSocialLink(firstValue))
+  const normalizedFirst = formatSocialLink(firstValue);
+  const [value, setValue] = useState(() => normalizedFirst)
   const [isPending, setIsPending] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   useEffect(() => {
     setValue(formatSocialLink(firstValue || ''));
     setErrorMessage(null);
-  }, [firstValue]);
+  }, [firstValue, isOpen]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawValue = e.target.value;
@@ -44,6 +45,7 @@ export function LinkModal({ isOpen, onClose, onSubmit, onDelete, firstValue = ''
 
     const formatted = formatSocialLink(rawValue);
     setValue(formatted);
+    if (errorMessage) setErrorMessage(null);
   };
 
   const handleFocus = () => {
@@ -58,12 +60,14 @@ export function LinkModal({ isOpen, onClose, onSubmit, onDelete, firstValue = ''
     }
   };
 
+  const normalizedCurrent = value === '@' ? '' : value;
+
   const handleSubmit = async () => {
-    const finalValue = value === '@' ? '' : value;
+    if (isPending) return;
     setErrorMessage(null);
     setIsPending(true);
     try {
-      await onSubmit(finalValue);
+      await onSubmit(normalizedCurrent);
       onClose();
     } catch {
       setErrorMessage('Не удалось сохранить контакт. Попробуйте ещё раз.');
@@ -73,6 +77,7 @@ export function LinkModal({ isOpen, onClose, onSubmit, onDelete, firstValue = ''
   }
 
   const handleDelete = async () => {
+    if (isPending) return;
     setErrorMessage(null);
     setIsPending(true);
     try {
@@ -92,12 +97,12 @@ export function LinkModal({ isOpen, onClose, onSubmit, onDelete, firstValue = ''
           <h3>
             {typeLink}
           </h3>
-          {
+          {Boolean(firstValue) && (
             <DeleteButton
               onClick={() => void handleDelete()}
               textButton={'Удалить'}
             />
-          }
+          )}
 
         </div>
       </Modal.SpecialBlock>
@@ -127,7 +132,7 @@ export function LinkModal({ isOpen, onClose, onSubmit, onDelete, firstValue = ''
           />
           <FilledButton
             onClick={() => void handleSubmit()}
-            disabled={firstValue === value || isPending}
+            disabled={normalizedCurrent === normalizedFirst || isPending}
             textButton={isPending ? 'Сохранение...' : 'Сохранить изменения'}
           />
         </div>

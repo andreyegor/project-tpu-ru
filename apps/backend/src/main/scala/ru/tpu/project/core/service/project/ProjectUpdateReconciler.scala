@@ -119,7 +119,17 @@ object ProjectUpdateReconciler:
           val toUpdateOpt = incomingRolesOpt.map(_.filter(_.roleId.isDefined).map(r =>
             (r.roleId.get, RoleUpdateData(r.placesCount, r.minPlacesCount, r.roleTypeId))
           ))
+          val rolesToValidate = toInsertOpt.getOrElse(Nil) ++ toUpdateOpt.fold(Nil)(_.map(_._2))
+          val invalidRole = rolesToValidate.find(r => r.placesCount <= 0 || r.minPlacesCount < 0 || r.minPlacesCount > r.placesCount)
           for
+            _ <- EitherT.cond[F](
+              invalidRole.isEmpty,
+              (),
+              ValidationError.Invalid(
+                "INVALID_ROLE",
+                "placesCount must be greater than 0 and minPlacesCount must be between 0 and placesCount"
+              ): AppError
+            )
             _ <- EitherT.cond[F](
               unknownRoleIds.isEmpty,
               (),

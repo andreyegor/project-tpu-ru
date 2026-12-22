@@ -24,7 +24,9 @@ object DtoUserUpdate:
           lastName = Some(apiUserData.lastName),
           patronym = apiUserData.patronym,
           messengers = Some(
-            UserMessengers.empty.copy(element = UserMessengers.elementFromEmail(apiUserData.email))
+            DtoUserUpdateMessengers(
+              element = UserMessengers.elementFromEmail(apiUserData.email).map(Some(_))
+            )
           )
         )
       )

@@ -17,6 +17,7 @@ import ru.tpu.project.core.domain.user.roles.RoleObject
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.roles.admin.Admin
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
+import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdateMessengers
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdateMeta
 import ru.tpu.project.core.service.common.CheckCapabilities
 
@@ -82,7 +83,13 @@ object UserService:
             meta = Some(DtoUserUpdateMeta(
               bio = updateReq.bio,
               skillIds = updateReq.skills,
-              messengers = updateReq.messengers,
+              messengers = updateReq.messengers.map(m =>
+                DtoUserUpdateMessengers(
+                  telegram = m.telegram,
+                  vk = m.vk,
+                  element = m.element
+                )
+              ),
               portfolioLink = updateReq.portfolioLink,
               interests = updateReq.interests,
             ))

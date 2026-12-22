@@ -197,7 +197,8 @@ object ProjectService:
             case ProjectStatus.Recruiting | ProjectStatus.RecruitmentCompleted | ProjectStatus.InProgress =>
               for {
                 _ <- proposalService.submitProposal(userId, projectId, req)
-              } yield ProjectResponse.fromProject(existingProject, hasPendingProposal = Some(true))
+                applicationCountsByRole <- applicationRepo.countApplicantsByRole(projectId).leftWiden[AppError]
+              } yield ProjectResponse.fromProject(existingProject, applicationCountsByRole = applicationCountsByRole, hasPendingProposal = Some(true))
 
             case other =>
               EitherT.leftT[F, ProjectResponse](ValidationError.Invalid("INVALID_PROJECT_STATUS", s"Cannot update project in status $other"): AppError)
@@ -255,6 +256,7 @@ object ProjectService:
                 r <- searchClient.search(effectiveQuery, userVector, appliedProjectIds).leftWiden[AppError]
               } yield r
           projects <- projectRepo.findMany(result.ids).leftWiden[AppError]
+          applicationCountsByRole <- applicationRepo.countApplicantsByRoles(projects.map(_.id)).leftWiden[AppError]
           userSkills <- (callerId, effectiveQuery.sort) match
             case (Some(uid), SearchSort.Relevance) =>
               userRepo.find(uid).leftWiden[AppError].map(_.map(_.meta.skills).getOrElse(List.empty))
@@ -268,6 +270,7 @@ object ProjectService:
               ProjectResponse.fromProject(
                 p,
                 callerId.map(_ => likedIds.contains(p.id)),
+                applicationCountsByRole = applicationCountsByRole,
                 roleRelevance = roleRelevance(p, userSkills)
               )
             ),
@@ -323,6 +326,18 @@ object ProjectService:
             (),
             ValidationError.Invalid("INVALID_STATUS_TRANSITION", s"Cannot transition project status from ${project.status} to $status as ${user.meta.firstName}, ${user.meta.lastName}, (${user.userId})"): AppError
           )
+
+          _ <- if status == ProjectStatus.Recruiting then
+            val hasFreeRoleSpot = project.roles.exists(r => r.placesCount > r.places.size)
+            EitherT.cond[F](
+              hasFreeRoleSpot,
+              (),
+              ValidationError.Invalid(
+                "NO_AVAILABLE_ROLES",
+                "Cannot open recruitment: project roles list must contain at least one role with a free spot"
+              ): AppError
+            )
+          else EitherT.pure[F, AppError](())
 
           nowOpt <- if status == ProjectStatus.Recruiting then
             EitherT.liftF(Clock[F].realTimeInstant).map(Some(_))
@@ -406,9 +421,16 @@ object ProjectService:
         for {
           projects <- projectRepo.findMany(ids).leftWiden[AppError]
           likedIds <- likeRepo.likedProjectIds(userId, projects.map(_.id)).leftWiden[AppError]
+          applicationCountsByRole <- applicationRepo.countApplicantsByRoles(projects.map(_.id)).leftWiden[AppError]
         } yield
           ProjectSearchResponse(
-            hits = projects.map(p => ProjectResponse.fromProject(p, Some(likedIds.contains(p.id)))),
+            hits = projects.map(p =>
+              ProjectResponse.fromProject(
+                p,
+                Some(likedIds.contains(p.id)),
+                applicationCountsByRole = applicationCountsByRole
+              )
+            ),
             total = total,
             offset = offset,
             limit = limit
@@ -418,9 +440,16 @@ object ProjectService:
         for {
           (ids, total) <- likeRepo.findAllLikedIds(userId, offset, limit).leftWiden[AppError]
           projects <- projectRepo.findMany(ids).leftWiden[AppError]
+          applicationCountsByRole <- applicationRepo.countApplicantsByRoles(projects.map(_.id)).leftWiden[AppError]
         } yield
           ProjectSearchResponse(
-            hits = projects.map(p => ProjectResponse.fromProject(p, Some(true))),
+            hits = projects.map(p =>
+              ProjectResponse.fromProject(
+                p,
+                Some(true),
+                applicationCountsByRole = applicationCountsByRole
+              )
+            ),
             total = total,
             offset = offset,
             limit = limit

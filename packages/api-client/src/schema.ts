@@ -1737,7 +1737,7 @@ export interface components {
         UpdateProfileMetaRequest: {
             bio?: string;
             skills?: components["schemas"]["UserRoleTypeSkillIds"][];
-            messengers?: components["schemas"]["UserMessengers"];
+            messengers?: components["schemas"]["UpdateUserMessengers"];
             portfolioLink?: string;
             interests?: string;
         };
@@ -1793,6 +1793,12 @@ export interface components {
             tagId: string;
             tagName: string;
             groupId: string;
+        };
+        /** UpdateUserMessengers */
+        UpdateUserMessengers: {
+            telegram?: string;
+            vk?: string;
+            element?: string;
         };
         /** UploadResponse */
         UploadResponse: {
@@ -6708,6 +6714,21 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorPayload"];
                 };
             };
+            /** @description Активная заявка или приглашение на эту роль уже существует. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "APPLICATION_ALREADY_EXISTS",
+                     *       "msg": "Active application for this role already exists"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorPayload"];
+                };
+            };
             /** @description Заявка или роль не найдена. */
             422: {
                 headers: {
@@ -6788,6 +6809,21 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorPayload"];
                 };
             };
+            /** @description Активная заявка или приглашение на эту роль уже существует. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "APPLICATION_ALREADY_EXISTS",
+                     *       "msg": "Active application for this role already exists"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorPayload"];
+                };
+            };
             /** @description Заявка или роль не найдена. */
             422: {
                 headers: {
@@ -6859,6 +6895,21 @@ export interface operations {
                      * @example {
                      *       "code": "INSUFFICIENT_PERMISSIONS",
                      *       "msg": "You do not have permission to do this."
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorPayload"];
+                };
+            };
+            /** @description Активная заявка или приглашение на эту роль уже существует. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "APPLICATION_ALREADY_EXISTS",
+                     *       "msg": "Active application for this role already exists"
                      *     }
                      */
                     "application/json": components["schemas"]["ErrorPayload"];
