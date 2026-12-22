@@ -7,8 +7,13 @@
   color: white;
 }
 
-.body svg {
-  fill: white;
+.icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: block;
+  color: currentColor;
+  transition: color 0.3s;
 }
 
 .button {
@@ -55,7 +60,6 @@
   z-index: 0;
 }
 
-.active svg {
-  fill: rgb(var(--green));
-  transition: fill 0.3s;
+.active .icon {
+  color: rgb(var(--green));
 }

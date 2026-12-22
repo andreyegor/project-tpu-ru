@@ -13,15 +13,27 @@ export type StudentScoreResponse = components['schemas']['StudentScoreResponse']
 // Each application supplies its existing Axios instance, including session refresh and error handling.
 interface Transport {
   get<T>(url: string, config?: { params: GetUsersRequest }): Promise<{ data: T }>
-  post(url: string, body?: OAuthExchangeParams): Promise<unknown>
+  post(url: string, body?: OAuthExchangeParams, config?: { timeout?: number }): Promise<unknown>
+}
+
+export interface UserClientOptions {
+  loginTimeoutMs?: number
 }
 
 type UserEndpoints = Record<'LOGIN' | 'LOGOUT' | 'STATUS' | 'USERS', string>
 
-export function createUserClient(http: Transport, endpoints: UserEndpoints) {
+export function createUserClient(
+  http: Transport,
+  endpoints: UserEndpoints,
+  options?: UserClientOptions
+) {
   return {
     login: async (params: OAuthExchangeParams): Promise<void> => {
-      await http.post(endpoints.LOGIN, params)
+      if (options?.loginTimeoutMs !== undefined) {
+        await http.post(endpoints.LOGIN, params, { timeout: options.loginTimeoutMs })
+      } else {
+        await http.post(endpoints.LOGIN, params)
+      }
     },
     logout: async (): Promise<void> => {
       await http.post(endpoints.LOGOUT)

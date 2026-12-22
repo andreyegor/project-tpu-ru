@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom'
-import { useEffect, useState } from 'react'
+import { type ComponentType, type SVGProps, useEffect, useState } from 'react'
 import clsx from 'clsx'
 import { useMediaQuery } from 'usehooks-ts'
 import { Link, NavLink, useLocation } from 'react-router-dom'
@@ -15,7 +15,19 @@ import {
   type UserSwitchableRole
 } from '@/entities/user'
 import { assertNever } from '@/shared/lib'
-import { ChevronRightIcon, QuestionIcon } from '@/shared/ui/icons'
+import {
+  ChevronRightIcon,
+  MenuAllProjectsIcon,
+  MenuFavoritesIcon,
+  MenuGradingIcon,
+  MenuInProgressIcon,
+  MenuModerationIcon,
+  MenuMyApplicationsIcon,
+  MenuMyProjectsIcon,
+  MenuRecruitmentIcon,
+  MenuTeamApplicationsIcon,
+  QuestionIcon
+} from '@/shared/ui/icons'
 import { MOBILE_BREAKPOINT } from '@/shared/lib/hooks'
 import { PopupMenu } from '@/shared/ui/popup-menu'
 import { ROUTES } from '@/shared/config'
@@ -27,6 +39,7 @@ type RoleSection = {
   subSections: {
     title: string
     route: string
+    icon: ComponentType<SVGProps<SVGSVGElement>>
     notification?: {
       isActive: boolean
       count?: number
@@ -41,9 +54,9 @@ const getRoleSection = (roleType: UserSwitchableRole['type']): RoleSection => {
         id: 'project-activities',
         title: 'Проектная деятельность',
         subSections: [
-          { title: 'Мои проекты', route: ROUTES.ACTIVITY.MY_PROJECTS },
-          { title: 'Мои отклики', route: ROUTES.ACTIVITY.MY_APPLICATIONS },
-          { title: 'Понравившиеся', route: ROUTES.ACTIVITY.FAVORITES }
+          { title: 'Мои проекты', route: ROUTES.ACTIVITY.MY_PROJECTS, icon: MenuMyProjectsIcon },
+          { title: 'Мои отклики', route: ROUTES.ACTIVITY.MY_APPLICATIONS, icon: MenuMyApplicationsIcon },
+          { title: 'Понравившиеся', route: ROUTES.ACTIVITY.FAVORITES, icon: MenuFavoritesIcon }
         ]
       }
     case 'Curator':
@@ -51,9 +64,9 @@ const getRoleSection = (roleType: UserSwitchableRole['type']): RoleSection => {
         id: 'project-management',
         title: 'Управление проектами',
         subSections: [
-          { title: 'Все проекты', route: ROUTES.MANAGE.PROJECTS },
-          { title: 'Отклики и команда', route: ROUTES.MANAGE.TEAMS },
-          { title: 'Оценка участников', route: ROUTES.MANAGE.GRADES }
+          { title: 'Все проекты', route: ROUTES.MANAGE.PROJECTS, icon: MenuAllProjectsIcon },
+          { title: 'Отклики и команда', route: ROUTES.MANAGE.TEAMS, icon: MenuTeamApplicationsIcon },
+          { title: 'Оценка участников', route: ROUTES.MANAGE.GRADES, icon: MenuGradingIcon }
         ]
       }
 
@@ -63,7 +76,7 @@ const getRoleSection = (roleType: UserSwitchableRole['type']): RoleSection => {
         title: 'Модерация',
         subSections: [
           // Жалобы пока не реализованы — пункт не показываем.
-          { title: 'Модерация проектов', route: ROUTES.MODERATION.PROJECTS }
+          { title: 'Модерация проектов', route: ROUTES.MODERATION.PROJECTS, icon: MenuModerationIcon }
         ]
       }
 
@@ -137,13 +150,16 @@ export function PopUpNavigation() {
                 let count = notification?.count
                 if (count && count >= 100) count = undefined
                 const isActive = location.pathname + location.hash === subSection.route
+                const SubIcon = subSection.icon
                 return (
                   <NavLink
                     to={subSection.route}
                     key={subSection.title}
                     className={clsx(styles.subSection, styles.link, isActive && styles.active)}
                   >
-                    <span className={styles.icon} />
+                    <span className={styles.icon} aria-hidden="true">
+                      <SubIcon />
+                    </span>
                     <p className={styles.title}>{subSection.title}</p>
                     {notification?.isActive && <span className={clsx(styles.notification, count && styles.numeric)}>{count}</span>}
                   </NavLink>
@@ -165,7 +181,9 @@ export function PopUpNavigation() {
               location.pathname + location.hash === ROUTES.PROJECTS.RECRUITMENT && styles.active
             )}
           >
-            <span className={styles.icon} />
+            <span className={styles.icon} aria-hidden="true">
+              <MenuRecruitmentIcon />
+            </span>
             <p className={styles.title}>Набор</p>
           </NavLink>
           <NavLink
@@ -176,7 +194,9 @@ export function PopUpNavigation() {
               location.pathname + location.hash === ROUTES.PROJECTS.IN_PROGRESS && styles.active
             )}
           >
-            <span className={styles.icon} />
+            <span className={styles.icon} aria-hidden="true">
+              <MenuInProgressIcon />
+            </span>
             <p className={styles.title}>В работе</p>
           </NavLink>
         </div>
