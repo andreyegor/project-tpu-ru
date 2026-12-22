@@ -203,7 +203,7 @@ export const useProjectWizard = ({ onSubmit, defaultValues, restoreValues, isDra
 
       try {
         const currentGroup = await getCurrentCheckpoints();
-        if (currentGroup?.id) {
+        if (currentGroup?.id && !form.state.values.checkpoints) {
           form.setFieldValue('checkpoints', currentGroup.id);
         }
       } catch (e) {

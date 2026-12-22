@@ -124,7 +124,7 @@ object ApplicationService:
                 AccessError.Forbidden("ACCESS_DENIED", "You can only invite to your own projects"): AppError
               )
 
-              user <- userRepo.find(callerId).leftWiden[AppError]
+              user <- userRepo.find(studentId).leftWiden[AppError]
                 .subflatMap(_.toRight(RepositoryError.NotFound("USER_NOT_FOUND", "User not found"): AppError))
 
               student <- EitherT.fromOption[F](user.roles.collectFirst { case s: Student => s },

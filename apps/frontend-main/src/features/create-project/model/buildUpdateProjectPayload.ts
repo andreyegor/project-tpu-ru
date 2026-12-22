@@ -123,5 +123,11 @@ export function buildUpdateProjectPayload(
     payload.otherPlatforms = nextDto.otherPlatforms ?? []
   }
 
+  // UpdateProjectRequest на сервере декодируется по дискриминатору "type".
+  // При непустом PATCH-запросе передаём актуальный тип всегда.
+  if (Object.keys(payload).length > 0) {
+    payload.type = nextDto.type
+  }
+
   return payload
 }

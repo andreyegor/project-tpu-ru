@@ -44,10 +44,28 @@ const processQueue = (error: any, token: string | null = null) => {
   failedQueue = [];
 };
 
+interface ErrorResponseData {
+  code?: string;
+  msg?: string;
+}
+
+const isAuthFailure = (error: AxiosError): boolean => {
+  const status = error.response?.status;
+  if (status === 401) {
+    return true;
+  }
+  if (status === 403) {
+    const data = error.response?.data as ErrorResponseData | undefined;
+    return data?.code === 'AUTHORIZATION_FAILED';
+  }
+  return false;
+};
+
 const isAuthEndpoint = (url?: string) => {
   if (!url) return false;
   return (
     url.includes(ENDPOINTS.LOGIN) ||
+    url.includes(ENDPOINTS.LOGOUT) ||
     url.includes(ENDPOINTS.REFRESH) ||
     url.includes(ENDPOINTS.STATUS)
   );
@@ -62,7 +80,7 @@ axiosInstance.interceptors.response.use(
 
     if (
       originalRequest &&
-      error.response?.status === 401 &&
+      isAuthFailure(error) &&
       !originalRequest._retry &&
       !isAuthEndpoint(originalRequest.url)
     ) {
@@ -70,7 +88,10 @@ axiosInstance.interceptors.response.use(
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
         })
-          .then(() => axiosInstance(originalRequest))
+          .then(() => {
+            originalRequest._retry = true;
+            return axiosInstance(originalRequest);
+          })
           .catch((err) => Promise.reject(err));
       }
 
