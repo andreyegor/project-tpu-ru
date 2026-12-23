@@ -27,16 +27,20 @@
 }
 
 .intro {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	align-items: start;
 	gap: 24px;
+	min-width: 0;
 	z-index: 3;
+	text-shadow: 0 1px 6px rgba(0, 0, 0, 0.14);
 
   & .info {
 		display: flex;
 		flex-direction: column;
 		gap: 7px;
+		max-width: min(390px, 100%);
 
     & .title {
 			font: var(--section-title-interface);
@@ -49,6 +53,9 @@
 }
 
 .extra {
+	position: relative;
+	z-index: 3;
+	flex-shrink: 0;
 	align-self: flex-start;
 
 	display: flex;
@@ -76,7 +83,8 @@
 			border: 1px dashed var(--color-gray-150);
 
 			color: var(--color-white);
-			background-color: transparent;
+			background-color: rgba(24, 24, 48, 0.22);
+			backdrop-filter: blur(4px);
     }
   }
 
@@ -88,10 +96,11 @@
 
 .student {
 	position: absolute;
-	width: 620px;
+	width: clamp(340px, 44%, 560px);
 	top: 0;
-	right: 140px;
-	z-index:0;
+	right: clamp(48px, 12%, 150px);
+	z-index: 0;
+	pointer-events: none;
 }
 
 .curator {
@@ -100,6 +109,7 @@
 	top: 0;
 	right: 24px;
 	z-index: 1;
+	pointer-events: none;
 }
 
 .moderator {
@@ -108,6 +118,33 @@
 	top: 0;
 	right: 24px;
 	z-index: 1;
+	pointer-events: none;
+}
+
+@media (max-width: 1180px) {
+	.intro .info {
+		max-width: 340px;
+	}
+
+	.student {
+		width: 400px;
+		right: 16px;
+		opacity: 0.65;
+	}
+}
+
+@media (max-width: 960px) {
+	.student {
+		width: 340px;
+		right: -40px;
+		opacity: 0.35;
+	}
+
+	.curator,
+	.moderator {
+		opacity: 0.4;
+		right: -40px;
+	}
 }
 
 @media (min-width: 768px) {
