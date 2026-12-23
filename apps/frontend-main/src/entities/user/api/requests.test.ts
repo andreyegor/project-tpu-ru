@@ -21,7 +21,7 @@ describe('shared user client', () => {
     const body = { code: 'test-code', codeVerifier: 'test-verifier' }
     api.get.mockResolvedValueOnce({ data: { userID: 7 } })
     await login(body)
-    expect(api.post).toHaveBeenCalledWith('/session/start', body)
+    expect(api.post).toHaveBeenCalledWith('/session/start', body, { timeout: 15_000 })
     await expect(getAuthStatus()).resolves.toEqual({ userID: 7 })
     expect(api.get).toHaveBeenCalledWith('/session/status')
     await logout()

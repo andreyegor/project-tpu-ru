@@ -5,6 +5,7 @@ import { ROUTES } from '@/shared/config';
 import { saveReturnTo } from '@/shared/lib';
 import { useAuthStore } from "@/entities/user";
 import type { AuthStatus } from "@/entities/user";
+import { NavMyPlatformIcon, NavProjectsIcon, NavResearchFlaskIcon } from '@/shared/ui/icons';
 
 export default function SwitchWorkSpace() {
   type Tab = 'projects' | 'mySpace' | null;
@@ -55,12 +56,6 @@ export default function SwitchWorkSpace() {
   }, [path]);
 
 
-  const square = (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <rect width="16" height="16" rx="4" />
-    </svg>
-  );
-
   const handleClick = (nextActive: Tab, route: string, authStatus: AuthStatus, requireAuth: boolean) => {
     setActive(nextActive)
     if (requireAuth && authStatus !== 'authenticated') {
@@ -84,7 +79,8 @@ export default function SwitchWorkSpace() {
         aria-current={active === 'projects' ? 'page' : undefined}
         onClick={() => handleClick('projects', ROUTES.PROJECTS.RECRUITMENT, status, false)}
       >
-        {square}Проекты
+        <NavProjectsIcon className={styles.icon} aria-hidden="true" />
+        Проекты
       </button>
       <button
         type="button"
@@ -93,14 +89,16 @@ export default function SwitchWorkSpace() {
         aria-current={active === 'mySpace' ? 'page' : undefined}
         onClick={() => handleClick('mySpace', ROUTES.MAIN, status, true)}
       >
-        {square}Моя Платформа
+        <NavMyPlatformIcon className={styles.icon} aria-hidden="true" />
+        Моя Платформа
       </button>
       <button
         type="button"
         disabled
         className={`${styles.button} ${styles.research}`}
       >
-        {square}Исследования
+        <NavResearchFlaskIcon className={styles.icon} aria-hidden="true" />
+        Исследования
       </button>
     </nav>
   );
