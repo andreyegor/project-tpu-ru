@@ -61,6 +61,7 @@ func TestTerminalRoutes(t *testing.T) {
 	}
 	groups.Store(devs)
 	r := upgrade(path)
+	check(t, b, r, 403)
 	r.Header.Set("X-Panel-Network", "ssh")
 	check(t, b, r, 403)
 	groups.Store(admins)

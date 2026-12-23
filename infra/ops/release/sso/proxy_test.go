@@ -231,8 +231,64 @@ func TestDirectory(t *testing.T) {
 	check(t, b, request("GET", "/database/", ""), 403)
 }
 
+func TestExternalDeveloper(t *testing.T) {
+	b, groups := setup(t)
+	b.interval = 10 * time.Millisecond
+	groups.Store(devs)
+	// Keep a real operator in the config, but the developer isn't one.
+	other := b.cfg.Operators[uid]
+	other.Username = "tpu-web-123"
+	b.cfg.Operators = map[string]account{"123": other}
+	if !b.cfg.valid() {
+		t.Fatal("invalid developer test fixture")
+	}
+	file := b.grants + ".developers"
+	// Synthetic vector shared with panel_sso.developer_leases.
+	const lease = "1a826852c683d9aa8f5ef3320e15a537cf48579ed46da34a9817f24679a55bd4"
+	if b.developerLease(uid) != lease {
+		t.Fatal("developer list format mismatch")
+	}
+	write := func(data string) {
+		t.Helper()
+		if err := os.WriteFile(file, []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, path := range []string{"/logs/", "/database/"} {
+		write(b.developerLease("123") + "\n")
+		check(t, b, request("GET", path, ""), 403)
+		write(lease + "\n")
+		check(t, b, request("GET", path, ""), 200)
+		for _, denied := range []string{"tpu-dev-testers", "tpu-dev-analysts", devs + "-other", devs + "," + admins} {
+			groups.Store(denied)
+			check(t, b, request("GET", path, ""), 403)
+		}
+		groups.Store(devs)
+		past := time.Now().Add(-2 * time.Minute)
+		if err := os.Chtimes(file, past, past); err != nil {
+			t.Fatal(err)
+		}
+		check(t, b, request("GET", path, ""), 403)
+	}
+	write(lease + "\n")
+	check(t, b, request("GET", "/deploy/user", ""), 403)
+	check(t, b, request("POST", "/deploy/execute/RunAction", `{"action":"dev-deploy"}`), 403)
+	ctx, done := b.bind(t.Context(), "logs", uid, "external", session)
+	if ctx == nil {
+		t.Fatal("developer stream denied")
+	}
+	defer done()
+	write("") // Group removed while the signed cookie still contains it.
+	select {
+	case <-ctx.Done():
+	case <-time.After(time.Second):
+		t.Fatal("developer stream survived directory revocation")
+	}
+}
+
 func TestSessions(t *testing.T) {
 	b, groups := setup(t)
+	b.interval = 10 * time.Millisecond
 	check(t, b, request("GET", "/logs/api/updates/stream", ""), 204)
 	if check(t, b, request("GET", "/logs/api/image/check", ""), 200) != "[]" {
 		t.Error("unexpected image registry lookup")
@@ -261,7 +317,6 @@ func TestSessions(t *testing.T) {
 		check(t, b, r, status)
 		groups.Store(admins)
 	}
-	b.interval = time.Millisecond * 10
 	ctx, done := b.bind(t.Context(), "logs", uid, "external", session)
 	defer done()
 	groups.Store("tpu-dev-testers")

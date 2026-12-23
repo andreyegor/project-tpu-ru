@@ -50,6 +50,7 @@ jobs:
           for script in infra/prod/{db,scripts}/*.sh; do bash -n "$script"; done
           python3 infra/prod/scripts/restore-uploads.py --help > /dev/null
           python3 -I -B infra/access/tests/test_display_name.py
+          python3 -I -B infra/access/tests/test_panel_policy.py
           python3 -I -B infra/ops/release/terminal/check.py
           bash infra/access/tests/nginx.sh
           docker compose --env-file "$RUNNER_TEMP/prod.env" -f infra/prod/compose.yml config --format json |

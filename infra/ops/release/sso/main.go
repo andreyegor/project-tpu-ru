@@ -4,7 +4,9 @@ package main
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -184,21 +186,29 @@ func gatewayCookie(r *http.Request) string {
 // root-owned list too so that demotions also close already-open web sockets.
 func (b *broker) admitted(uid, file string) bool {
 	a, ok := b.cfg.Operators[uid]
-	if !ok || a.Lease == "" {
-		return false
-	}
+	return ok && a.Lease != "" && currentLease(file, a.Lease, 5000)
+}
+
+func (b *broker) developerLease(uid string) string {
+	// Match panel_sso.developer_leases without exposing TPU IDs in /run.
+	mac := hmac.New(sha256.New, []byte(b.cfg.Logs.Password))
+	mac.Write([]byte("project-dev-panels/v1:" + uid))
+	return hex.EncodeToString(mac.Sum(nil))
+}
+
+func currentLease(file, lease string, limit int64) bool {
 	f, err := os.Open(file)
 	if err != nil {
 		return false
 	}
 	defer f.Close()
 	st, err := f.Stat()
-	if err != nil || !st.Mode().IsRegular() || runtime.GOOS == "linux" && st.Mode().Perm()&0022 != 0 || st.Size() > 5000 ||
+	if err != nil || !st.Mode().IsRegular() || runtime.GOOS == "linux" && st.Mode().Perm()&0022 != 0 || st.Size() > limit ||
 		time.Since(st.ModTime()) < -2*time.Second || time.Since(st.ModTime()) > 80*time.Second {
 		return false
 	}
-	data, err := io.ReadAll(io.LimitReader(f, 5001))
-	return err == nil && strings.Contains("\n"+string(data), "\n"+a.Lease+"\n")
+	data, err := io.ReadAll(io.LimitReader(f, limit+1))
+	return err == nil && int64(len(data)) <= limit && strings.Contains("\n"+string(data), "\n"+lease+"\n")
 }
 
 // Independently compare the auth_request subject against the signed gateway
@@ -207,9 +217,12 @@ func (b *broker) authorized(ctx context.Context, panel, uid, channel, session st
 	if !validID(uid) || session == "" || channel != "ssh" && channel != "external" {
 		return false
 	}
+	developerPanel := panel == "logs" || panel == "database"
 	groups := admins
-	if channel == "ssh" && panel != "deploy" {
+	if developerPanel {
 		groups += "," + devs
+	} else if panel != "deploy" {
+		return false
 	}
 	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
@@ -228,14 +241,26 @@ func (b *broker) authorized(ctx context.Context, panel, uid, channel, session st
 		resp.Header.Get("X-Auth-Request-Preferred-Username") != uid {
 		return false
 	}
+	var admin, developer bool
 	for _, value := range resp.Header.Values("X-Auth-Request-Groups") {
 		for _, group := range strings.Split(value, ",") {
-			if strings.TrimSpace(group) == admins && b.admitted(uid, b.grants) || groups != admins && strings.TrimSpace(group) == devs {
-				return true
+			switch strings.TrimSpace(group) {
+			case admins:
+				admin = true
+			case devs:
+				developer = true
 			}
 		}
 	}
-	return false
+	// A dual-role operator may not fall back to an external developer
+	// grant after revocation. Keep the existing SSH-only path independent.
+	if developerPanel && developer && channel == "ssh" {
+		return true
+	}
+	if admin {
+		return b.admitted(uid, b.grants)
+	}
+	return developerPanel && developer && currentLease(b.grants+".developers", b.developerLease(uid), 65000)
 }
 
 func (b *broker) logout(session string) {
