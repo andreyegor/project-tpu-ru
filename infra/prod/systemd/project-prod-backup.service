@@ -1,0 +1,14 @@
+[Unit]
+Description=Back up production database and uploads, deliver only the database to dev
+Wants=network-online.target
+After=network-online.target docker.service
+OnFailure=project-prod-backup-failure.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/project/prod
+EnvironmentFile=/etc/project-prod/backup.env
+UMask=0077
+# Run independent jobs and retry pending database transfers even after a failure.
+ExecStart=/bin/sh -c 'status=0; ./scripts/backup.sh || status=1; ./scripts/backup-uploads.sh || status=1; ./scripts/transfer.sh || status=1; exit "$$status"'
+TimeoutStartSec=3h

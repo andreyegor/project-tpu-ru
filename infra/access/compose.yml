@@ -1,0 +1,127 @@
+name: access
+
+x-authentik: &authentik
+  image: ghcr.io/goauthentik/server:2026.11.1
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+  environment: &authentik-env
+    AUTHENTIK_WEB__BASE_URL: https://auth.devproject.red.tpu.ru
+    AUTHENTIK_POSTGRESQL__HOST: postgres
+    AUTHENTIK_POSTGRESQL__NAME: authentik
+    AUTHENTIK_POSTGRESQL__USER: authentik
+    AUTHENTIK_POSTGRESQL__PASSWORD: ${AUTHENTIK_DB_PASSWORD:?Set AUTHENTIK_DB_PASSWORD}
+    AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?Set AUTHENTIK_SECRET_KEY}
+    AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS: ${ACCESS_GATEWAY:?Set the Docker bridge gateway}/32
+    AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
+  volumes:
+    - authentik-data:/data
+  configs:
+    - &settings
+      source: user-settings
+      target: /data/user_settings.py
+    - &bootstrap
+      source: admin-bootstrap
+      target: /data/tpu_bootstrap.py
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: authentik
+      POSTGRES_USER: authentik
+      POSTGRES_PASSWORD: ${AUTHENTIK_DB_PASSWORD:?Set AUTHENTIK_DB_PASSWORD}
+    volumes:
+      - authentik-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "authentik", "-d", "authentik"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  server:
+    <<: *authentik
+    command: server
+    environment:
+      <<: *authentik-env
+      INITIAL_ADMIN_TPU_USER_ID: ${INITIAL_ADMIN_TPU_USER_ID:-}
+    ports:
+      - "127.0.0.1:9000:9000"
+
+  worker:
+    <<: *authentik
+    command: worker
+    configs:
+      - *settings
+      - *bootstrap
+      - source: dev-access
+        target: /blueprints/custom/dev-access.yaml
+
+  gateway:
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
+    restart: unless-stopped
+    depends_on:
+      - server
+    extra_hosts:
+      # Use the host Nginx with its public TLS identity, even with split DNS.
+      - "auth.devproject.red.tpu.ru=${ACCESS_GATEWAY:?Set the Docker bridge gateway}"
+    ports:
+      - "127.0.0.1:4180:4180"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      OAUTH2_PROXY_CLIENT_ID: ${OIDC_CLIENT_ID:?Set OIDC_CLIENT_ID}
+      OAUTH2_PROXY_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?Set OIDC_CLIENT_SECRET}
+      OAUTH2_PROXY_COOKIE_SECRET: ${COOKIE_SECRET:?Set COOKIE_SECRET}
+      OAUTH2_PROXY_OIDC_ISSUER_URL: https://auth.devproject.red.tpu.ru/application/o/tpu-dev-access/
+    command:
+      - --http-address=0.0.0.0:4180
+      - --upstream=static://202
+      - --reverse-proxy=true
+      - --trusted-proxy-ip=${ACCESS_GATEWAY:?Set the Docker bridge gateway}/32
+      - --provider=oidc
+      - --code-challenge-method=S256
+      - --insecure-oidc-skip-nonce=false
+      - --redirect-url=https://devproject.red.tpu.ru/oauth2/callback
+      - --whitelist-domain=devproject.red.tpu.ru
+      - --whitelist-domain=adm.devproject.red.tpu.ru
+      - --cookie-name=__Secure-tpu_dev
+      - --cookie-domain=devproject.red.tpu.ru
+      - --cookie-secure=true
+      - --cookie-httponly=true
+      - --cookie-samesite=lax
+      - --cookie-expire=15m
+      - --session-cookie-minimal=true
+      - --scope=openid profile email
+      - --oidc-groups-claim=groups
+      # The issuer authenticates TPU accounts. Only the following groups grant entry.
+      - --email-domain=*
+      - --allowed-group=tpu-dev-admins
+      - --allowed-group=tpu-dev-developers
+      - --allowed-group=tpu-dev-testers
+      - --allowed-group=tpu-dev-analysts
+      - --skip-jwt-bearer-tokens=false
+      - --request-logging=false
+      - --auth-logging=false
+
+configs:
+  user-settings:
+    file: ./authentik/user_settings.py
+  admin-bootstrap:
+    file: ./authentik/tpu_bootstrap.py
+  dev-access:
+    file: ./authentik/dev-access.yaml
+
+volumes:
+  authentik-postgres:
+  authentik-data:
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${ACCESS_SUBNET:?Set a free IPv4 subnet}
+          gateway: ${ACCESS_GATEWAY:?Set the Docker bridge gateway}

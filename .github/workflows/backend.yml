@@ -8,6 +8,9 @@ on:
       - 'packages/api-client/**'
       - 'infra/local/compose.yml'
       - 'infra/dev/**'
+      - 'infra/access/**'
+      - 'infra/deploy/**'
+      - 'infra/prod/**'
       - 'Makefile'
       - 'package.json'
       - 'pnpm-lock.yaml'
@@ -35,11 +38,33 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - name: Validate Compose configuration
-        working-directory: infra/dev
+      - name: Validate deployment configurations and scripts
         run: |
-          ln -s .env.example .env
-          docker compose config --quiet
+          for project in dev deploy access prod; do
+            dir="infra/$project"
+            sed 's/=$/=ci-placeholder/' "$dir/.env.example" > "$RUNNER_TEMP/$project.env"
+            docker compose --env-file "$RUNNER_TEMP/$project.env" -f "$dir/compose.yml" config --quiet
+          done
+          for script in infra/dev/scripts/*.sh; do sh -n "$script"; done
+          for script in infra/prod/{db,scripts}/*.sh; do bash -n "$script"; done
+          python3 infra/prod/scripts/restore-uploads.py --help > /dev/null
+          bash infra/access/tests/nginx.sh
+          docker compose --env-file "$RUNNER_TEMP/prod.env" -f infra/prod/compose.yml config --format json |
+            jq -e '
+              def on_host($target):
+                any(.volumes[]; .target == $target and .type == "bind"
+                  and (.source | startswith("/srv/project-prod/"))
+                  and (.bind.create_host_path | not));
+              (.services.postgres | on_host("/var/lib/postgresql")) and
+              (.services.meilisearch | on_host("/meili_data")) and
+              (.services.backend | on_host("/app/uploads"))
+            '
+      - name: Test one-time Authentik grant on isolated PostgreSQL
+        run: |
+          python3 -m venv "$RUNNER_TEMP/access-test"
+          "$RUNNER_TEMP/access-test/bin/pip" install 'Django==5.2.20' 'PyYAML==6.0.5' 'psycopg[binary]==3.3.10'
+          export PATH="$(pg_config --bindir):$PATH"
+          "$RUNNER_TEMP/access-test/bin/python" infra/access/tests/bootstrap.py
       - &java
         uses: actions/setup-java@v5
         with:

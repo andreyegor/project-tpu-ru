@@ -115,6 +115,8 @@ project/.metals/
 /local/UserService.scala
 /.idea/vcs.xml
 .env
+/infra/dev/compose-secrets.env
+/infra/prod/backup.env
 __pycache__/
 /cookies.txt
 
