@@ -1,4 +1,5 @@
 """Dev-only local panel credentials, per-person Core grants and private socket checks."""
+import hmac
 import http.client
 import json
 import os
@@ -21,6 +22,7 @@ REFRESH = "project-dev-sso-refresh.service"
 REFRESH_TIMER = "project-dev-sso-refresh.timer"
 UNITS = (SERVICE, LISTENER, REFRESH, REFRESH_TIMER)
 LIVE = Path("/run/project-dev-sso.live")
+DEVELOPERS_LIVE = Path(str(LIVE) + ".developers")
 TERMINAL_LIVE = Path(str(LIVE) + ".terminal")
 OPERATORS = "panel-operators.json"
 PASSWORD = "dozzle-sso.json"
@@ -31,12 +33,12 @@ def valid(uid):
 
 
 def eligible():
-    """Only directly assigned, active and verified TPU admins with confirmed TOTP."""
+    """Keep operator grants separate from the two developer panels."""
     c.require(os.geteuid() == 0, "Unexpected administrator directory")
     name = "access-postgres-1"
     rows = c.run("docker", "exec", "-i", name, "psql", "-XqAtw", "-U", "authentik", "-d", "authentik",
                  "-v", "ON_ERROR_STOP=1", data="""
-BEGIN READ ONLY;
+BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
 -- Require the original admission and the current-session TOTP rule, enabled
 -- and bound in ALL mode. A cached cookie alone must not survive policy drift.
 SELECT 'policy-ok' FROM authentik_core_application app
@@ -49,15 +51,15 @@ AND b.enabled AND NOT b.negate AND NOT b.failure_result AND NOT b.dry_run AND b.
 AND (SELECT count(*) FROM authentik_policies_policybinding WHERE target_id=model.pbm_uuid)=2
 AND (b."order",policy.name,encode(sha256(convert_to(exp.expression,'UTF8')),'hex')) IN (
   (0,'tpu-dev-admission','792cedfad9b3cbd12867ffe9f8fbf303aed2a00aaa706a9f358fe646899fa0e3'),
-  (10,'tpu-dev-admin-login-totp','135b920356fd0e591cc9ea2e5a62522e96d14ccd5755485bf439686b5adf8657'))
+  (10,'tpu-dev-admin-login-totp','42aca10e1141b32b743ebe8472926bfefc15d58d90081129cb659853c26e1e50'))
 GROUP BY model.pbm_uuid HAVING count(DISTINCT b."order")=2;
-SELECT c.identifier FROM authentik_core_user u
+SELECT g.name || ':' || c.identifier FROM authentik_core_user u
 JOIN authentik_core_user_groups m ON u.id=m.user_id
 JOIN authentik_core_group g ON g.group_uuid=m.group_id
 JOIN authentik_core_usersourceconnection c ON u.id=c.user_id
 JOIN authentik_core_source s ON c.source_id=s.policybindingmodel_ptr_id
 JOIN authentik_sources_oauth_oauthsource o ON o.source_ptr_id=c.source_id
-WHERE g.name='tpu-dev-admins' AND NOT g.is_superuser AND u.is_active
+WHERE g.name IN ('tpu-dev-admins', 'tpu-dev-developers') AND NOT g.is_superuser AND u.is_active
 AND s.slug='tpu' AND s.enabled AND s.user_matching_mode='identifier'
 AND o.provider_type='tpu_project' AND o.pkce='S256'
 AND u.username='tpu-'||c.identifier AND u.email<>''
@@ -74,9 +76,14 @@ ORDER BY c.identifier;
 COMMIT;
 """).splitlines()
     c.require(rows and rows.pop(0) == "policy-ok", "Review TPU gateway MFA policy")
-    c.require(len(rows) == len(set(rows)) <= 100 and all(valid(v) for v in rows),
-              "Invalid verified administrator set")
-    return set(rows)
+    admins, developers = set(), set()
+    groups = {"tpu-dev-admins": admins, "tpu-dev-developers": developers}
+    for row in rows:
+        group, _, uid = row.partition(":")
+        c.require(group in groups and valid(uid) and uid not in groups[group], "Invalid verified panel member")
+        groups[group].add(uid)
+    c.require(len(admins) <= 100, "Invalid verified administrator set")
+    return admins, developers
 
 
 def file(path):
@@ -145,15 +152,30 @@ def leases(state, authorized):
     return "".join(a["lease"] + "\n" for uid, a in sorted(state["operators"].items()) if uid in authorized)
 
 
+def developer_leases(developers, password):
+    # Pseudonymize IDs in /run using the existing high-entropy private SSO
+    # credential. These labels never authenticate a request or enter Komodo.
+    c.require(len(password) >= 32 and len(developers) <= 1000, "Review developer panel credentials or count")
+    return "".join(hmac.digest(password.encode(), ("project-dev-panels/v1:" + uid).encode(), "sha256").hex() + "\n"
+                   for uid in sorted(developers))
+
+
 def refresh():
     c.require(os.geteuid() == 0 and c.SITE == "dev", "Wrong SSO refresh target")
     try:
         state = file(c.KOMODO / OPERATORS)
-        current = eligible()
+        current, developers = eligible()
         c.atomic(LIVE, leases(state, current), 0o644)
     except BaseException:
         c.atomic(LIVE, "", 0o644)
+        c.atomic(DEVELOPERS_LIVE, "", 0o644)
         c.atomic(TERMINAL_LIVE, "", 0o644)
+        raise
+    try:
+        password = file(ROOT / "panels.json")["logs"]["password"]
+        c.atomic(DEVELOPERS_LIVE, developer_leases(developers, password), 0o644)
+    except BaseException:
+        c.atomic(DEVELOPERS_LIVE, "", 0o644)
         raise
     # Agent problems close the terminal only. The other panels must remain
     # usable in order to diagnose an outage.
@@ -199,10 +221,12 @@ def verify():
     state = file(c.KOMODO / OPERATORS)
     env = c.read_env(c.DEV_DIR / ".env")
     logs = file(ROOT / PASSWORD)
-    current = eligible()
-    for path, wanted in ((LIVE, current), (TERMINAL_LIVE, current.intersection(state.get("terminal_users", [])))):
-        c.require(c.secure(path).read_text() == leases(state, wanted) and 0 <= time.time() - path.stat().st_mtime < 80,
-                  "Stale SSO administrator list")
+    current, developers = eligible()
+    for path, wanted in ((LIVE, leases(state, current)),
+                         (DEVELOPERS_LIVE, developer_leases(developers, logs["password"])),
+                         (TERMINAL_LIVE, leases(state, current.intersection(state.get("terminal_users", []))))):
+        c.require(c.secure(path).read_text() == wanted and 0 <= time.time() - path.stat().st_mtime < 80,
+                  "Stale SSO panel list")
     if state.get("terminal"):
         from terminal import lifecycle
         lifecycle.verify_agent(state)

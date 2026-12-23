@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from textwrap import indent
 from types import ModuleType, SimpleNamespace as Record
+from unittest import TestCase
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -26,6 +27,70 @@ def stub(path, **values):
     module = ModuleType(path)
     vars(module).update(values)
     sys.modules[path] = module
+
+
+def panel_membership(admission, otp):
+    """Run eligible() against temporary relations on the same disposable socket."""
+    tree = ast.parse((MODULES.parents[1] / "ops/release/panel_sso.py").read_text())
+    functions = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in ("valid", "eligible")]
+    test = TestCase()
+    with connection.connection.cursor() as cur:
+        cur.execute("""
+CREATE TEMP VIEW authentik_core_application AS SELECT 'tpu-dev-access' AS slug, 1 AS policybindingmodel_ptr_id;
+CREATE TEMP VIEW authentik_policies_policybindingmodel AS SELECT 1 AS pbm_uuid, 'all' AS policy_engine_mode;
+CREATE TEMP VIEW authentik_policies_policybinding AS
+  SELECT 1 AS target_id, id AS policy_id, id AS "order", true AS enabled, false AS negate,
+         false AS failure_result, false AS dry_run, NULL::timestamp AS expires FROM (VALUES (0),(10)) AS p(id);
+CREATE TEMP VIEW authentik_policies_policy(policy_uuid,name) AS
+  VALUES (0,'tpu-dev-admission'),(10,'tpu-dev-admin-login-totp');
+CREATE TEMP TABLE authentik_policies_expression_expressionpolicy(policy_ptr_id int, expression text);
+CREATE TEMP TABLE authentik_core_group(group_uuid int, name text, is_superuser bool);
+INSERT INTO authentik_core_group VALUES (1,'tpu-dev-admins',false),(2,'tpu-dev-developers',false),
+                                       (3,'tpu-dev-testers',false);
+CREATE TEMP VIEW authentik_core_user_groups(user_id,group_id) AS
+  VALUES (1,1),(2,2),(3,1),(3,2),(4,2),(5,3),(6,2),(7,2),(8,1);
+CREATE TEMP VIEW authentik_core_user AS
+  SELECT id, 'tpu-' || id AS username, id <> 4 AS is_active, 'trial@example.invalid' AS email,
+         jsonb_build_object('tpu_issuer','https://oauth.tpu.ru','tpu_subject',id::text,'tpu_oidc_sub','test-' || id,
+                            'email_verified_address','trial@example.invalid') AS attributes
+  FROM generate_series(1,8) AS people(id);
+CREATE TEMP VIEW authentik_core_usersourceconnection AS
+  SELECT id AS user_id, 1 AS source_id, id::text AS identifier FROM authentik_core_user;
+CREATE TEMP VIEW authentik_core_source AS
+  SELECT 1 AS policybindingmodel_ptr_id, 'tpu' AS slug, true AS enabled, 'identifier' AS user_matching_mode;
+CREATE TEMP VIEW authentik_sources_oauth_oauthsource AS
+  SELECT 1 AS source_ptr_id, 'tpu_project' AS provider_type, 'S256' AS pkce;
+CREATE TEMP VIEW authentik_stages_authenticator_totp_totpdevice AS
+  SELECT id AS user_id, id <> 7 AS confirmed, CASE WHEN id=8 THEN -1 ELSE 42 END AS last_t
+  FROM authentik_core_user WHERE id <> 6;
+""")
+        cur.execute("INSERT INTO authentik_policies_expression_expressionpolicy VALUES (0,%s),(10,%s)",
+                    (admission, otp))
+
+        def query(*args, data):
+            # Preserve the read-only transaction and both result sets of the psql script.
+            cur.execute(data)
+            rows = []
+            while True:
+                if cur.description:
+                    rows.extend(value for value, in cur.fetchall())
+                if not cur.nextset():
+                    return "\n".join(rows)
+
+        scope = dict(os=Record(geteuid=lambda: 0), re=re, c=Record(run=query, require=test.assertTrue))
+        exec(compile(ast.Module(body=functions, type_ignores=[]), "panel_sso.py", "exec"), scope)
+        eligible = scope["eligible"]
+        # 3 has both grants. Inactive, tester, absent, unconfirmed and unused OTP are rejected.
+        assert eligible() == ({"1", "3"}, {"2", "3"})
+        cur.execute("UPDATE authentik_core_group SET is_superuser=true WHERE group_uuid=2")
+        assert eligible() == ({"1", "3"}, set())
+        for key in (0, 10):
+            cur.execute("UPDATE authentik_policies_expression_expressionpolicy "
+                        "SET expression=expression || ' ' WHERE policy_ptr_id=%s", (key,))
+            with test.assertRaisesRegex(AssertionError, "gateway MFA policy"):
+                eligible()
+            cur.execute("UPDATE authentik_policies_expression_expressionpolicy SET expression=rtrim(expression)")
+    print("Panel SQL: independent grants, account status, TOTP and policy pins OK")
 
 
 def exercise(directory):
@@ -201,13 +266,15 @@ def exercise(directory):
 
     assert list(AuthenticatedSession.objects.values_list("session_id", flat=True)) == ["current"]
     entries = yaml.safe_load((MODULES / "dev-access.yaml").read_text())["entries"]
-    def evaluate(name):
+    def expression(name):
         if name == "admin-otp":
             policy = ast.parse((MODULES / "panel_policy.py").read_text())
             rule = next(n for n in policy.body if isinstance(n, ast.Assign) and n.targets[0].id == "RULE")
-            code = ast.literal_eval(rule.value.func.value).strip()
-        else:
-            code = next(e["attrs"]["expression"] for e in entries if e["identifiers"]["name"] == name)
+            return ast.literal_eval(rule.value.func.value).strip()
+        return next(e["attrs"]["expression"] for e in entries if e["identifiers"]["name"] == name)
+
+    def evaluate(name):
+        code = expression(name)
         scope = {}
         exec("def check(request):\n" + indent(code, "    "), scope)
         return scope["check"](Record(user=user, http_request=request))
@@ -231,6 +298,7 @@ def exercise(directory):
     stages.clear()
     user_settings._on_tpu_login(None, request, user)
     assert not stages and hook.already_granted()
+    panel_membership(expression("tpu-dev-admission").strip(), expression("admin-otp"))
     print("Bootstrap: identity, deadline, OTP, rollback, concurrency, claims, session revocation OK")
 
 

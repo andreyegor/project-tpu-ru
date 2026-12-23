@@ -147,6 +147,8 @@ if __name__ == "__main__":
     try:
         if sys.argv[1:] == ["--check"]:
             configure("check")
+        elif sys.argv[1:] == ["--upgrade-panel-mfa"]:
+            configure("upgrade-panel-mfa")
         elif len(sys.argv) == 1:
             values = json.load(sys.stdin)
             if set(values) != {"client_id", "client_secret", "gateway_id", "gateway_secret", "emergency"}:
@@ -155,8 +157,8 @@ if __name__ == "__main__":
                 raise ValueError("Empty registration field")
             provision(values)
         else:
-            raise SystemExit("Usage: python -m data.provision [--check]")
+            raise SystemExit("Usage: python -m data.provision [--check | --upgrade-panel-mfa]")
     except Exception as error:
         # Never pass OAuth credentials or raw model errors into shell logs.
         raise SystemExit("TPU configuration failed: " + type(error).__name__) from None
-    print("TPU application and administrator policies verified")
+    print("TPU application and panel MFA policies verified")

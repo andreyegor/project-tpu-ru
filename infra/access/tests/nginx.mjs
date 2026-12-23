@@ -142,17 +142,25 @@ assert.equal(clear.headers['set-cookie'].filter(value => value.includes('Max-Age
 await check('adm.' + host, '/oauth2/clear?rd=/elsewhere', 401, 400)
 for (const base of ['/logs/', '/database/']) {
   const path = base + 'api/test?allowed_groups=tpu-dev-analysts'
-  await check(host, path, 202, 403, { group: 'tpu-dev-analysts' })
-  await check(host, path, 202, 403, { group: panelGroups[1], source: external })
-  await check(host, path, 202, 200, { group: panelGroups[0], source: external, content: 'service-' + broker })
-  assert.equal(calls[0].path, '/oauth2/auth?allowed_groups=tpu-dev-admins')
-  for (const group of panelGroups) {
-    await check(host, path, 202, 200, { group, content: 'service-' + broker })
-    assert.equal(calls[0].path, '/oauth2/auth?allowed_groups=' + panelGroups.join(','))
-    assert.equal(calls[1].path, path)
+  for (const source of [loopback, external]) {
+    for (const group of ['tpu-dev-analysts', 'tpu-dev-testers', 'tpu-dev-developers-other']) {
+      await check(host, path, 202, 403, { group, source })
+    }
+    for (const group of panelGroups) {
+      await check(host, path, 202, 200, { group, source, content: 'service-' + broker })
+      assert.equal(calls[0].path, '/oauth2/auth?allowed_groups=' + panelGroups.join(','))
+      assert.equal(calls[1].path, path)
+    }
   }
 }
 const admin = { source: external, group: panelGroups[0] }
+const developer = { source: external, group: panelGroups[1] }
+await check(host, '/database/build/bundle.js', 202, 200, { ...developer, content: 'dbgate-bundle' })
+for (const path of ['/deploy/', '/deploy/user', '/deploy/actions', '/deploy/assets/test.js', '/idp/api/v3/core/groups/']) {
+  await check(host, path, 202, 403, developer)
+  assert.equal(calls[0].path, '/oauth2/auth?allowed_groups=tpu-dev-admins')
+}
+await check(host, '/deploy/execute/RunAction', 202, 403, { ...developer, body: 'sample' })
 for (const path of ['/logs/', '/database/', '/deploy/', '/idp/if/admin/']) {
   await check(host, path + '?rd=/elsewhere', 401, 200, { source: external, content: 'service-4180' })
   assert.equal(calls.at(-1).path, '/oauth2/start')
