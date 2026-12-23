@@ -1,0 +1,122 @@
+# Только для администраторов Komodo. Перед установкой сверьте имена серверов.
+# prodproject-vm — пример имени уже подключённого сервера prod.
+
+[[action]]
+name = "dev-maintenance-on"
+[action.config]
+run_at_startup = false
+schedule_enabled = false
+webhook_enabled = false
+file_contents = '''
+let succeeded = false
+await komodo.execute_server_terminal({
+  server: "devproject-vm",
+  terminal: "dev-maintenance-on",
+  command: "sh /var/lib/project-maintenance/maintenance.sh dev maintenance-on",
+  init: { command: "sh" },
+}, {
+  onLine: (line) => console.log(line),
+  onFinish: (code) => { succeeded = code === "0" },
+})
+if (!succeeded) throw new Error("Нет подтверждения выполнения dev-maintenance-on")
+'''
+
+[[action]]
+name = "dev-maintenance-off"
+[action.config]
+run_at_startup = false
+schedule_enabled = false
+webhook_enabled = false
+file_contents = '''
+let succeeded = false
+await komodo.execute_server_terminal({
+  server: "devproject-vm",
+  terminal: "dev-maintenance-off",
+  command: "sh /var/lib/project-maintenance/maintenance.sh dev maintenance-off",
+  init: { command: "sh" },
+}, {
+  onLine: (line) => console.log(line),
+  onFinish: (code) => { succeeded = code === "0" },
+})
+if (!succeeded) throw new Error("Нет подтверждения выполнения dev-maintenance-off")
+'''
+
+[[action]]
+name = "dev-maintenance-status"
+[action.config]
+run_at_startup = false
+schedule_enabled = false
+webhook_enabled = false
+file_contents = '''
+let succeeded = false
+await komodo.execute_server_terminal({
+  server: "devproject-vm",
+  terminal: "dev-maintenance-status",
+  command: "sh /var/lib/project-maintenance/maintenance.sh dev maintenance-status",
+  init: { command: "sh" },
+}, {
+  onLine: (line) => console.log(line),
+  onFinish: (code) => { succeeded = code === "0" },
+})
+if (!succeeded) throw new Error("Нет подтверждения выполнения dev-maintenance-status")
+'''
+
+[[action]]
+name = "prod-maintenance-on"
+[action.config]
+run_at_startup = false
+schedule_enabled = false
+webhook_enabled = false
+file_contents = '''
+let succeeded = false
+await komodo.execute_server_terminal({
+  server: "prodproject-vm",
+  terminal: "prod-maintenance-on",
+  command: "sh /var/lib/project-maintenance/maintenance.sh prod maintenance-on",
+  init: { command: "sh" },
+}, {
+  onLine: (line) => console.log(line),
+  onFinish: (code) => { succeeded = code === "0" },
+})
+if (!succeeded) throw new Error("Нет подтверждения выполнения prod-maintenance-on")
+'''
+
+[[action]]
+name = "prod-maintenance-off"
+[action.config]
+run_at_startup = false
+schedule_enabled = false
+webhook_enabled = false
+file_contents = '''
+let succeeded = false
+await komodo.execute_server_terminal({
+  server: "prodproject-vm",
+  terminal: "prod-maintenance-off",
+  command: "sh /var/lib/project-maintenance/maintenance.sh prod maintenance-off",
+  init: { command: "sh" },
+}, {
+  onLine: (line) => console.log(line),
+  onFinish: (code) => { succeeded = code === "0" },
+})
+if (!succeeded) throw new Error("Нет подтверждения выполнения prod-maintenance-off")
+'''
+
+[[action]]
+name = "prod-maintenance-status"
+[action.config]
+run_at_startup = false
+schedule_enabled = false
+webhook_enabled = false
+file_contents = '''
+let succeeded = false
+await komodo.execute_server_terminal({
+  server: "prodproject-vm",
+  terminal: "prod-maintenance-status",
+  command: "sh /var/lib/project-maintenance/maintenance.sh prod maintenance-status",
+  init: { command: "sh" },
+}, {
+  onLine: (line) => console.log(line),
+  onFinish: (code) => { succeeded = code === "0" },
+})
+if (!succeeded) throw new Error("Нет подтверждения выполнения prod-maintenance-status")
+'''
