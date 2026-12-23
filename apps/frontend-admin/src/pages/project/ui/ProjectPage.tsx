@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import styles from './ProjectPage.module.css'
 import { ProposalReviewCard } from '@/widgets/proposal-review'
+import { EditCheckpointGroupButton } from '@/features/manage-checkpoints'
 import {
   useRemoveProjectTeamMember,
   useSetProjectPromoted,
@@ -41,6 +42,7 @@ export function ProjectPage() {
   const canManageTeams = hasCapability(me, USER_CAPABILITIES.CanManageAnyProjectTeams)
   const canReviewProjects = hasCapability(me, USER_CAPABILITIES.CanReviewProjects)
   const canViewAnyComment = hasCapability(me, USER_CAPABILITIES.CanViewAnyReviewComment)
+  const canEditCheckpoints = hasCapability(me, USER_CAPABILITIES.CanEditCheckpoints)
 
   const detail = useProjectById(id, Boolean(id))
   const team = useProjectTeam(id, Boolean(id))
@@ -259,9 +261,20 @@ export function ProjectPage() {
           </Card>
 
           <Card title='Чекпоинты'>
-            <p className={styles.hint} style={{ marginBottom: 8 }}>
-              Набор: {project.checkpointGroup.title} ({project.checkpointGroup.id})
-            </p>
+            <div className={styles.checkpointHeader}>
+              <p className={styles.hint}>
+                {project.checkpointGroup.title
+                  ? `Набор: ${project.checkpointGroup.title} (${project.checkpointGroup.id})`
+                  : `ID набора: ${project.checkpointGroup.id}`}
+              </p>
+              {canEditCheckpoints && (
+                <EditCheckpointGroupButton
+                  group={project.checkpointGroup}
+                  label='Редактировать'
+                  note='Изменяет общий набор контрольных точек для этого проекта.'
+                />
+              )}
+            </div>
             <div className={styles.stack}>
               {[
                 ...project.checkpointGroup.checkpoints.map(cp => ({ ...cp, custom: false })),

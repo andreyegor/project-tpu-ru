@@ -90,7 +90,7 @@
 
 .topGrid {
   display: grid;
-  grid-template-columns: 1.35fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 16px;
   align-items: stretch;
   flex-shrink: 0;
@@ -124,8 +124,8 @@
 .pipelineRow {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 10px 8px;
+  gap: 5px;
+  padding: 7px 8px;
   border-bottom: 1px solid var(--outline-color);
   text-decoration: none;
   color: inherit;
@@ -139,6 +139,10 @@
   &:hover {
     background-color: var(--surface-subtle);
   }
+}
+
+.pipelineAllRow {
+  font-weight: 600;
 }
 
 .pipelineTop {
@@ -190,11 +194,15 @@
   background-color: var(--primary-color);
 }
 
+.pipelineFillAll {
+  background-color: var(--outline-strong);
+}
+
 .sideSection {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-top: 12px;
+  gap: 6px;
+  padding-top: 10px;
   border-top: 1px solid var(--outline-color);
 }
 
@@ -280,62 +288,92 @@
   color: var(--text-muted);
 }
 
-.kpiStrip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  border: 1px solid var(--outline-color);
-  border-radius: var(--radius-sm);
-  background-color: var(--bg-color);
+.readinessList {
+  display: flex;
+  flex-direction: column;
   margin-top: 4px;
 }
 
-@media (max-width: 960px) {
-  .kpiStrip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+.readinessRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--outline-color);
+
+  &:last-child {
+    border-bottom: none;
   }
 }
 
-.kpiCell {
+.readinessLeft {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 14px;
-  border-right: 1px solid var(--outline-color);
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
 
-  &:last-child {
-    border-right: none;
-  }
+.readinessDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dotEmpty {
+  background-color: var(--text-muted);
+}
+
+.dotBad {
+  background-color: var(--red-color);
+}
+
+.dotWarn {
+  background-color: var(--orange-color);
+}
+
+.dotGood {
+  background-color: var(--primary-color);
+}
+
+.readinessText {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.readinessLabel {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-color);
+}
+
+.readinessHint {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.readinessRight {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-shrink: 0;
 
   & strong {
-    font-size: 22px;
-    line-height: 1.2;
+    font-size: 16px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
 }
 
-@media (max-width: 640px) {
-  .kpiStrip {
-    grid-template-columns: 1fr;
-  }
-
-  .kpiCell {
-    border-right: none;
-    border-bottom: 1px solid var(--outline-color);
-
-    &:last-child {
-      border-bottom: none;
-    }
-  }
-}
-
-.kpiLabel {
+.readinessPct {
   font-size: 13px;
-  color: var(--text-muted);
-}
-
-.kpiHint {
-  font-size: 13px;
+  min-width: 34px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
 

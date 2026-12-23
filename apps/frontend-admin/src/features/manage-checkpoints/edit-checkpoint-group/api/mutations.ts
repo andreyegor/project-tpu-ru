@@ -4,6 +4,7 @@ import {
   editCheckpointGroup,
   type CheckpointGroup
 } from '@/entities/checkpoint'
+import { projectQueryKeys } from '@/entities/project'
 import { useToastsStore } from '@/entities/toast'
 import { getErrorMessage } from '@/shared'
 
@@ -15,6 +16,7 @@ export const useEditCheckpointGroup = () => {
     mutationFn: (newGroup: CheckpointGroup) => editCheckpointGroup(newGroup),
     onSuccess: (_, newGroup) => {
       void queryClient.invalidateQueries({ queryKey: checkpointQueryKeys.all })
+      void queryClient.invalidateQueries({ queryKey: projectQueryKeys.all })
       show({
         status: 'success',
         title: 'Успех',

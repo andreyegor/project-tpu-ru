@@ -5,12 +5,11 @@ import { TextSkeleton } from '@/shared'
 export function CheckpointGroupCardSkeleton() {
   return (
     <div className={`${styles.container} ${s.container}`}>
-      <div className={styles.header}>
-        <TextSkeleton className={s.title} />
+      <div className={styles.body}>
+        <div className={styles.list}>
+          <TextSkeleton rows={3} />
+        </div>
         <TextSkeleton className={s.actions} />
-      </div>
-      <div className={styles.list}>
-        <TextSkeleton rows={4} />
       </div>
     </div>
   )

@@ -97,15 +97,19 @@
 }
 
 .saveButton {
-  padding: 8px 12px 9px 12px;
+  padding: 9px 14px;
   background-color: var(--color-brand-green);
   border-radius: 8px;
 
   font: var(--inter-11-600);
+  line-height: 1;
   color: white;
-  display: flex;
-  gap: 4px;
+  display: inline-flex;
+  gap: 6px;
   align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .saveButton p {
@@ -113,9 +117,12 @@
 }
 
 .backIcon {
-  fill: white;
-  transform: rotateY(180deg);
-  height: 9px;
+  display: block;
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  fill: currentColor;
+  transform: rotate(180deg);
 }
 
 .errorText {

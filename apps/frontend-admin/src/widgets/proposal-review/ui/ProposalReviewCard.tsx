@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import styles from './ProposalReviewCard.module.css'
 import { useReviewProposal } from '@/features/manage-project'
-import type { Project, ProposalResponse } from '@/entities/project'
-import { projectPath, userPath } from '@/shared'
+import { useProjectById, type Project, type ProposalResponse } from '@/entities/project'
+import { AgreeButton, projectPath, userPath } from '@/shared'
 
 interface ProposalReviewCardProps {
   proposal: ProposalResponse
@@ -137,8 +137,10 @@ export function ProposalReviewCard({
   const [comment, setComment] = useState('')
   const [validationError, setValidationError] = useState<string | null>(null)
   const reviewMutation = useReviewProposal()
+  const fetchedProject = useProjectById(proposal.projectId, !currentProject)
+  const resolvedProject = currentProject ?? fetchedProject.data
 
-  const diffEntries = buildDiffEntries(proposal, currentProject)
+  const diffEntries = buildDiffEntries(proposal, resolvedProject)
 
   const handleReview = (verdict: 'Approved' | 'Rejected') => {
     const trimmed = comment.trim()
@@ -221,14 +223,13 @@ export function ProposalReviewCard({
           </p>
         )}
         <div className={styles.actions}>
-          <button
+          <AgreeButton
             type='button'
-            className={styles.approveBtn}
-            disabled={reviewMutation.isPending}
+            isLoading={reviewMutation.isPending}
             onClick={() => handleReview('Approved')}
           >
-            {reviewMutation.isPending ? 'Сохраняем...' : 'Одобрить правки'}
-          </button>
+            Одобрить правки
+          </AgreeButton>
           <button
             type='button'
             className={styles.rejectBtn}

@@ -83,7 +83,7 @@ export const ReportsModeration = () => {
       {isLoading ? (
         <div className={styles.list} aria-busy="true">
           {[1, 2, 3].map(i => (
-            <Skeleton key={i} width="100%" height="120px" borderRadius="16px" />
+            <Skeleton key={i} width="100%" height="180px" borderRadius="20px" />
           ))}
         </div>
       ) : isError ? (
@@ -92,7 +92,9 @@ export const ReportsModeration = () => {
           <GreyButton textButton="Повторить" onClick={() => { void refetch() }} />
         </div>
       ) : items.length === 0 ? (
-        <EmptyBlanking text="Ожидающих жалоб нет" />
+        <div className={styles.emptyBox}>
+          <EmptyBlanking text="Ожидающих жалоб нет" />
+        </div>
       ) : (
         <>
           <ul className={styles.list}>
@@ -101,20 +103,26 @@ export const ReportsModeration = () => {
               return (
                 <li key={complaint.id} className={styles.card}>
                   <div className={styles.meta}>
-                    <span className={styles.id}>#{complaint.id}</span>
+                    <div className={styles.metaLeft}>
+                      <span className={styles.id}>#{complaint.id}</span>
+                      <span className={styles.statusBadge}>
+                        <span className={styles.statusDot} aria-hidden="true" />
+                        Ожидает
+                      </span>
+                    </div>
                     <span className={styles.date}>{formatDate(complaint.createdAt)}</span>
                   </div>
 
                   <p className={styles.reason}>{complaint.reason}</p>
 
                   <div className={styles.users}>
-                    <span>
+                    <span className={styles.userItem}>
                       Автор:{' '}
                       <Link className={styles.link} to={buildRoute.profileById(String(complaint.reporterId))}>
                         Пользователь #{complaint.reporterId}
                       </Link>
                     </span>
-                    <span>
+                    <span className={styles.userItem}>
                       Адресат:{' '}
                       <Link className={styles.link} to={buildRoute.profileById(String(complaint.targetUserId))}>
                         Пользователь #{complaint.targetUserId}
@@ -128,11 +136,14 @@ export const ReportsModeration = () => {
                       disabled={isBusy}
                       onClick={() => handleResolve(complaint.id, 'Resolved')}
                     />
-                    <GreyButton
-                      textButton="Отклонить"
+                    <button
+                      type="button"
+                      className={styles.dismissButton}
                       disabled={isBusy}
                       onClick={() => handleResolve(complaint.id, 'Dismissed')}
-                    />
+                    >
+                      Отклонить
+                    </button>
                   </div>
                 </li>
               )

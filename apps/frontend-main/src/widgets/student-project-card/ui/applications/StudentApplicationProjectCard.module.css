@@ -143,3 +143,24 @@
 	width: 120px;
 	height: 16px;
 }
+
+@media (max-width: 768px) {
+  .header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .headerStatus {
+    background-color: var(--color-white);
+    padding: 4px 10px;
+    border-radius: 999px;
+    box-shadow: 0 2px 6px rgba(16, 8, 72, 0.08);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .topRight,
+  .bottomRight {
+    position: static;
+  }
+}

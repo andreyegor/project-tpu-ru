@@ -16,7 +16,7 @@ interface ProjectCardVerticalProps {
 }
 
 export function ProjectCardVertical({ project, small, headerSlot, bodySlot, footerSlot, className, onClick }: ProjectCardVerticalProps) {
-  const { primaryTag, type, id, meta, isPromoted } = project
+  const { primaryTag, type, id, meta } = project
   const { title } = meta
 
   const handleKeyDown: KeyboardEventHandler<HTMLDivElement> = (e) => {
@@ -43,11 +43,6 @@ export function ProjectCardVertical({ project, small, headerSlot, bodySlot, foot
           {!small && (
             <div className={styles.short}>
               {typeProjectsLabel(type)}
-              {isPromoted && (
-                <span className={styles.promotedBadge}>
-                  <span aria-hidden="true">★</span> Продвигаемый
-                </span>
-              )}
               <div className={styles.id}>
                 <span className={styles.label}>ID</span>
                 <span className={`${styles.value} ellipsis`}>{id}</span>

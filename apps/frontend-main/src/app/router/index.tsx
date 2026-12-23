@@ -1,13 +1,14 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { RootRoute } from './RootRoute'
+import { RouteErrorBoundary } from './RouteErrorBoundary'
 import { ProtectedRoute } from './ProtectedRoute'
 import { RoleRoute } from './RoleRoute'
 import { MainLayout } from '@/pages/main-layout'
 import { CatalogLayout, Catalog } from '@/pages/catalog-layout'
+import { LoginPage } from '@/pages/login-page'
 import { ROUTES } from '@/shared/config'
 
-const LoginPage = lazy(() => import('@/pages/login-page').then((m) => ({ default: m.LoginPage })))
 const ProjectPage = lazy(() => import('@/pages/catalog-layout').then((m) => ({ default: m.ProjectPage })))
 const MyPlatformPage = lazy(() => import('@/pages/my-platform').then((m) => ({ default: m.MyPlatformPage })))
 const ProjectActivitiesLayout = lazy(() => import('@/pages/my-platform').then((m) => ({ default: m.ProjectActivitiesLayout })))
@@ -22,10 +23,11 @@ const withSuspense = (element: ReactNode) => <Suspense fallback={null}>{element}
 export const router = createBrowserRouter([
   {
     element: <RootRoute />,
+    errorElement: <RouteErrorBoundary />,
     children: [
       {
         path: ROUTES.LOGIN,
-        element: withSuspense(<LoginPage />)
+        element: <LoginPage />
       },
       {
         path: ROUTES.MAIN,

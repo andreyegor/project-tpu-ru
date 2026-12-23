@@ -18,6 +18,7 @@ import { assertNever } from '@/shared/lib'
 import {
   ChevronRightIcon,
   MenuAllProjectsIcon,
+  MenuComplaintsIcon,
   MenuFavoritesIcon,
   MenuGradingIcon,
   MenuInProgressIcon,
@@ -80,7 +81,7 @@ const getRoleSection = (
         subSections: [
           { title: 'Модерация проектов', route: ROUTES.MODERATION.PROJECTS, icon: MenuModerationIcon },
           ...(canManageComplaints
-            ? [{ title: 'Жалобы', route: ROUTES.MODERATION.COMPLAINTS, icon: QuestionIcon }]
+            ? [{ title: 'Жалобы', route: ROUTES.MODERATION.COMPLAINTS, icon: MenuComplaintsIcon }]
             : [])
         ]
       }

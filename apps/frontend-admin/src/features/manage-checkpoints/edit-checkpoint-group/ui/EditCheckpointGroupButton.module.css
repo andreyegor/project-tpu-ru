@@ -1,29 +1,75 @@
 .button {
-  aspect-ratio: 1;
-  height: 15px;
-
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   color: var(--text-color);
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background-color: var(--surface-subtle);
+  }
+}
+
+.textButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--outline-color);
+  background-color: var(--sec-color);
+  color: var(--text-color);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    background-color: var(--surface-subtle);
+    border-color: var(--outline-strong);
+  }
+}
+
+.icon {
+  width: 15px;
+  height: 15px;
+  display: block;
+  flex-shrink: 0;
 }
 
 .form {
-	display: flex;
-	flex-direction: column;
-	gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-muted);
 }
 
 .fields {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .field {
-	gap: 15px;
-	padding-block: 5px;
+  gap: 15px;
+  padding-block: 5px;
 }
 
 .submitButton {
-	align-self: flex-end;
+  align-self: flex-end;
   padding-block: 8px;
 }

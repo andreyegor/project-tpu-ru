@@ -1,5 +1,5 @@
-import type { Application } from '@/entities/application'
-import { isActiveParticipatingProject, type ProjectCardData } from '@/entities/project'
+import { collectOccupiedUserIds, type Application } from '@/entities/application'
+import type { ProjectCardData } from '@/entities/project'
 import type { UserCard } from '@/entities/user'
 
 type ProjectRole = ProjectCardData['roles'][number]
@@ -14,17 +14,7 @@ interface ApplicationsPanelSources {
 export const toApplicationsPanelModel = ({ roles, team = [], applications = [], projects = [] }: ApplicationsPanelSources) => {
   const teamById = new Map(team.map(member => [member.userId, member]))
   const teamUserIds = [...new Set([...teamById.keys(), ...roles.flatMap(role => role.placeUserIds ?? [])])]
-  const occupiedUserIds = new Set(teamUserIds)
-
-  for (const application of applications) {
-    if (application.status === 'approved') occupiedUserIds.add(application.studentID)
-  }
-  for (const project of projects) {
-    if (!isActiveParticipatingProject(project)) continue
-    for (const role of project.roles ?? []) {
-      for (const userId of role.placeUserIds ?? []) occupiedUserIds.add(userId)
-    }
-  }
+  const occupiedUserIds = collectOccupiedUserIds({ roles, teamUserIds, applications, projects })
 
   const applicationsByRole = new Map<string, Application[]>()
   for (const application of applications) {

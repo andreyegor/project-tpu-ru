@@ -125,6 +125,15 @@
   color: var(--text-muted);
 }
 
+.checkpointHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
 .error {
   color: var(--light-red-color);
   font-size: 13px;

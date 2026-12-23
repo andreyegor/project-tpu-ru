@@ -86,9 +86,8 @@ export const ReportsPage = () => {
     return funnelIndex(a.project.status) - funnelIndex(b.project.status)
   })
 
-  const funnelTotal = FUNNEL_STATUSES.reduce((acc, s) => acc + (statusCounts[s] ?? 0), 0)
-  const maxFunnel = Math.max(1, ...FUNNEL_STATUSES.map(s => statusCounts[s] ?? 0))
-  const totalProjectsForBar = Math.max(1, projects.length)
+  const totalProjectsCount = projects.length
+  const totalProjectsForBar = Math.max(1, totalProjectsCount)
 
   const totalProjectsPages = Math.max(1, Math.ceil(rows.length / PROJECTS_PAGE_SIZE))
   const safeProjectsPage = Math.min(projectsPage, totalProjectsPages)
@@ -154,10 +153,33 @@ export const ReportsPage = () => {
           {snapshot.data ? (
             <>
               <div className={styles.pipeline}>
+                <Link
+                  to={ROUTES.PROJECTS}
+                  className={`${styles.pipelineRow} ${styles.pipelineAllRow}`}
+                >
+                  <div className={styles.pipelineTop}>
+                    <span className={styles.pipelineLabel}>Все</span>
+                    <span className={styles.pipelineRight}>
+                      <strong className={styles.pipelineCount}>{totalProjectsCount}</strong>
+                      <span className={styles.pipelinePct}>
+                        {totalProjectsCount > 0 ? '100%' : '0%'}
+                      </span>
+                    </span>
+                  </div>
+                  <div className={styles.pipelineTrack}>
+                    <div
+                      className={`${styles.pipelineFill} ${styles.pipelineFillAll}`}
+                      style={{ width: totalProjectsCount > 0 ? '100%' : '0%' }}
+                    />
+                  </div>
+                </Link>
+
                 {FUNNEL_STATUSES.map(status => {
                   const count = statusCounts[status] ?? 0
-                  const share = funnelTotal > 0 ? Math.round((count / funnelTotal) * 100) : 0
-                  const barWidth = count === 0 ? 0 : Math.max(4, Math.round((count / maxFunnel) * 100))
+                  const share =
+                    totalProjectsCount > 0 ? Math.round((count / totalProjectsCount) * 100) : 0
+                  const barWidth =
+                    count === 0 ? 0 : Math.max(4, Math.round((count / totalProjectsForBar) * 100))
 
                   return (
                     <Link
@@ -226,27 +248,59 @@ export const ReportsPage = () => {
                 />
               </div>
 
-              <div className={styles.kpiStrip}>
-                <div className={styles.kpiCell}>
-                  <span className={styles.kpiLabel}>Нет участников</span>
-                  <strong className={styles.muted}>{readinessCounts.empty}</strong>
-                  <span className={styles.kpiHint}>0 занятых мест</span>
-                </div>
-                <div className={styles.kpiCell}>
-                  <span className={styles.kpiLabel}>Не готовы</span>
-                  <strong className={styles.bad}>{readinessCounts.not_ready}</strong>
-                  <span className={styles.kpiHint}>мин. места не закрыты</span>
-                </div>
-                <div className={styles.kpiCell}>
-                  <span className={styles.kpiLabel}>Основные роли</span>
-                  <strong className={styles.warn}>{readinessCounts.core_only}</strong>
-                  <span className={styles.kpiHint}>есть свободные места</span>
-                </div>
-                <div className={styles.kpiCell}>
-                  <span className={styles.kpiLabel}>Собраны</span>
-                  <strong className={styles.good}>{readinessCounts.complete}</strong>
-                  <span className={styles.kpiHint}>все места заняты</span>
-                </div>
+              <div className={styles.readinessList}>
+                {[
+                  {
+                    key: 'empty',
+                    label: 'Нет участников',
+                    hint: '0 занятых мест',
+                    count: readinessCounts.empty,
+                    dotClass: styles.dotEmpty,
+                    valueClass: styles.muted
+                  },
+                  {
+                    key: 'not_ready',
+                    label: 'Не готовы',
+                    hint: 'мин. места не закрыты',
+                    count: readinessCounts.not_ready,
+                    dotClass: styles.dotBad,
+                    valueClass: styles.bad
+                  },
+                  {
+                    key: 'core_only',
+                    label: 'Основные роли',
+                    hint: 'есть свободные места',
+                    count: readinessCounts.core_only,
+                    dotClass: styles.dotWarn,
+                    valueClass: styles.warn
+                  },
+                  {
+                    key: 'complete',
+                    label: 'Собраны',
+                    hint: 'все места заняты',
+                    count: readinessCounts.complete,
+                    dotClass: styles.dotGood,
+                    valueClass: styles.good
+                  }
+                ].map(item => {
+                  const pct =
+                    totalProjectsCount > 0 ? Math.round((item.count / totalProjectsCount) * 100) : 0
+                  return (
+                    <div key={item.key} className={styles.readinessRow}>
+                      <div className={styles.readinessLeft}>
+                        <span className={`${styles.readinessDot} ${item.dotClass}`} aria-hidden />
+                        <div className={styles.readinessText}>
+                          <span className={styles.readinessLabel}>{item.label}</span>
+                          <span className={styles.readinessHint}>{item.hint}</span>
+                        </div>
+                      </div>
+                      <div className={styles.readinessRight}>
+                        <strong className={item.valueClass}>{item.count}</strong>
+                        <span className={styles.readinessPct}>{pct}%</span>
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
             </>
           ) : null}

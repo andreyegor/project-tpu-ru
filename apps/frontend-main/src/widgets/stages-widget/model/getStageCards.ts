@@ -1,4 +1,4 @@
-import type { Application } from '@/entities/application'
+import { countActionableApplications, type Application } from '@/entities/application'
 import { hasFreePlaces, isActiveParticipatingProject, type GetProjectsResponse, type ProjectCardData } from '@/entities/project'
 import type { UserSwitchableRole } from '@/entities/user'
 
@@ -104,6 +104,7 @@ interface StagesInput {
   likedData?: GetProjectsResponse
   managedData?: GetProjectsResponse
   managedProjectsList: ProjectCardData[]
+  allProjects?: ProjectCardData[]
   applicationQueries: { data?: { applications: Application[] } }[]
   pendingProjectsData?: GetProjectsResponse
   canManageComplaints?: boolean
@@ -116,6 +117,7 @@ export const getStageCards = (roleType: UserSwitchableRole['type'], {
   likedData,
   managedData,
   managedProjectsList,
+  allProjects,
   applicationQueries,
   pendingProjectsData,
   canManageComplaints,
@@ -193,12 +195,17 @@ export const getStageCards = (roleType: UserSwitchableRole['type'], {
     managedSnippet = 'все завершены'
   }
 
-  // Заявки только с активных проектов (applicationQueries уже только по ним).
-  const curatorApplicationsCount = applicationQueries.reduce((sum, query) => {
-    const activeApps = (query.data?.applications ?? []).filter(
-      app => app.status === 'pending'
-    )
-    return sum + activeApps.length
+  // Заявки только с проектов на этапе набора и только те, что видны в панели откликов.
+  const occupyingProjects = allProjects ?? managedProjectsList
+  const curatorApplicationsCount = managedProjectsList.reduce((sum, project, index) => {
+    if (project.status !== 'Recruiting' && project.status !== 'RecruitmentCompleted') {
+      return sum
+    }
+    return sum + countActionableApplications({
+      roles: project.roles,
+      applications: applicationQueries[index]?.data?.applications,
+      projects: occupyingProjects,
+    })
   }, 0)
   const curatorApplicationsSnippet = curatorApplicationsCount === 0 ? 'нет заявок' : 'ждут рассмотрения'
 

@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
+import { useMediaQuery } from 'usehooks-ts'
 import styles from './CompetencyCard.module.css'
 
 interface CompetencyCardProps {
@@ -29,6 +30,7 @@ export const CompetencyCard = ({
 }: CompetencyCardProps) => {
   const skillsRef = useRef<HTMLDivElement>(null)
   const [skillsHeight, setSkillsHeight] = useState<number | undefined>(undefined)
+  const isMobile = useMediaQuery('(max-width: 768px)')
 
   useEffect(() => {
     const el = skillsRef.current
@@ -74,9 +76,9 @@ export const CompetencyCard = ({
         </div>
 
         <div
-          className={clsx(styles.requestBlock, shouldMatchHeight && styles.collapsed)}
+          className={clsx(styles.requestBlock, !isMobile && shouldMatchHeight && styles.collapsed)}
           style={{
-            height: shouldMatchHeight && skillsHeight ? `${skillsHeight}px` : undefined,
+            height: !isMobile && shouldMatchHeight && skillsHeight ? `${skillsHeight}px` : undefined,
           }}
         >
           {requestContent}

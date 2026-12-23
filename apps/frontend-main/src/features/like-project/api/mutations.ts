@@ -12,9 +12,9 @@ const useToggleLikeMutation = (mutationFn: (id: string) => Promise<void>, liked:
       const prevDetail = queryClient.getQueryData<ProjectCardData>(projectQueryKeys.details(id))
       const prevLists = queryClient.getQueriesData<GetProjectsResponse>({ queryKey: projectQueryKeys.lists() })
 
-      queryClient.setQueryData(projectQueryKeys.details(id), (old: ProjectCardData | undefined) => (old ? { ...old, liked } : old))
+      queryClient.setQueryData(projectQueryKeys.details(id), (old: ProjectCardData | undefined) => (old ? { ...old, liked, isLiked: liked } : old))
       queryClient.setQueriesData({ queryKey: projectQueryKeys.lists() }, (old: GetProjectsResponse | undefined) =>
-        old ? { ...old, projects: old.projects.map(p => (p.id === id ? { ...p, liked } : p)) } : old
+        old ? { ...old, projects: old.projects.map(p => (p.id === id ? { ...p, liked, isLiked: liked } : p)) } : old
       )
 
       return { prevDetail, prevLists }

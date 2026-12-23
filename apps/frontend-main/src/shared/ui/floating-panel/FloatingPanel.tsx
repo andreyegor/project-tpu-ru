@@ -37,14 +37,16 @@ interface RoundProps {
   label: string
   onClick?: () => void
   accent?: boolean
+  pressed?: boolean
 }
 
-function Round({ children, label, onClick, accent }: RoundProps) {
+function Round({ children, label, onClick, accent, pressed }: RoundProps) {
   return (
     <button
       type="button"
       className={clsx(styles.round, accent && styles.roundAccent)}
       aria-label={label}
+      aria-pressed={pressed}
       onClick={onClick}
     >
       <span className={styles.iconBox}>{children}</span>
@@ -88,7 +90,7 @@ function Share({ onClick }: { onClick?: () => void }) {
  */
 function Favorite({ active, onClick }: { active?: boolean; onClick?: () => void }) {
   return (
-    <Round label={active ? 'Убрать из избранного' : 'В избранное'} onClick={onClick} accent>
+    <Round label={active ? 'Убрать из избранного' : 'В избранное'} onClick={onClick} accent pressed={Boolean(active)}>
       {active ? (
         <HeartSolidIcon className={styles.heartSolid} />
       ) : (

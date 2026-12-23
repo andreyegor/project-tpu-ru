@@ -10,10 +10,11 @@ interface CompetencyBadgeListProps {
   competencies: Competency[]
   label?: string
   row?: boolean
+  fixedRows?: boolean
   className?: string
 }
 
-export function CompetencyBadgeList({ competencies, label, row, className }: CompetencyBadgeListProps) {
+export function CompetencyBadgeList({ competencies, label, row, fixedRows, className }: CompetencyBadgeListProps) {
   const wrapperRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
 
@@ -43,7 +44,7 @@ export function CompetencyBadgeList({ competencies, label, row, className }: Com
   return (
     <div className={clsx(styles.competencies, className)}>
       {label !== '' && <div className={styles.label}>{label ?? getCompetencyPlural(competencies.length)}</div>}
-      <div className={clsx(styles.wrapper, row && styles.row)} ref={wrapperRef}>
+      <div className={clsx(styles.wrapper, row && styles.row, fixedRows && styles.fixedRows)} ref={wrapperRef}>
         <div className={styles.list} ref={listRef}>
           {sortedCompetencies.map(competency => (
             <CompetencyBadge key={competency.id} competency={competency} />
