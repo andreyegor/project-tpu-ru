@@ -28,12 +28,14 @@ object SessionDoobie:
             )
             """.update.run)
 
-      override def findAndRevoke(hash: SessionRefreshTokenHash): EitherT[F, RepositoryError, Option[Session]] =
+      override def findAndRevoke(hash: SessionRefreshTokenHash, owner: Option[UserId]): EitherT[F, RepositoryError, Option[Session]] =
+        val ownerFilter = owner.fold(Fragment.empty)(id => fr"AND user_id = $id")
         runDoobie(
           sql"""
             UPDATE sessions
             SET is_revoked = true
             WHERE token_hash = ${hash.value} AND is_revoked = false
+            $ownerFilter
             RETURNING session_id, user_id, token_hash, issued_at, expires_at, is_revoked
           """
             .query[Session]

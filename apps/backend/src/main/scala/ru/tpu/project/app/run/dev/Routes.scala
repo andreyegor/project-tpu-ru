@@ -29,7 +29,8 @@ object Routes:
       AuthRoutes.routes(
         modules.authServise,
         modules.securityCookiesProvider,
-        modules.tokensBuilder
+        modules.tokensBuilder,
+        requireGateway = true
       ) <+>
       CheckpointRoutes.routes(modules.checkpointService, modules.tokensBuilder) <+>
       ProjectRoutes.routes(modules.projectService, modules.proposalService, modules.projectDraftService, modules.tokensBuilder) <+>

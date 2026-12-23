@@ -4,22 +4,28 @@ import http from 'node:http'
 import https from 'node:https'
 
 const host = 'devproject.red.tpu.ru'
-const idp = 'auth.' + host
 const loopback = '127.0.0.1'
+const external = '127.0.0.2'
+const broker = 9090
 const panelGroups = ['tpu-dev-admins', 'tpu-dev-developers']
 const appCookies = ['accessToken=sample', 'refreshToken=sample']
 const gateway = '__Secure-tpu_dev=gateway'
-let calls, authStatus, group, requests = 0
+let calls, authStatus, group, principal, requests = 0
 
 // Заглушки в сетевом пространстве Nginx. Запросы теста выполняются последовательно.
-for (const port of [4180, 8080, 8081, 8082, 8083, 9000]) {
+for (const port of [4180, 8080, 8082, 9000, broker, 9120]) {
   const server = http.createServer(async (req, res) => {
     let body = ''
     for await (const chunk of req) body += chunk
     calls.push({ port, path: req.url, method: req.method, headers: req.headers, body })
     if (port === 4180 && req.url.startsWith('/oauth2/auth')) {
       const allowed = new URL(req.url, 'http://localhost').searchParams.get('allowed_groups')
-      res.statusCode = allowed && !allowed.split(',').includes(group) ? 403 : authStatus
+      res.statusCode = authStatus === 202 && allowed && !allowed.split(',').includes(group) ? 403 : authStatus
+      if (res.statusCode === 202 && principal) res.setHeader('X-Auth-Request-Preferred-Username', principal)
+    }
+    if (port === broker || port === 9120) {
+      res.setHeader('Set-Cookie', 'private=stub')
+      res.setHeader('Access-Control-Allow-Origin', '*')
     }
     if (port === 8080) res.setHeader('Set-Cookie', [
       'accessToken=sample; Path=/dev/api; Secure', 'refreshToken=sample; Path=/dev/api/auth; Secure'
@@ -33,12 +39,15 @@ for (const port of [4180, 8080, 8081, 8082, 8083, 9000]) {
 async function check(domain, path, auth, expected, options = {}) {
   authStatus = auth
   group = options.group
+  principal = options.principal ?? '123'
   calls = []
   requests++
   const origin = 'https://' + domain
   const label = domain + path + ' auth=' + auth
   const headers = {
     host: domain, origin, 'X-Auth-Request-Groups': 'client', 'X-Forwarded-User': 'client',
+    'X-TPU-User': '999', 'X-Auth-Request-Preferred-Username': '999', 'X-Panel-User': '999',
+    'X-Panel-Network': 'client', 'X-Forwarded-For': loopback,
     ...options.headers,
     cookie: options.cookie ?? [appCookies[0], gateway, appCookies[1]].join('; ')
   }
@@ -55,11 +64,26 @@ async function check(domain, path, auth, expected, options = {}) {
   for (const call of calls) {
     assert.notEqual(call.headers['x-forwarded-user'], 'client', label)
     assert.notEqual(call.headers['x-auth-request-groups'], 'client', label)
-    if (call.port !== 4180) assert.ok(!call.headers.cookie?.includes('gateway'), label)
+    assert.equal(call.headers['x-auth-request-preferred-username'], undefined, label)
+    assert.equal(call.headers['x-tpu-user'], call.port === 8080 && principal ? principal : undefined, label)
+    if (call.port === broker && call.path !== '/_logout') {
+      assert.equal(call.headers['x-panel-user'], principal, label)
+      assert.equal(call.headers['x-panel-network'], options.source === external ? 'external' : 'ssh', label)
+      assert.ok(call.headers.cookie.includes(gateway), label)
+      assert.equal(call.headers.authorization, undefined, label)
+    } else {
+      assert.equal(call.headers['x-panel-user'], undefined, label)
+      assert.equal(call.headers['x-panel-network'], undefined, label)
+    }
+    if (![4180, broker].includes(call.port)) assert.ok(!call.headers.cookie?.includes('gateway'), label)
+    if ([broker, 9120].includes(call.port)) {
+      assert.equal(res.headers['set-cookie'], undefined, label)
+      assert.equal(res.headers['access-control-allow-origin'], undefined, label)
+    }
   }
   if (expected !== 200) assert.ok(calls.every(c => c.port === 4180), label)
-  if (expected === 302) assert.equal(res.headers.location, origin + '/oauth2/start')
-  if (expected === 401) assert.equal(JSON.parse(body).error, 'authentication_required')
+  if (expected === 302) assert.equal(res.headers.location, options.location ?? origin + '/oauth2/start')
+  if (expected === 401 && path.startsWith('/api/')) assert.equal(JSON.parse(body).error, 'authentication_required')
   if (options.content) assert.equal(body, options.content, label)
   return res
 }
@@ -95,44 +119,86 @@ for (const domain of [host, 'adm.' + host]) {
     'accessToken=sample; Path=/api; Secure', 'refreshToken=sample; Path=/api/auth; Secure'
   ])
   await check(domain, '/api/auth/status', 202, 200, { cookie: '__Secure-tpu_dev_0=gateway; __Secure-tpu_dev_1=gateway' })
+  assert.equal(calls.at(-1).headers.cookie, undefined)
+  await check(domain, '/api/auth/status', 202, 200, { principal: '', content: 'service-8080' })
+  await check(domain, '/api/auth/logout', 202, 200, {
+    body: 'logout', headers: { origin: 'https://' + (domain === host ? 'adm.' + host : host) },
+    principal: '456', content: 'service-8080'
+  })
+  await check(domain, '/api/auth/logout', 202, 403, { body: 'logout', headers: { origin: 'https://other.invalid' } })
   await check(domain, '/oauth2/start', 401, 200, { content: 'service-4180' })
   await check(domain, '/oauth2/start?rd=/elsewhere', 401, 400)
-  const hidden = ['/_auth', '/_auth_panels', '/oauth2/auth', '/healthz']
-  if (domain !== host) hidden.push('/oauth2/callback', '/logs/', '/database/', ...Object.keys(docs))
+  const hidden = ['/_auth', '/_auth_panels', '/_auth_admin', '/_panel_start', '/_sso_logout', '/_deploy_ui',
+    '/_deploy_file/assets/test.js', '/oauth2/auth', '/healthz', '/komodo', '/komodo/', '/komodo/user']
+  if (domain !== host) hidden.push('/oauth2/callback', '/logs/', '/database/', '/idp/', '/deploy/', ...Object.keys(docs))
   for (const path of hidden) {
     await check(domain, path, 202, 404)
     assert.equal(calls.length, 0)
   }
 }
 await check(host, '/oauth2/callback', 401, 200, { content: 'service-4180' })
-for (const [base, port] of [['/logs/', 8083], ['/database/', 8081]]) {
+const clear = await check('adm.' + host, '/oauth2/clear', 401, 302, { location: 'https://' + host + '/oauth2/sign_out' })
+assert.equal(clear.headers['set-cookie'].filter(value => value.includes('Max-Age=0')).length, 2)
+await check('adm.' + host, '/oauth2/clear?rd=/elsewhere', 401, 400)
+for (const base of ['/logs/', '/database/']) {
   const path = base + 'api/test?allowed_groups=tpu-dev-analysts'
   await check(host, path, 202, 403, { group: 'tpu-dev-analysts' })
-  await check(host, path, 202, 403, { group: panelGroups[0], source: '127.0.0.2' })
+  await check(host, path, 202, 403, { group: panelGroups[1], source: external })
+  await check(host, path, 202, 200, { group: panelGroups[0], source: external, content: 'service-' + broker })
+  assert.equal(calls[0].path, '/oauth2/auth?allowed_groups=tpu-dev-admins')
   for (const group of panelGroups) {
-    await check(host, path, 202, 200, { group, content: 'service-' + port })
+    await check(host, path, 202, 200, { group, content: 'service-' + broker })
     assert.equal(calls[0].path, '/oauth2/auth?allowed_groups=' + panelGroups.join(','))
     assert.equal(calls[1].path, path)
   }
 }
+const admin = { source: external, group: panelGroups[0] }
+for (const path of ['/logs/', '/database/', '/deploy/', '/idp/if/admin/']) {
+  await check(host, path + '?rd=/elsewhere', 401, 200, { source: external, content: 'service-4180' })
+  assert.equal(calls.at(-1).path, '/oauth2/start')
+  assert.equal(calls.at(-1).headers['x-auth-request-redirect'], 'https://' + host + path)
+  await check(host, path, 202, 403, { ...admin, headers: { origin: 'https://other.invalid' } })
+}
+await check(host, '/deploy/', 202, 403, { group: panelGroups[1] })
+await check(host, '/deploy/actions', 202, 200, { ...admin, content: 'komodo-ui' })
+await check(host, '/database/build/bundle.js', 202, 200, { ...admin, content: 'dbgate-bundle' })
+await check(host, '/deploy/assets/test.js', 202, 200, { ...admin, content: 'service-9120' })
+assert.equal(calls.at(-1).path, '/assets/test.js')
+assert.equal(calls.at(-1).headers.cookie, undefined)
+await check(host, '/deploy/user', 401, 401, admin)
+await check(host, '/deploy/user', 202, 200, { ...admin, content: 'service-' + broker })
+await check(host, '/deploy/execute/RunAction', 202, 200, {
+  ...admin, body: 'sample', headers: { authorization: 'Bearer client' }, content: 'service-' + broker
+})
+assert.equal(calls.at(-1).path, '/deploy/execute/RunAction')
+assert.equal(calls.at(-1).body, 'sample')
+await check(host, '/deploy/execute/Other', 202, 404, { ...admin, body: 'sample' })
+await check(host, '/deploy/ws/terminal', 202, 404, admin)
 // У брокера свой вход. Проверка сессии OAuth2 Proxy здесь создала бы цикл.
 const session = 'authentik_session=sample'
 const csrf = 'authentik_csrf=sample'
 const cookie = [session, gateway, '__Secure-tpu_dev_csrf=gateway', csrf].join('; ')
-for (const path of ['/', '/application/o/authorize/?client_id=sample', '/if/admin/', '/if/flow/initial-setup/']) {
-  await check(idp, path, 401, 200, { cookie, content: 'service-9000' })
+await check(host, '/idp/', 401, 302)
+for (const path of ['/idp/application/o/authorize/?client_id=sample', '/idp/if/flow/tpu-sign-in/',
+  '/idp/if/admin/', '/idp/if/flow/initial-setup/']) {
+  await check(host, path, 401, 200, { cookie, content: 'service-9000' })
   assert.equal(calls.length, 1)
   assert.equal(calls[0].path, path)
-  assert.equal(calls[0].headers.host, idp)
+  assert.equal(calls[0].headers.host, host)
   assert.equal(calls[0].headers['x-forwarded-proto'], 'https')
   assert.deepEqual(calls[0].headers.cookie.split(/; */), [session, csrf])
 }
-for (const path of ['/if/admin/', '/if/admin/users/', '/if/flow/initial-setup/']) {
-  await check(idp, path, 202, 403, { source: '127.0.0.2' })
-  assert.equal(calls.length, 0)
+for (const path of ['/idp/if/admin/', '/idp/if/admin/users/']) {
+  await check(host, path, 202, 403, { source: external, group: panelGroups[1] })
+  await check(host, path, 202, 200, { ...admin, content: 'service-9000' })
+  assert.equal(calls[0].path, '/oauth2/auth?allowed_groups=tpu-dev-admins')
 }
+await check(host, '/idp/if/flow/initial-setup/', 202, 403, admin)
+assert.equal(calls.length, 0)
+await check(host, '/idp/if/flow/tpu-sign-in/', 401, 200, { source: external, content: 'service-9000' })
+await check(host, '/idp/if/flow/tpu-sign-in/', 401, 403, { source: external, body: 'sample', headers: { origin: 'https://other.invalid' } })
 const headers = { authorization: 'Basic sample', 'content-type': 'application/x-www-form-urlencoded' }
-await check(idp, '/application/o/token/', 401, 200, { headers, body: 'code=sample', content: 'service-9000' })
+await check(host, '/idp/application/o/token/', 401, 200, { headers, body: 'code=sample', source: external, content: 'service-9000' })
 assert.equal(calls.length, 1)
 assert.equal(calls[0].headers.authorization, headers.authorization)
 assert.equal(calls[0].headers['content-type'], headers['content-type'])

@@ -16,6 +16,7 @@ import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.SecurityError.NotValid
 import ru.tpu.project.core.domain.session.*
 import ru.tpu.project.core.domain.uniapi.oauth.*
+import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.domain.user.roles.default.Default
 import ru.tpu.project.core.domain.user.roles.student.*
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
@@ -24,11 +25,13 @@ trait AuthService[F[_]]:
   def login(
     code: String,
     codeVerifier: String,
-    redirectUri: Option[String]
+    redirectUri: Option[String],
+    gatewayUser: Option[UserId]
   ): EitherT[F, AppError, (SessionAccessToken, SessionRefreshToken)]
-  def logout(refreshToken: SessionRefreshToken): EitherT[F, AppError, Unit]
+  def logout(refreshToken: SessionRefreshToken, gatewayUser: Option[UserId]): EitherT[F, AppError, Unit]
   def refresh(
-    refreshToken: SessionRefreshToken
+    refreshToken: SessionRefreshToken,
+    gatewayUser: Option[UserId]
   ): EitherT[F, AppError, (SessionAccessToken, SessionRefreshToken)]
 
 object AuthService:
@@ -42,16 +45,19 @@ object AuthService:
   )(using Hasher
   ): AuthService[F] =
     new AuthService[F]:
+      private def checkOwner(gatewayUser: Option[UserId], owner: UserId): EitherT[F, AppError, Unit] =
+        EitherT.cond[F](gatewayUser.forall(_ == owner), (), NotValid("GATEWAY_IDENTITY", "Sign in with the same TPU account"): AppError)
+
       override def login(
         code: String,
         codeVerifier: String,
-        redirectUri: Option[String]
+        redirectUri: Option[String],
+        gatewayUser: Option[UserId]
       ): EitherT[F, AppError, (SessionAccessToken, SessionRefreshToken)] = for {
         shortTermSession <- uniApi
           .login(code, codeVerifier, redirectUri)
-        now <- EitherT.liftF(Clock[F].realTimeInstant)
-
         userData <- uniApi.getUserData(shortTermSession)
+        _ <- checkOwner(gatewayUser, userData.userId)
         studentData <- uniApi.getStudentData(shortTermSession)
         user <- userRepo.find(userData.userId).leftMap(identity)
         _ <- user match
@@ -93,34 +99,27 @@ object AuthService:
         _ <- oauthSessionRepo.create(longTermSession).leftMap(identity).leftWiden[AppError]
       } yield (accessToken, refreshToken)
 
-      override def logout(
-        refreshToken: SessionRefreshToken
-      ): EitherT[F, AppError, Unit] = for {
-        maybeSession <- sessionRepo.findAndRevoke(
-          SessionRefreshTokenHash(refreshToken)
-        )
+      private def revoke(refreshToken: SessionRefreshToken, gatewayUser: Option[UserId]): EitherT[F, AppError, Session] = for {
+        maybeSession <- sessionRepo.findAndRevoke(SessionRefreshTokenHash(refreshToken), gatewayUser)
         session <- EitherT.fromOption(
           maybeSession,
           NotValid("SESSION_NOT_FOUND", "The provided refresh token is invalid or unrecognized"): AppError
         )
+        _ <- checkOwner(gatewayUser, session.userId)
         now <- EitherT.liftF(Clock[F].realTimeInstant)
         _ <- EitherT
           .cond[F](session.expiresAt.compareTo(now) > 0, (), NotValid("SESSION_EXPIRED", "The session has expired and can no longer be used"): AppError)
-      } yield ()
+      } yield session
+
+      override def logout(refreshToken: SessionRefreshToken, gatewayUser: Option[UserId]): EitherT[F, AppError, Unit] =
+        revoke(refreshToken, gatewayUser).void
 
       override def refresh(
-        refreshToken: SessionRefreshToken
+        refreshToken: SessionRefreshToken,
+        gatewayUser: Option[UserId]
       ): EitherT[F, AppError, (SessionAccessToken, SessionRefreshToken)] = for {
-        maybeSession <- sessionRepo.findAndRevoke(
-          SessionRefreshTokenHash(refreshToken)
-        )
-        session <- EitherT.fromOption(
-          maybeSession,
-          NotValid("SESSION_NOT_FOUND", "The provided refresh token is invalid or unrecognized"): AppError
-        )
+        session <- revoke(refreshToken, gatewayUser)
         now <- EitherT.liftF(Clock[F].realTimeInstant)
-        _ <- EitherT
-          .cond[F](session.expiresAt.compareTo(now) > 0, (), NotValid("SESSION_EXPIRED", "The session has expired and can no longer be used"): AppError)
         access <- EitherT.liftF(tokensBuilder.buildAccessToken(session.userId))
         refresh = tokensBuilder.buildRefreshToken
         newSession = Session.create(session.userId, refresh, now)

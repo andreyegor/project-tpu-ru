@@ -60,7 +60,7 @@ services:
       PERIPHERY_CORE_ADDRESS: ws://core:9120
       PERIPHERY_CORE_PUBLIC_KEYS: file:/config/keys/core.pub
       PERIPHERY_DISABLE_CONTAINER_TERMINALS: "true"
-      PERIPHERY_CONNECT_AS: devproject-vm
+      PERIPHERY_CONNECT_AS: project-dev-vm
       PERIPHERY_ONBOARDING_KEY: ${PERIPHERY_ONBOARDING_KEY:-}
     volumes:
       - periphery-keys:/config/keys
@@ -68,6 +68,11 @@ services:
       - /var/lib/komodo-periphery:/var/lib/komodo-periphery
       - /var/lib/project-dev-deploy/komodo-requests:/dev-deploy-requests
       - /var/lib/project-dev-deploy/komodo-results:/dev-deploy-results:ro
+      - type: bind
+        source: /var/lib/project-maintenance
+        target: /var/lib/project-maintenance
+        bind:
+          create_host_path: false
 
 volumes:
   mongo-data:

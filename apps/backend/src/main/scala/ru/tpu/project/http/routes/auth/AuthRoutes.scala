@@ -19,6 +19,7 @@ import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.core.service.auth.AuthService
 import ru.tpu.project.http.common.TapirCommon.*
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
+import ru.tpu.project.http.middleware.GatewayIdentity
 
 import AuthErrors.loginErrorOutput
 import AuthErrors.logoutErrorOutput
@@ -93,39 +94,46 @@ object AuthRoutes:
   def routes[F[_]: Async](
     alg: AuthService[F],
     cce: SecurityCookiesProvider,
-    tokensBuilder: TokensBuilder[F]
+    tokensBuilder: TokensBuilder[F],
+    requireGateway: Boolean = false
   ): HttpRoutes[F] =
+    val gateway = GatewayIdentity.authInput(requireGateway)
     val login = loginPublicEndpoint
-      .serverLogic { case (req, referer) =>
-        alg
-          .login(req.code, req.codeVerifier, referer)
+      .in(gateway)
+      .serverLogic { case (req, referer, subject) =>
+        EitherT.fromEither[F](subject)
+          .flatMap(user => alg.login(req.code, req.codeVerifier, referer, user))
           .value
           .map(_.leftMap(_.toTapir).map(tokens => tokenHeaders(cce, tokens)))
       }
 
     val refresh = refreshPublicEndpoint
-      .serverLogic { case (_, refreshTokenValue) =>
+      .in(gateway)
+      .serverLogic { case (_, refreshTokenValue, subject) =>
         val action =
           for {
+            user <- EitherT.fromEither[F](subject)
             tokenValue <- EitherT.fromOption[F](
               refreshTokenValue,
               AccessError.Forbidden("INVALID_COOKIE", "Refresh token cookie is missing or invalid. Access Forbidden"): AppError
             )
-            tokens <- alg.refresh(tokenValue)
+            tokens <- alg.refresh(tokenValue, user)
           } yield tokenHeaders(cce, tokens)
 
         action.value.map(_.leftMap(_.toTapir))
       }
 
     val logout = logoutPublicEndpoint
-      .serverLogic { case (_, refreshTokenValue) =>
+      .in(gateway)
+      .serverLogic { case (_, refreshTokenValue, subject) =>
         val action =
           for {
+            user <- EitherT.fromEither[F](subject)
             tokenValue <- EitherT.fromOption[F](
               refreshTokenValue,
               AccessError.Forbidden("INVALID_COOKIE", "Refresh token cookie is missing or invalid. Access Forbidden"): AppError
             )
-            _ <- alg.logout(tokenValue)
+            _ <- alg.logout(tokenValue, user)
           } yield clearTokenHeaders(cce)
 
         action.value.map(_.leftMap(_.toTapir))

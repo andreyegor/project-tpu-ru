@@ -13,7 +13,36 @@ export type StudentScoreResponse = components['schemas']['StudentScoreResponse']
 // Each application supplies its existing Axios instance, including session refresh and error handling.
 interface Transport {
   get<T>(url: string, config?: { params: GetUsersRequest }): Promise<{ data: T }>
-  post(url: string, body?: OAuthExchangeParams, config?: { timeout?: number }): Promise<unknown>
+  post(url: string, body?: OAuthExchangeParams, config?: { timeout?: number; withCredentials?: boolean }): Promise<unknown>
+}
+
+const DEV_SHOWCASE = 'https://devproject.red.tpu.ru'
+const DEV_ADMIN = 'https://adm.devproject.red.tpu.ru'
+const LOGOUT_TIMEOUT_MS = 5_000
+
+async function logout(http: Transport, endpoint: string): Promise<void> {
+  const origin = typeof window === 'undefined' ? undefined : window.location.origin
+  if (origin !== DEV_SHOWCASE && origin !== DEV_ADMIN) {
+    await http.post(endpoint)
+    return
+  }
+
+  // Dev cookies are host-only. Revoke both sessions while the gateway still allows API requests.
+  const peer = origin === DEV_SHOWCASE ? DEV_ADMIN : DEV_SHOWCASE
+  try {
+    await http.post(endpoint, undefined, { withCredentials: true, timeout: LOGOUT_TIMEOUT_MS })
+  } finally {
+    try {
+      await fetch(`${peer}/api/auth/logout`, {
+        method: 'POST',
+        credentials: 'include',
+        redirect: 'error',
+        signal: AbortSignal.timeout(LOGOUT_TIMEOUT_MS)
+      })
+    } finally {
+      window.location.replace(`${DEV_ADMIN}/oauth2/clear`)
+    }
+  }
 }
 
 export interface UserClientOptions {
@@ -35,9 +64,7 @@ export function createUserClient(
         await http.post(endpoints.LOGIN, params)
       }
     },
-    logout: async (): Promise<void> => {
-      await http.post(endpoints.LOGOUT)
-    },
+    logout: () => logout(http, endpoints.LOGOUT),
     getAuthStatus: async () => {
       const { data } = await http.get<AuthStatusResponse>(endpoints.STATUS)
       return data

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAuthStatus, getUsers, login, logout } from './requests'
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
@@ -40,5 +40,62 @@ describe('shared user client', () => {
     const error = new Error('unauthorized')
     api.get.mockRejectedValueOnce(error)
     await expect(getAuthStatus()).rejects.toBe(error)
+  })
+
+  describe('logout', () => {
+    const showcase = 'https://devproject.red.tpu.ru'
+    const admin = 'https://adm.devproject.red.tpu.ru'
+    const replace = vi.fn()
+    const peerLogout = vi.fn()
+
+    function browser(origin: string) {
+      vi.stubGlobal('window', { location: { origin, replace } })
+      vi.stubGlobal('fetch', peerLogout)
+    }
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      vi.restoreAllMocks()
+    })
+
+    it.each([
+      [showcase, admin],
+      [admin, showcase]
+    ])('revokes both sessions from %s before clearing SSO', async (origin, peer) => {
+      browser(origin)
+      const signal = new AbortController().signal
+      const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(signal)
+      await logout()
+      expect(api.post).toHaveBeenCalledWith('/session/end', undefined, { withCredentials: true, timeout: 5000 })
+      expect(timeout).toHaveBeenCalledWith(5000)
+      expect(peerLogout).toHaveBeenCalledWith(`${peer}/api/auth/logout`, {
+        method: 'POST', credentials: 'include', redirect: 'error', signal
+      })
+      expect(replace).toHaveBeenCalledWith(`${admin}/oauth2/clear`)
+      expect(api.post).toHaveBeenCalledBefore(peerLogout)
+      expect(peerLogout).toHaveBeenCalledBefore(replace)
+    })
+
+    it.each(['current', 'peer'])('still clears SSO if the %s request fails', async request => {
+      browser(showcase)
+      const failure = new Error('timeout')
+      const failingPost = request === 'current' ? api.post : peerLogout
+      failingPost.mockRejectedValueOnce(failure)
+      await expect(logout()).rejects.toBe(failure)
+      expect(api.post).toHaveBeenCalledOnce()
+      expect(peerLogout).toHaveBeenCalledOnce()
+      expect(replace).toHaveBeenCalledWith(`${admin}/oauth2/clear`)
+    })
+
+    it.each([
+      'http://localhost:5173', 'https://project.tpu.ru', 'http://devproject.red.tpu.ru',
+      `${admin}:8443`, `${showcase}.example.org`
+    ])('only uses the configured local endpoint from %s', async origin => {
+      browser(origin)
+      await logout()
+      expect(api.post).toHaveBeenCalledWith('/session/end')
+      expect(peerLogout).not.toHaveBeenCalled()
+      expect(replace).not.toHaveBeenCalled()
+    })
   })
 })

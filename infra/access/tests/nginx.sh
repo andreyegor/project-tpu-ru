@@ -11,15 +11,23 @@ cleanup() {
 }
 trap cleanup EXIT
 
-mkdir -p "$tmp/etc/nginx/project-access" "$tmp/srv/project/dev-backend"
-cp ../nginx/*.conf "$tmp/etc/nginx/project-access/"
+sso="$tmp/etc/nginx/project-sso"
+mkdir -p "$sso" "$tmp/srv/project/dev-backend" "$tmp/etc/project-dev-monitor"
+# The Node stubs share only Nginx's isolated network namespace, not its /run.
+for file in ../nginx/*.conf; do
+    sed -e 's|unix:/run/project-dev-sso.sock:|127.0.0.1:9090|g' \
+        -e 's|unix:/run/project-dev-sso.sock|127.0.0.1:9090|g' "$file" > "$sso/${file##*/}"
+done
+cp ../nginx/panel-exit.html "$sso/"
+printf 'komodo-ui' > "$sso/komodo-2.4.0.html"
+printf 'dbgate-bundle' > "$sso/dbgate-7.4.0.js"
 cat > "$tmp/etc/nginx/nginx.conf" <<'CONF'
 events {}
 http {
     include /etc/nginx/mime.types;
     # A CA trusted by the outer config must not grant maintenance preview.
     ssl_trusted_certificate /etc/letsencrypt/live/devproject.red.tpu.ru/fullchain.pem;
-    include /etc/nginx/project-access/dev.conf;
+    include /etc/nginx/project-sso/dev.conf;
 
     # Test fixture only. Production uses the VM's existing HTTPS virtual host.
     server {
@@ -45,23 +53,29 @@ domain=devproject.red.tpu.ru
 certs="$tmp/etc/letsencrypt/live"
 mkdir -p "$certs/$domain"
 openssl req -x509 -nodes -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -days 1 \
-    -subj "/CN=$domain" -addext "subjectAltName=DNS:$domain,DNS:adm.$domain,DNS:auth.$domain,DNS:project.tpu.ru" \
+    -subj "/CN=$domain" -addext "subjectAltName=DNS:$domain,DNS:adm.$domain,DNS:project.tpu.ru,DNS:project.red.tpu.ru,DNS:adm.project.red.tpu.ru" \
     -keyout "$certs/$domain/privkey.pem" -out "$certs/$domain/fullchain.pem"
 cp -R "$certs/$domain" "$certs/adm.$domain"
-cp -R "$certs/$domain" "$certs/auth.$domain"
+cp -R "$certs/$domain" "$certs/project.red.tpu.ru"
+cp ../nginx/upstream.conf "$tmp/etc/nginx/project-public-upstream.conf"
+cp ../../prod/nginx.conf "$tmp/etc/nginx/prod.conf"
+printf 'events {} http { include /etc/nginx/prod.conf; }\n' > "$tmp/etc/nginx/check-prod.conf"
 
 maintenance=../../deploy/maintenance
 conf="$tmp/etc/nginx/project-maintenance"
 mkdir -p "$conf"
 cp "$maintenance/nginx.conf" "$conf/"
-echo 'include /etc/nginx/project-maintenance/nginx.conf;' >> "$tmp/etc/nginx/project-access/auth.conf"
-openssl req -x509 -nodes -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -days 1 \
-    -subj '/CN=Test maintenance CA' -addext 'basicConstraints=critical,CA:TRUE' \
-    -keyout "$tmp/ca.key" -out "$conf/admin-ca.pem"
-openssl req -nodes -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -subj '/CN=Preview' \
-    -keyout "$tmp/client.key" -out "$tmp/client.csr"
-openssl x509 -req -in "$tmp/client.csr" -CA "$conf/admin-ca.pem" -CAkey "$tmp/ca.key" \
-    -days 1 -set_serial 1 -out "$tmp/client.pem"
+for kind in maintenance monitor; do
+    openssl req -x509 -nodes -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -days 1 \
+        -subj "/CN=TPU dev $kind CA" -addext 'basicConstraints=critical,CA:TRUE' \
+        -keyout "$tmp/$kind-ca.key" -out "$tmp/$kind-ca.pem"
+    openssl req -nodes -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -subj "/CN=Test $kind" \
+        -keyout "$tmp/$kind.key" -out "$tmp/$kind.csr"
+    openssl x509 -req -in "$tmp/$kind.csr" -CA "$tmp/$kind-ca.pem" -CAkey "$tmp/$kind-ca.key" \
+        -days 1 -set_serial 1 -out "$tmp/$kind.pem"
+done
+cp "$tmp/maintenance-ca.pem" "$conf/admin-ca.pem"
+cat "$tmp/"*-ca.pem > "$tmp/etc/project-dev-monitor/client-ca.pem"
 
 actions=$(python3 -c 'import json, sys, tomllib; print(json.dumps(tomllib.load(sys.stdin.buffer)["action"]))' \
     < "$maintenance/actions.toml")
@@ -69,7 +83,8 @@ run_test() {
     docker run --rm -i --network "container:$cid" --read-only \
         --mount "type=bind,src=$state,dst=/var/lib/project-maintenance" \
         -e TEST_CA="$(cat "$certs/$domain/fullchain.pem")" -e TEST_ENV="$environment" \
-        -e CLIENT_KEY="$(cat "$tmp/client.key")" -e CLIENT_CERT="$(cat "$tmp/client.pem")" \
+        -e CLIENT_KEY="$(cat "$tmp/maintenance.key")" -e CLIENT_CERT="$(cat "$tmp/maintenance.pem")" \
+        -e MONITOR_KEY="$(cat "$tmp/monitor.key")" -e MONITOR_CERT="$(cat "$tmp/monitor.pem")" \
         -e FOREIGN_KEY="$(cat "$certs/$domain/privkey.pem")" -e ACTIONS="$actions" \
         node:22-alpine node --input-type=module - "${2:-}" < "$1" ||
         { docker logs "$cid"; exit 1; }
@@ -83,7 +98,7 @@ for environment in dev prod; do
     touch "$state/off"
     cid=$(docker create --network none --entrypoint sh \
         --mount "type=bind,src=$state,dst=/var/lib/project-maintenance,readonly" \
-        nginx:1.27-alpine -ec 'nginx -t && exec nginx -g "daemon off;"')
+        nginx:1.27-alpine -ec 'nginx -t -c /etc/nginx/check-prod.conf && nginx -t && exec nginx -g "daemon off;"')
     docker cp "$tmp/etc/." "$cid:/etc/"
     docker cp "$tmp/srv/." "$cid:/srv/"
     docker start "$cid" >/dev/null
