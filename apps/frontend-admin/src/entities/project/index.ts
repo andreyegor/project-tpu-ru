@@ -18,13 +18,19 @@ export {
   useProjectsReportSnapshot,
   useAllProjectsSnapshot,
   useProjectSprints,
-  useProjectTimesheetSummary
+  useProjectTimesheetSummary,
+  useProjectProposals,
+  useProjectProposal
 } from './api/queries.ts'
 export {
   updateProjectStatus,
   setProjectPromoted,
   removeProjectTeamMember,
-  unblockProject
+  unblockProject,
+  reviewProjectProposal,
+  type ProposalResponse,
+  type ProposalListResponse,
+  type ReviewProposalRequest
 } from './api/requests.ts'
 export { queryKeys as projectQueryKeys } from './api/queryKeys.ts'
 export {
@@ -33,6 +39,10 @@ export {
   statusNeedsComment,
   toApiStatus
 } from './lib/getStatusTranslation.ts'
+export {
+  getAllowedStatusTransitions,
+  statusRequiresComment
+} from './lib/statusTransitions.ts'
 export { getTypeTranslation } from './lib/getTypeTranslation.ts'
 export {
   getProjectTeamStats,

@@ -22,7 +22,7 @@ export function CheckpointList() {
         actions={
           <>
             <EditCheckpointGroupButton group={g} />
-            <RemoveCheckpointGroupButton groupId={g.id} />
+            <RemoveCheckpointGroupButton group={g} />
           </>
         }
       />

@@ -14,14 +14,19 @@ export function EditPlatformButton({ platform }: { platform: Platform }) {
 
   return (
     <>
-      <EditIcon
+      <button
+        type='button'
+        aria-label={`Редактировать платформу «${platform.name}»`}
         className={styles.button}
+        style={{ background: 'none', border: 'none', padding: 0, display: 'inline-flex', cursor: 'pointer' }}
         onClick={() => {
           setName(platform.name)
           setCategory(platform.category)
           setOpen(true)
         }}
-      />
+      >
+        <EditIcon aria-hidden />
+      </button>
       <Modal isOpened={open} onClose={() => setOpen(false)}>
         <Card title='Изменение платформы'>
           <form

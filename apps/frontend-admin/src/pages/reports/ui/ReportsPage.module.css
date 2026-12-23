@@ -271,13 +271,28 @@
   height: 100%;
 }
 
+.segEmpty {
+  background-color: var(--text-muted);
+  height: 100%;
+}
+
+.emptyTag {
+  color: var(--text-muted);
+}
+
 .kpiStrip {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   border: 1px solid var(--outline-color);
   border-radius: var(--radius-sm);
   background-color: var(--bg-color);
   margin-top: 4px;
+}
+
+@media (max-width: 960px) {
+  .kpiStrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .kpiCell {

@@ -58,11 +58,27 @@ export function DatePicker({ onChange, value = null, position = 'center' }: Date
       {isPickerVisible && (
         <div className={`${s.picker} ${s[position]}`}>
           <div className={s.header}>
-            <ChevronLeftIcon className={s.chevron} onClick={() => shiftMonth(-1)} />
+            <button
+              type='button'
+              aria-label='Предыдущий месяц'
+              className={s.chevron}
+              style={{ background: 'none', border: 'none', padding: 0, display: 'inline-flex', cursor: 'pointer' }}
+              onClick={() => shiftMonth(-1)}
+            >
+              <ChevronLeftIcon aria-hidden />
+            </button>
             <h6 className={s.title}>
               {getMonthTranslation(month)} {year}
             </h6>
-            <ChevronLeftIcon className={s.chevron} onClick={() => shiftMonth(+1)} />
+            <button
+              type='button'
+              aria-label='Следующий месяц'
+              className={s.chevron}
+              style={{ background: 'none', border: 'none', padding: 0, display: 'inline-flex', cursor: 'pointer' }}
+              onClick={() => shiftMonth(+1)}
+            >
+              <ChevronLeftIcon aria-hidden />
+            </button>
           </div>
           <div className={s.calendar}>
             <ul className={s.weekDays}>
@@ -81,6 +97,7 @@ export function DatePicker({ onChange, value = null, position = 'center' }: Date
               {days.map(day => (
                 <li key={day}>
                   <button
+                    type='button'
                     className={`${s.gridDay} ${isActive(new Date(year, month, day)) ? s.active : ''}`}
                     onClick={() => changeDate(day)}
                   >

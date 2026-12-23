@@ -26,7 +26,15 @@ export function EditTagGroupButton({ group }: EditTagGroupButtonProps) {
 
   return (
     <>
-      <EditIcon className={styles.button} onClick={handleOpen} />
+      <button
+        type='button'
+        aria-label={`Редактировать группу тегов «${group.name}»`}
+        className={styles.button}
+        style={{ background: 'none', border: 'none', padding: 0, display: 'inline-flex', cursor: 'pointer' }}
+        onClick={handleOpen}
+      >
+        <EditIcon aria-hidden />
+      </button>
       <Modal isOpened={isModalOpen} onClose={() => setIsModalOpened(false)}>
         <Card title='Изменение группы тегов'>
           <form className={styles.form} onSubmit={handleSubmit}>

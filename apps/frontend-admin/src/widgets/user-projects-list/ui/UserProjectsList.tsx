@@ -7,7 +7,6 @@ import {
   LoadingState,
   Pagination,
   projectPath,
-  ScrollableList,
   SearchInput,
   useDebounce
 } from '@/shared'
@@ -23,7 +22,7 @@ export function UserProjectsList({ userId }: UserProjectsListProps) {
   const limit = 10
   const query = useDebounce(localQuery, 300)
 
-  const { data, isSuccess, isLoading, isError } = useUserProjects(userId, {
+  const { data, isSuccess, isLoading, isError, refetch } = useUserProjects(userId, {
     query: query.toLowerCase(),
     offset: (page - 1) * limit,
     limit
@@ -49,13 +48,34 @@ export function UserProjectsList({ userId }: UserProjectsListProps) {
           }}
           placeholder={'Найти проект...'}
         />
-        <ScrollableList>
+        <div className={styles.list}>
           {isLoading && <LoadingState variant='inline' label='Загружаем проекты...' />}
-          {isError && <EmptyState tone='error' title='Не удалось загрузить проекты' hint='Обновите страницу или попробуйте позже' />}
+          {isError && (
+            <div className={styles.errorBox}>
+              <EmptyState
+                tone='error'
+                title='Не удалось загрузить проекты'
+                hint='Обновите страницу или попробуйте позже'
+              />
+              <button
+                type='button'
+                className={styles.retryBtn}
+                onClick={() => {
+                  void refetch()
+                }}
+              >
+                Повторить
+              </button>
+            </div>
+          )}
           {isSuccess && projects.length === 0 ? (
             <EmptyState
               title={query ? 'Ничего не нашлось' : 'Проектов пока нет'}
-              hint={query ? 'Попробуйте изменить запрос' : 'Пользователь ещё не создал проект и не состоит в команде'}
+              hint={
+                query
+                  ? 'Попробуйте изменить запрос'
+                  : 'Пользователь ещё не создал проект и не состоит в команде'
+              }
             />
           ) : (
             projects.map(project => (
@@ -69,7 +89,7 @@ export function UserProjectsList({ userId }: UserProjectsListProps) {
               />
             ))
           )}
-        </ScrollableList>
+        </div>
         {totalPages > 1 && (
           <Pagination currentPage={page} totalPages={totalPages} onPageSelect={setPage} />
         )}

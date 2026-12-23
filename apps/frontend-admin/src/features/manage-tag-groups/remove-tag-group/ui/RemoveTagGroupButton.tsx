@@ -12,7 +12,7 @@ export function RemoveTagGroupButton({ groupId }: RemoveTagGroupButtonProps) {
 
   return (
     <>
-      <CloseButton onClick={() => setIsModalOpen(true)} />
+      <CloseButton aria-label={`Удалить группу тегов ${groupId}`} onClick={() => setIsModalOpen(true)} />
       <ConfirmModal
         isOpened={isModalOpen}
 				isPending={isPending}

@@ -1,3 +1,4 @@
+import type { components } from '@tpu/api-client'
 import type { GetProjectsResponse } from './types'
 import {
   mapProjectDto,
@@ -286,4 +287,30 @@ export async function getProjectTimesheetSummary(
     ENDPOINTS.PROJECT_TIMESHEET_SUMMARY(projectId)
   )
   return mapProjectTimesheetSummaryDto(data)
+}
+
+export type ProposalResponse = components['schemas']['ProposalResponse']
+export type ProposalListResponse = components['schemas']['ProposalListResponse']
+export type ReviewProposalRequest = components['schemas']['ReviewProposalRequest']
+
+export async function getProjectProposals(params: {
+  offset?: number
+  limit?: number
+}): Promise<ProposalListResponse> {
+  const { data } = await api.get<ProposalListResponse>(ENDPOINTS.PROJECT_PROPOSALS, {
+    params
+  })
+  return data
+}
+
+export async function getProjectProposal(projectId: string): Promise<ProposalResponse> {
+  const { data } = await api.get<ProposalResponse>(ENDPOINTS.PROJECT_PROPOSAL(projectId))
+  return data
+}
+
+export async function reviewProjectProposal(
+  proposalId: string,
+  payload: ReviewProposalRequest
+): Promise<void> {
+  await api.post(ENDPOINTS.REVIEW_PROPOSAL(proposalId), payload)
 }

@@ -1,15 +1,16 @@
-import axios from 'axios'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   projectQueryKeys,
   removeProjectTeamMember,
+  reviewProjectProposal,
   setProjectPromoted,
   unblockProject,
   updateProjectStatus,
-  type ProjectStatus
+  type ProjectStatus,
+  type ReviewProposalRequest
 } from '@/entities/project'
 import { useToastsStore } from '@/entities/toast'
-import type { BackendError } from '@/shared'
+import { getErrorMessage } from '@/shared'
 
 export const useUpdateProjectStatus = (projectId: string) => {
   const queryClient = useQueryClient()
@@ -25,8 +26,7 @@ export const useUpdateProjectStatus = (projectId: string) => {
       show({ status: 'success', title: 'Успех', description: 'Статус проекта обновлён' })
     },
     onError: error => {
-      const isBackendError = axios.isAxiosError<BackendError>(error) && error.response
-      const message = isBackendError ? error.response?.data.msg : error.message
+      const message = getErrorMessage(error)
       show({ status: 'error', title: 'Ошибка', description: `Не удалось обновить статус: ${message}` })
     }
   })
@@ -48,8 +48,7 @@ export const useSetProjectPromoted = (projectId: string) => {
       })
     },
     onError: error => {
-      const isBackendError = axios.isAxiosError<BackendError>(error) && error.response
-      const message = isBackendError ? error.response?.data.msg : error.message
+      const message = getErrorMessage(error)
       show({ status: 'error', title: 'Ошибка', description: `Не удалось изменить promo: ${message}` })
     }
   })
@@ -67,8 +66,7 @@ export const useRemoveProjectTeamMember = (projectId: string) => {
       show({ status: 'success', title: 'Успех', description: 'Участник удалён из команды' })
     },
     onError: error => {
-      const isBackendError = axios.isAxiosError<BackendError>(error) && error.response
-      const message = isBackendError ? error.response?.data.msg : error.message
+      const message = getErrorMessage(error)
       show({ status: 'error', title: 'Ошибка', description: `Не удалось удалить участника: ${message}` })
     }
   })
@@ -85,9 +83,39 @@ export const useUnblockProject = (projectId: string) => {
       show({ status: 'success', title: 'Успех', description: 'Timesheet разблокирован' })
     },
     onError: error => {
-      const isBackendError = axios.isAxiosError<BackendError>(error) && error.response
-      const message = isBackendError ? error.response?.data.msg : error.message
+      const message = getErrorMessage(error)
       show({ status: 'error', title: 'Ошибка', description: `Не удалось разблокировать: ${message}` })
+    }
+  })
+}
+
+export const useReviewProposal = () => {
+  const queryClient = useQueryClient()
+  const { show } = useToastsStore()
+
+  return useMutation({
+    mutationFn: (payload: {
+      proposalId: string
+      projectId: string
+      body: ReviewProposalRequest
+    }) => reviewProjectProposal(payload.proposalId, payload.body),
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({ queryKey: projectQueryKeys.proposalsAll() })
+      void queryClient.invalidateQueries({ queryKey: projectQueryKeys.proposal(variables.projectId) })
+      void queryClient.invalidateQueries({ queryKey: projectQueryKeys.detail(variables.projectId) })
+      void queryClient.invalidateQueries({ queryKey: projectQueryKeys.lists() })
+      show({
+        status: 'success',
+        title: 'Успех',
+        description:
+          variables.body.verdict === 'Approved'
+            ? 'Правки проекта одобрены и применены'
+            : 'Правки проекта отклонены'
+      })
+    },
+    onError: error => {
+      const message = getErrorMessage(error)
+      show({ status: 'error', title: 'Ошибка', description: `Не удалось сохранить решение: ${message}` })
     }
   })
 }

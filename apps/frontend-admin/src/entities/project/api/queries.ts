@@ -3,6 +3,8 @@ import { queryKeys } from './queryKeys'
 import {
   getAllProjects,
   getProjectById,
+  getProjectProposal,
+  getProjectProposals,
   getProjectReview,
   getProjectSprints,
   getProjectTeam,
@@ -76,11 +78,12 @@ export const useProjectReview = (projectId: string, enabled = true) => {
  * - Если проектов ≤100: один список + client-side count (надёжно).
  * - Если больше: отдельный total на каждый статус (scalar status=PascalCase).
  */
-export const useProjectsStatusCounts = (statuses: string[]) => {
+export const useProjectsStatusCounts = (statuses: string[], enabled = true) => {
   const wanted = statuses.map(canonicalizeStatus)
 
   return useQuery({
     queryKey: [...queryKeys.all, 'status-counts', [...wanted].sort()] as const,
+    enabled,
     queryFn: async () => {
       const counts: Record<string, number> = {}
       for (const s of wanted) counts[s] = 0
@@ -154,6 +157,28 @@ export const useProjectTimesheetSummary = (projectId: string, enabled = true) =>
     queryFn: () => getProjectTimesheetSummary(projectId),
     enabled: enabled && Boolean(projectId),
     staleTime: 60 * 1000,
+    retry: false
+  })
+}
+
+export const useProjectProposals = (
+  params: { offset?: number; limit?: number },
+  enabled = true
+) => {
+  return useQuery({
+    queryKey: queryKeys.proposals(params),
+    queryFn: () => getProjectProposals(params),
+    staleTime: 30 * 1000,
+    enabled
+  })
+}
+
+export const useProjectProposal = (projectId: string, enabled = true) => {
+  return useQuery({
+    queryKey: queryKeys.proposal(projectId),
+    queryFn: () => getProjectProposal(projectId),
+    enabled: enabled && Boolean(projectId),
+    staleTime: 30 * 1000,
     retry: false
   })
 }

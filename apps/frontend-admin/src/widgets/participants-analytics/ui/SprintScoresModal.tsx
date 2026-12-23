@@ -9,7 +9,7 @@ import {
   type ProjectSprint,
   type StudentSprintSummary
 } from '@/entities/project'
-import { useUserScores } from '@/entities/user'
+import { USER_CAPABILITIES, hasCapability, useMe, useUserScores } from '@/entities/user'
 import {
   CloseButton,
   EmptyState,
@@ -57,10 +57,17 @@ export function SprintScoresModal({ participant, onClose }: SprintScoresModalPro
     projects.find(p => p.projectId === selectedProjectId) ?? projects[0] ?? null
   const activeProjectId = activeMembership?.projectId ?? ''
 
+  const { data: me } = useMe()
+  const canGradeAny = hasCapability(me, USER_CAPABILITIES.CanGradeAnySprintHours)
+  const canViewAnyScores = hasCapability(me, USER_CAPABILITIES.CanViewAnyUserScores)
+
   const enabled = Boolean(participant && activeProjectId)
-  const summaryQuery = useProjectTimesheetSummary(activeProjectId, enabled)
+  const summaryQuery = useProjectTimesheetSummary(activeProjectId, enabled && canGradeAny)
   const sprintsQuery = useProjectSprints(activeProjectId, enabled)
-  const scoresQuery = useUserScores(participant?.user.id, Boolean(participant))
+  const scoresQuery = useUserScores(
+    participant?.user.id,
+    Boolean(participant) && (canViewAnyScores || me?.id === participant?.user.id)
+  )
 
   const studentSummary = useMemo(() => {
     if (!participant || !summaryQuery.data) return null

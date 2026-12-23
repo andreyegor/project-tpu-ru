@@ -5,6 +5,7 @@ export const ROUTES = {
   LOGIN: '/login',
   PROJECTS: '/projects',
   PROJECT: '/projects/:id',
+  PROPOSALS: '/proposals',
   USERS: '/users',
   ROLES: '/roles',
   REPORTS: '/reports',
