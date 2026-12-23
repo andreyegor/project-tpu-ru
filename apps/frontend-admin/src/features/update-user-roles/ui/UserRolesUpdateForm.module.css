@@ -88,43 +88,9 @@
   font-weight: 500;
 }
 
-.studentForm {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--outline-color);
-}
-
-.studentTitle {
+.autoHint {
   margin: 0;
-  font-weight: 600;
-  font-size: 14px;
-}
-
-.studentActions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.cancel {
-  background: var(--bg-color);
-  border: 1px solid var(--outline-color);
-  color: var(--text-color);
-  border-radius: var(--radius-sm);
-  padding: 7px 14px;
-  cursor: pointer;
-  font: inherit;
-
-  &:hover {
-    background-color: var(--surface-subtle);
-  }
-}
-
-.error {
-  margin: 0;
-  color: var(--light-red-color);
-  font-size: 13px;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
 }

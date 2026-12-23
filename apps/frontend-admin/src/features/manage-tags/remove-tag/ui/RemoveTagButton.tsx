@@ -12,7 +12,7 @@ export function RemoveTagButton({ tagId }: RemoveTagButtonProps) {
 
   return (
     <>
-      <CloseButton onClick={() => setIsModalOpen(true)} />
+      <CloseButton aria-label={`Удалить тег ${tagId}`} onClick={() => setIsModalOpen(true)} />
       <ConfirmModal
         isOpened={isModalOpen}
         isPending={isPending}

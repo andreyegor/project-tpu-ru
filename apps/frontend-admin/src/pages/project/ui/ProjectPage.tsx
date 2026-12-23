@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import styles from './ProjectPage.module.css'
+import { ProposalReviewCard } from '@/widgets/proposal-review'
 import {
   useRemoveProjectTeamMember,
   useSetProjectPromoted,
@@ -8,34 +9,65 @@ import {
   useUpdateProjectStatus
 } from '@/features/manage-project'
 import {
-  ALL_PROJECT_STATUSES,
+  getAllowedStatusTransitions,
   getStatusTranslation,
   getTypeTranslation,
-  statusNeedsComment,
+  statusRequiresComment,
   useProjectById,
+  useProjectProposal,
   useProjectReview,
   useProjectTeam,
   type ProjectStatus
 } from '@/entities/project'
-import { AgreeButton, Card, ConfirmModal, EmptyState, LoadingState, ROUTES, userPath } from '@/shared'
+import { USER_CAPABILITIES, hasCapability, useMe } from '@/entities/user'
+import {
+  AgreeButton,
+  Card,
+  ConfirmModal,
+  EmptyState,
+  LoadingState,
+  ROUTES,
+  userPath
+} from '@/shared'
 
 export function ProjectPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
+  const { data: me } = useMe()
+
+  const canPromote = hasCapability(me, USER_CAPABILITIES.CanPromoteProject)
+  const canUnblock = hasCapability(me, USER_CAPABILITIES.CanUnblockProjects)
+  const canManageTeams = hasCapability(me, USER_CAPABILITIES.CanManageAnyProjectTeams)
+  const canReviewProjects = hasCapability(me, USER_CAPABILITIES.CanReviewProjects)
+  const canViewAnyComment = hasCapability(me, USER_CAPABILITIES.CanViewAnyReviewComment)
+
   const detail = useProjectById(id, Boolean(id))
   const team = useProjectTeam(id, Boolean(id))
-  const review = useProjectReview(id, Boolean(id))
+  const isOwner = Boolean(detail.data && me && detail.data.ownerId === me.id)
+  const canViewComment = canViewAnyComment || isOwner
+  const review = useProjectReview(id, Boolean(id) && canViewComment)
+  const proposal = useProjectProposal(
+    id,
+    Boolean(id) && canReviewProjects && Boolean(detail.data?.hasPendingProposal)
+  )
 
   const updateStatus = useUpdateProjectStatus(id)
   const promote = useSetProjectPromoted(id)
   const removeMember = useRemoveProjectTeamMember(id)
   const unblock = useUnblockProject(id)
 
-  const [statusDraft, setStatusDraft] = useState<ProjectStatus | null>(null)
+  const [statusDraft, setStatusDraft] = useState<ProjectStatus | ''>('')
   const [comment, setComment] = useState('')
   const [statusError, setStatusError] = useState<string | null>(null)
   const [memberToRemove, setMemberToRemove] = useState<{ id: string; name: string } | null>(null)
   const [confirmUnblock, setConfirmUnblock] = useState(false)
+
+  const navState = location.state as { from?: unknown } | null
+  const backTo =
+    typeof navState?.from === 'string' && navState.from.startsWith(ROUTES.PROJECTS)
+      ? navState.from
+      : ROUTES.PROJECTS
 
   if (!id) {
     return (
@@ -54,26 +86,45 @@ export function ProjectPage() {
   if (detail.isError || !detail.data) {
     return (
       <main className={styles.main}>
-        <EmptyState tone='error' title='Проект не найден' hint='Возможно, он был удалён или ссылка устарела' />
+        <EmptyState
+          tone='error'
+          title='Проект не найден'
+          hint='Возможно, он был удалён или ссылка устарела'
+        />
       </main>
     )
   }
 
   const project = detail.data
-  const status = statusDraft ?? project.status
+  const allowedNextStatuses = getAllowedStatusTransitions(
+    project.status,
+    me?.capabilities ?? []
+  )
+  const selectedStatus =
+    statusDraft && allowedNextStatuses.includes(statusDraft) ? statusDraft : ''
+  const needsComment = statusRequiresComment(selectedStatus)
+  const canRemoveTeamMember = canManageTeams && project.status === 'recruiting'
 
   const submitStatus = () => {
-    if (statusNeedsComment(status) && !comment.trim()) {
-      setStatusError('Для этого статуса нужен комментарий')
+    if (!selectedStatus) {
+      setStatusError('Выберите новый статус')
+      return
+    }
+    const trimmed = comment.trim()
+    if (needsComment && !trimmed) {
+      setStatusError('Для возврата на доработку или отклонения укажите причину')
       return
     }
     setStatusError(null)
     updateStatus.mutate(
-      { status, comment: comment.trim() || undefined },
+      {
+        status: selectedStatus,
+        comment: needsComment ? trimmed : undefined
+      },
       {
         onSuccess: () => {
           setComment('')
-          setStatusDraft(null)
+          setStatusDraft('')
         }
       }
     )
@@ -85,7 +136,7 @@ export function ProjectPage() {
         type='button'
         className={styles.back}
         onClick={() => {
-          void navigate(ROUTES.PROJECTS)
+          void navigate(backTo)
         }}
       >
         К списку проектов
@@ -108,19 +159,43 @@ export function ProjectPage() {
             ) : null}
           </div>
         </div>
-        <div className={styles.actions}>
-          <AgreeButton
-            type='button'
-            isLoading={promote.isPending}
-            onClick={() => promote.mutate(!project.isPromoted)}
-          >
-            {project.isPromoted ? 'Снять promo' : 'Продвинуть'}
-          </AgreeButton>
-          <button type='button' className={styles.ghost} onClick={() => setConfirmUnblock(true)}>
-            Разблокировать timesheet
-          </button>
-        </div>
+        {(canPromote || canUnblock) && (
+          <div className={styles.actions}>
+            {canPromote && (
+              <AgreeButton
+                type='button'
+                isLoading={promote.isPending}
+                onClick={() => promote.mutate(!project.isPromoted)}
+              >
+                {project.isPromoted ? 'Снять promo' : 'Продвинуть'}
+              </AgreeButton>
+            )}
+            {canUnblock && (
+              <button
+                type='button'
+                className={styles.ghost}
+                onClick={() => setConfirmUnblock(true)}
+              >
+                Разблокировать timesheet
+              </button>
+            )}
+          </div>
+        )}
       </div>
+
+      {canReviewProjects && project.hasPendingProposal && (
+        <div style={{ marginBottom: 16 }}>
+          {proposal.isLoading ? (
+            <LoadingState variant='inline' label='Загружаем предложенные правки...' />
+          ) : proposal.data ? (
+            <ProposalReviewCard
+              proposal={proposal.data}
+              currentProject={project}
+              showProjectLink={false}
+            />
+          ) : null}
+        </div>
+      )}
 
       <div className={styles.grid}>
         <div className={styles.stack}>
@@ -211,39 +286,67 @@ export function ProjectPage() {
 
         <div className={styles.stack}>
           <Card title='Смена статуса'>
-            <div className={styles.form}>
-              <select
-                className={styles.select}
-                value={status}
-                onChange={e => setStatusDraft(e.target.value as ProjectStatus)}
-              >
-                {ALL_PROJECT_STATUSES.map(s => (
-                  <option key={s} value={s}>
-                    {getStatusTranslation(s)}
-                  </option>
-                ))}
-              </select>
-              <textarea
-                className={styles.textarea}
-                value={comment}
-                onChange={e => setComment(e.target.value)}
-                placeholder='Комментарий модератора'
-              />
+            {allowedNextStatuses.length === 0 ? (
               <p className={styles.hint}>
-                {statusNeedsComment(status)
-                  ? 'Обязателен для «На доработке» и «Отклонён»'
-                  : 'Комментарий необязателен'}
+                Для текущего статуса «{getStatusTranslation(project.status)}» нет доступных переходов.
               </p>
-              {statusError ? <p className={styles.error}>{statusError}</p> : null}
-              <AgreeButton type='button' isLoading={updateStatus.isPending} onClick={submitStatus}>
-                Обновить статус
-              </AgreeButton>
-            </div>
+            ) : (
+              <div className={styles.form}>
+                <select
+                  className={styles.select}
+                  value={selectedStatus}
+                  onChange={e => {
+                    const next = e.target.value as ProjectStatus | ''
+                    setStatusDraft(next)
+                    setStatusError(null)
+                    if (!statusRequiresComment(next)) {
+                      setComment('')
+                    }
+                  }}
+                >
+                  <option value=''>Выберите новый статус</option>
+                  {allowedNextStatuses.map(s => (
+                    <option key={s} value={s}>
+                      {getStatusTranslation(s)}
+                    </option>
+                  ))}
+                </select>
+                {needsComment && (
+                  <>
+                    <textarea
+                      className={styles.textarea}
+                      value={comment}
+                      onChange={e => {
+                        setComment(e.target.value)
+                        if (statusError) setStatusError(null)
+                      }}
+                      placeholder='Укажите причину решения'
+                    />
+                    <p className={styles.hint}>
+                      Комментарий обязателен для «На доработке» и «Отклонён»
+                    </p>
+                  </>
+                )}
+                {statusError ? <p className={styles.error}>{statusError}</p> : null}
+                <AgreeButton
+                  type='button'
+                  isLoading={updateStatus.isPending}
+                  disabled={!selectedStatus || (needsComment && !comment.trim())}
+                  onClick={submitStatus}
+                >
+                  Обновить статус
+                </AgreeButton>
+              </div>
+            )}
           </Card>
 
           <Card title='Комментарий модерации'>
-            {review.isLoading ? (
+            {!canViewComment ? (
+              <p className={styles.hint}>Недостаточно прав для просмотра комментария модератора</p>
+            ) : review.isLoading ? (
               <LoadingState variant='inline' label='Загружаем комментарий...' />
+            ) : review.isError ? (
+              <p className={styles.error}>Не удалось загрузить комментарий модератора</p>
             ) : (
               <p style={{ whiteSpace: 'pre-wrap' }}>{review.data?.comment || 'Комментариев нет'}</p>
             )}
@@ -264,13 +367,15 @@ export function ProjectPage() {
                     </Link>
                     <span className={styles.teamEmail}>{member.email}</span>
                   </div>
-                  <button
-                    type='button'
-                    className={styles.danger}
-                    onClick={() => setMemberToRemove({ id: member.id, name: member.name })}
-                  >
-                    Удалить
-                  </button>
+                  {canRemoveTeamMember && (
+                    <button
+                      type='button'
+                      className={styles.danger}
+                      onClick={() => setMemberToRemove({ id: member.id, name: member.name })}
+                    >
+                      Удалить
+                    </button>
+                  )}
                 </div>
               ))}
             </div>

@@ -28,7 +28,9 @@ export const useMe = (enabled = true): UseQueryResult<User, AxiosError> => {
     queryFn: getMe,
     retry: false,
     enabled,
-    staleTime: Infinity
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: 'always',
+    refetchOnReconnect: 'always'
   })
 }
 

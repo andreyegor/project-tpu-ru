@@ -72,6 +72,7 @@ export type Project = {
   prdMeta: StudyProjectPrdDto | CaseProjectPrdDto | RealProjectPrdDto
   isPromoted: boolean
   isLikedByMe?: boolean
+  hasPendingProposal?: boolean
 }
 
 export type ProjectDto = {
@@ -131,6 +132,7 @@ export type ProjectDto = {
   prdMeta: StudyProjectPrdDto | CaseProjectPrdDto | RealProjectPrdDto
   isPromoted: boolean
   isLikedByMe?: boolean
+  hasPendingProposal?: boolean
   repository?: { platformId: string; name: string; url: string }[]
   taskTracker?: { platformId: string; name: string; url: string }[]
   otherPlatforms?: { platformId: string; name: string; url: string }[]

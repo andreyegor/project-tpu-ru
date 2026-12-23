@@ -25,9 +25,10 @@ const SIDE_TONE: Partial<Record<ProjectStatus, string>> = {
   notimplemented: styles.toneBad
 }
 
-const READINESS_ORDER: TeamReadiness[] = ['not_ready', 'core_only', 'complete']
+const READINESS_ORDER: TeamReadiness[] = ['empty', 'not_ready', 'core_only', 'complete']
 
 const READINESS_CLASS: Record<TeamReadiness, string> = {
+  empty: styles.emptyTag,
   not_ready: styles.badTag,
   core_only: styles.warnTag,
   complete: styles.goodTag
@@ -61,6 +62,7 @@ export const ReportsPage = () => {
   }
 
   const readinessCounts: Record<TeamReadiness, number> = {
+    empty: 0,
     not_ready: 0,
     core_only: 0,
     complete: 0
@@ -217,9 +219,19 @@ export const ReportsPage = () => {
                   style={{ width: `${(readinessCounts.not_ready / totalProjectsForBar) * 100}%` }}
                   title={`Не готовы: ${readinessCounts.not_ready}`}
                 />
+                <div
+                  className={styles.segEmpty}
+                  style={{ width: `${(readinessCounts.empty / totalProjectsForBar) * 100}%` }}
+                  title={`Нет участников: ${readinessCounts.empty}`}
+                />
               </div>
 
               <div className={styles.kpiStrip}>
+                <div className={styles.kpiCell}>
+                  <span className={styles.kpiLabel}>Нет участников</span>
+                  <strong className={styles.muted}>{readinessCounts.empty}</strong>
+                  <span className={styles.kpiHint}>0 занятых мест</span>
+                </div>
                 <div className={styles.kpiCell}>
                   <span className={styles.kpiLabel}>Не готовы</span>
                   <strong className={styles.bad}>{readinessCounts.not_ready}</strong>

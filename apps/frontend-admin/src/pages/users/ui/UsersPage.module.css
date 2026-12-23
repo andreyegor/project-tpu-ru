@@ -43,3 +43,9 @@
     overflow: auto;
   }
 }
+
+@media (max-width: 768px) {
+  .mainContainer {
+    padding: 12px;
+  }
+}

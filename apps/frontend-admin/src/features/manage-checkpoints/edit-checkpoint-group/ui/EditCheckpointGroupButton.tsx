@@ -48,7 +48,7 @@ export function EditCheckpointGroupButton({ group }: EditCheckpointGroupButtonPr
     e.preventDefault()
     editGroup(
       { id: group.id, title, checkpoints: fields.filter(f => f.name.trim() && f.date).map(f => ({ title: f.name, deadline: f.date! })) },
-      { onSettled: () => setIsModalOpened(false) }
+      { onSuccess: () => setIsModalOpened(false) }
     )
   }
 
@@ -66,7 +66,15 @@ export function EditCheckpointGroupButton({ group }: EditCheckpointGroupButtonPr
 
   return (
     <>
-      <EditIcon className={styles.button} onClick={handleOpen} />
+      <button
+        type='button'
+        aria-label={`Редактировать календарь «${group.title || group.id}»`}
+        className={styles.button}
+        style={{ background: 'none', border: 'none', padding: 0, display: 'inline-flex', cursor: 'pointer' }}
+        onClick={handleOpen}
+      >
+        <EditIcon aria-hidden />
+      </button>
       <Modal isOpened={isModalOpen} onClose={() => setIsModalOpened(false)}>
         <form onSubmit={handleSubmit}>
           <Card title='Редактирование набора' className={styles.form}>

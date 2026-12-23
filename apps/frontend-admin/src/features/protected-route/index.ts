@@ -1,1 +1,1 @@
-export { ProtectedRoute } from './ui/ProtectedRoute.tsx';
+export { ProtectedRoute, CapabilityGuard } from './ui/ProtectedRoute.tsx'

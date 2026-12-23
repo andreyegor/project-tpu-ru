@@ -1,6 +1,6 @@
 import type { Project } from '../model/types'
 
-export type TeamReadiness = 'not_ready' | 'core_only' | 'complete'
+export type TeamReadiness = 'empty' | 'not_ready' | 'core_only' | 'complete'
 
 export type ProjectTeamStats = {
   readiness: TeamReadiness
@@ -14,6 +14,7 @@ export type ProjectTeamStats = {
 }
 
 const READINESS_LABEL: Record<TeamReadiness, string> = {
+  empty: 'Нет участников',
   not_ready: 'Не готовы',
   core_only: 'Только основные роли',
   complete: 'Собраны'
@@ -49,6 +50,8 @@ export function getProjectTeamStats(project: Project): ProjectTeamStats {
   let readiness: TeamReadiness
   if (roles.length === 0) {
     readiness = 'not_ready'
+  } else if (places > 0 && filled === 0) {
+    readiness = 'empty'
   } else if (!coreOk) {
     readiness = 'not_ready'
   } else if (places > 0 && filled >= places) {
