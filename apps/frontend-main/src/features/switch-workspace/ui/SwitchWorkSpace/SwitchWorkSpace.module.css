@@ -1,4 +1,5 @@
 .body {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -26,6 +27,8 @@
   background: transparent;
   color: inherit;
   border-radius: 50px;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: background-color 0.3s;
   cursor: pointer;
 }

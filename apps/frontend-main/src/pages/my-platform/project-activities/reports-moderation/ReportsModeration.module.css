@@ -1,50 +1,114 @@
-.side {
-  grid-row: 2 / 4;
-  grid-column: 1;
-  order: 4;
-
+.content {
+  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-
-  padding: 2px 16px 18px;
-
-  width: 100%;
-  max-width: 300px;
+  gap: 16px;
   min-width: 0;
-  height: 100%;
-  min-height: 0;
-  overflow-y: auto;
-  box-sizing: border-box;
-
-  & .skeleton {
-    height: 160px;
-    border-radius: 20px;
-    flex-shrink: 0;
-  }
 }
 
-.content {
-  grid-row: 3;
-  grid-column: 2;
-  order: 5;
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
 
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  overflow-y: auto;
+.title {
+  margin: 0;
+  font: var(--als-20-600);
+  color: var(--color-gray-900);
+}
 
-  padding: 16px 16px 24px;
-  margin-top: 8px;
-  box-sizing: border-box;
+.counter {
+  font: var(--inter-14-500);
+  color: var(--color-gray-600);
+}
 
-  & .skeleton {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
 
-    & .project {
-      height: 300px;
-    }
-  }
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--color-gray-200);
+  background: var(--color-white);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font: var(--inter-13-400);
+  color: var(--color-gray-500);
+}
+
+.id {
+  font-weight: 600;
+  color: var(--color-gray-700);
+}
+
+.date {
+  color: var(--color-gray-500);
+}
+
+.reason {
+  margin: 0;
+  font: var(--inter-15-400);
+  color: var(--color-gray-900);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.users {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font: var(--inter-14-400);
+  color: var(--color-gray-600);
+}
+
+.link {
+  color: var(--color-primary, #1f6feb);
+  text-decoration: underline;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.stateBox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--color-gray-200);
+  background: var(--color-white);
+}
+
+.errorText {
+  margin: 0;
+  color: var(--color-red-600, #d92d20);
+  font: var(--inter-14-500);
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
 }

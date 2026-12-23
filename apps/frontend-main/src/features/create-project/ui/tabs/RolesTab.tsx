@@ -14,7 +14,7 @@ interface TabProps {
 
 export function RolesTab({ form, stepErrors, blinkFields }: TabProps) {
   const { openModal } = useModalStore();
-  const { data: globalSkills = [] } = useSkills();
+  const { data: globalSkills = [], isLoading: isSkillsLoading, isError: isSkillsError, refetch: refetchSkills } = useSkills();
 
   const handleAddRoleClick = () => {
     const currentRoles = form.state.values.roles || [];
@@ -76,6 +76,9 @@ export function RolesTab({ form, stepErrors, blinkFields }: TabProps) {
                     index={index}
                     form={form}
                     globalSkills={globalSkills}
+                    isSkillsLoading={isSkillsLoading}
+                    isSkillsError={isSkillsError}
+                    onRetrySkills={() => { void refetchSkills(); }}
                     isBlink={blinkFields.includes('Компетенции')}
                   />
                 ))}

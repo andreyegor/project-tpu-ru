@@ -15,10 +15,21 @@ interface ProjectRoleCardProps {
   form: CreateProjectForm;
   index: number;
   globalSkills: Skill[];
+  isSkillsLoading?: boolean;
+  isSkillsError?: boolean;
+  onRetrySkills?: () => void;
   isBlink?: boolean;
 }
 
-export function ProjectRoleCard({ form, index, globalSkills, isBlink }: ProjectRoleCardProps) {
+export function ProjectRoleCard({
+  form,
+  index,
+  globalSkills,
+  isSkillsLoading,
+  isSkillsError,
+  onRetrySkills,
+  isBlink,
+}: ProjectRoleCardProps) {
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   
@@ -168,6 +179,9 @@ export function ProjectRoleCard({ form, index, globalSkills, isBlink }: ProjectR
                               onSelect={handleAddSkill}
                               onClose={() => setPopoverOpen(false)}
                               totalForCompetency={globalSkills.filter(g => g.roleTypeId === role.roleTypeId).length}
+                              isLoading={isSkillsLoading}
+                              isError={isSkillsError}
+                              onRetry={onRetrySkills}
                             />
                           )}
 

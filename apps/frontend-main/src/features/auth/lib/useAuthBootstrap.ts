@@ -80,12 +80,14 @@ export const useAuthBootstrap = () => {
     window.addEventListener("auth:refreshed", handleRefreshed);
     window.addEventListener("auth:unauthorized", handleUnauthorized);
     window.addEventListener("storage", handleStorage);
+    window.addEventListener("focus", handleVisibilityChange);
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
       window.removeEventListener("auth:refreshed", handleRefreshed);
       window.removeEventListener("auth:unauthorized", handleUnauthorized);
       window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("focus", handleVisibilityChange);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [setStatus]);

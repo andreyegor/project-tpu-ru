@@ -113,7 +113,7 @@ function StudyPrdFields({ form, stepErrors, blinkFields }: PrdFieldProps) {
             iconClassName={styles.tooltipIcon}
             title={TooltipsText.keyRequirements.title}
             body={
-              TooltipsText.projectGoals.body
+              TooltipsText.keyRequirements.body
             }
             size={'large'}
             pointer={'topLeft'}
@@ -126,7 +126,7 @@ function StudyPrdFields({ form, stepErrors, blinkFields }: PrdFieldProps) {
           name="prdMeta.keyFunctionality"
           title="3.1 Ключевой функционал"
           minItems={2}
-          placeholder="Что да как кратенько..."
+          placeholder="Опишите основную функцию продукта (50–200 символов)"
           maxLength={PROJECT_LIMITS.lists.itemLength.max}
           isBlink={blinkFields.includes('Ключевой функционал')}
         />
@@ -237,7 +237,7 @@ function CasePrdFields({ form, stepErrors, blinkFields }: PrdFieldProps) {
           stepErrors={stepErrors}
           name="prdMeta.functional"
           title="4.1 Функциональные требования"
-          placeholder="Что да как кратенько..."
+          placeholder="Система должна... (50–200 символов)"
           minItems={2}
           maxLength={PROJECT_LIMITS.lists.itemLength.max}
           isBlink={blinkFields.includes('Функциональные требования')}
@@ -424,7 +424,7 @@ function RealPrdFields({ form, stepErrors, blinkFields }: PrdFieldProps) {
             stepErrors={stepErrors}
             name="prdMeta.keyFunctionality"
             title="5.1 Ключевой функционал"
-            placeholder="Что да как кратенько..."
+            placeholder="Опишите основную функцию продукта (50–200 символов)"
             minItems={2}
             maxLength={PROJECT_LIMITS.lists.itemLength.max}
             isBlink={blinkFields.includes('Ключевой функционал')}
@@ -434,7 +434,7 @@ function RealPrdFields({ form, stepErrors, blinkFields }: PrdFieldProps) {
             stepErrors={stepErrors}
             name="prdMeta.functional"
             title="5.2 Функциональные требования"
-            placeholder="Что да как кратенько..."
+            placeholder="Система должна... (50–200 символов)"
             minItems={2}
             maxLength={PROJECT_LIMITS.lists.itemLength.max}
             isBlink={blinkFields.includes('Функциональные требования')}
@@ -444,7 +444,7 @@ function RealPrdFields({ form, stepErrors, blinkFields }: PrdFieldProps) {
             stepErrors={stepErrors}
             name="prdMeta.nonFunctional"
             title="5.3 Нефункциональные требования"
-            placeholder="Что да как кратенько..."
+            placeholder="Например: время отклика < 2 сек (50–200 символов)"
             minItems={2}
             maxLength={PROJECT_LIMITS.lists.itemLength.max}
             isBlink={blinkFields.includes('Нефункциональные требования')}
@@ -486,7 +486,7 @@ function RealPrdFields({ form, stepErrors, blinkFields }: PrdFieldProps) {
             title={'6.2 Бизнес-метрики'}
             stepErrors={stepErrors}
             name="prdMeta.businessMetrics"
-            placeholder="Что да как кратенько..."
+            placeholder="Например: конверсия в заявку (50–200 символов)"
             maxLength={PROJECT_LIMITS.lists.itemLength.max}
             isBlink={blinkFields.includes('Бизнес метрики')}
           />
@@ -512,7 +512,7 @@ function RealPrdFields({ form, stepErrors, blinkFields }: PrdFieldProps) {
           form={form}
           stepErrors={stepErrors}
           name="prdMeta.projectPlan"
-          placeholder="Что да как кратенько..."
+          placeholder="Этап и ожидаемый результат (100–400 символов)"
           maxLength={PROJECT_LIMITS.projectPlan.itemLength.max}
           minItems={2}
           isBlink={blinkFields.includes('План проекта')}

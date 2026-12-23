@@ -47,7 +47,10 @@ type RoleSection = {
   }[]
 }
 
-const getRoleSection = (roleType: UserSwitchableRole['type']): RoleSection => {
+const getRoleSection = (
+  roleType: UserSwitchableRole['type'],
+  canManageComplaints: boolean
+): RoleSection => {
   switch (roleType) {
     case 'Student':
       return {
@@ -75,8 +78,10 @@ const getRoleSection = (roleType: UserSwitchableRole['type']): RoleSection => {
         id: 'moderation',
         title: 'Модерация',
         subSections: [
-          // Жалобы пока не реализованы — пункт не показываем.
-          { title: 'Модерация проектов', route: ROUTES.MODERATION.PROJECTS, icon: MenuModerationIcon }
+          { title: 'Модерация проектов', route: ROUTES.MODERATION.PROJECTS, icon: MenuModerationIcon },
+          ...(canManageComplaints
+            ? [{ title: 'Жалобы', route: ROUTES.MODERATION.COMPLAINTS, icon: QuestionIcon }]
+            : [])
         ]
       }
 
@@ -92,6 +97,7 @@ export function PopUpNavigation() {
   const { mutate: logout, isPending: isLogoutPending } = useLogout()
 
   const { data: me } = useMe()
+  const canManageComplaints = Boolean(me?.capabilities?.includes('CanManageUserComplaints'))
   const switchableRoles = getSwitchableRoles(me ? me.roles : []).toReversed()
 
   const isExtended = switchableRoles.some(role => role.type !== 'Student')
@@ -133,7 +139,7 @@ export function PopUpNavigation() {
       <div className={styles.body} data-chrome-ignore='true'>
         {switchableRoles
           .reduce<{ role: UserSwitchableRole; section: RoleSection }[]>((acc, role) => {
-            const section = getRoleSection(role.type)
+            const section = getRoleSection(role.type, canManageComplaints)
             if (!acc.some(item => item.section.id === section.id)) {
               acc.push({ role, section })
             }

@@ -12,9 +12,11 @@ import {
   draftKey,
   isEditable,
   isGradingBlocked,
+  MAX_WEEK_HOURS,
   parseHoursInput,
   rowStatus,
   sprintTone,
+  validateHoursInput,
   type CellTone,
   type RowStatus
 } from '../model/grading'
@@ -58,13 +60,6 @@ type Draft = Record<string, string>
 
 // Лишний символ отсекаем до того, как он попал в поле: если откатывать значение в
 // onChange, браузер переносит каретку в начало и следующая цифра встаёт первой.
-const rejectInvalidInput = (e: React.FormEvent<HTMLInputElement> & { data?: string }) => {
-  const input = e.currentTarget
-  if (!e.data) return
-  const next = input.value.slice(0, input.selectionStart ?? 0) + e.data + input.value.slice(input.selectionEnd ?? 0)
-  if (!/^\d+$/.test(next) || parseHoursInput(next) === null) e.preventDefault()
-}
-
 const withoutKey = (draft: Draft, key: string): Draft => {
   const next = { ...draft }
   delete next[key]
@@ -88,6 +83,7 @@ export function GradingPanel({ projectId, title, highlightStudentId }: GradingPa
   const submit = useSubmitSprintHours(projectId)
   const [pickedSprint, setPickedSprint] = useState<number | null>(null)
   const [draft, setDraft] = useState<Draft>({})
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const { openModal, closeModal } = useModalStore()
 
   // Уход со страницы (и переключение вкладки) с несохранёнными часами — общий поп-ап платформы
@@ -206,9 +202,23 @@ export function GradingPanel({ projectId, title, highlightStudentId }: GradingPa
     draft[draftKey(sprintIndex, student.id, week)] ?? savedValue(student, sprintIndex * WEEKS_PER_SPRINT + week)
 
   const change = (student: StudentRow, week: number, raw: string) => {
-    const next = parseHoursInput(raw)
-    if (next === null) return
     const key = draftKey(selected, student.id, week)
+    const error = validateHoursInput(raw)
+    if (error) {
+      setFieldErrors(prev => ({ ...prev, [key]: error }))
+      return
+    }
+    const next = parseHoursInput(raw)
+    if (next === null) {
+      setFieldErrors(prev => ({ ...prev, [key]: `Допустимо от 0 до ${MAX_WEEK_HOURS} часов в неделю` }))
+      return
+    }
+    setFieldErrors(prev => {
+      if (!(key in prev)) return prev
+      const copy = { ...prev }
+      delete copy[key]
+      return copy
+    })
     const saved = savedValue(student, selected * WEEKS_PER_SPRINT + week)
     setDraft(d => (next === saved ? withoutKey(d, key) : { ...d, [key]: next }))
   }
@@ -217,11 +227,19 @@ export function GradingPanel({ projectId, title, highlightStudentId }: GradingPa
   const restoreIfEmpty = (student: StudentRow, week: number) => {
     const key = draftKey(selected, student.id, week)
     if (draft[key] === '') setDraft(d => withoutKey(d, key))
+    setFieldErrors(prev => {
+      if (!(key in prev)) return prev
+      const copy = { ...prev }
+      delete copy[key]
+      return copy
+    })
   }
 
   const changes = Object.entries(draft).filter(([, value]) => value !== '')
+  const firstFieldError = Object.values(fieldErrors)[0] ?? null
 
   const save = () => {
+    if (firstFieldError) return
     const batches = new Map<string, SprintHoursBatch>()
     for (const [key, value] of changes) {
       const [sprintIndex, studentId, week] = key.split(':')
@@ -274,6 +292,10 @@ export function GradingPanel({ projectId, title, highlightStudentId }: GradingPa
               {daysLeft && <span className={styles.daysLeft}>{daysLeft}</span>}
             </p>
           </div>
+          <div className={styles.metaItem}>
+            <p className={styles.label}>Норма ввода:</p>
+            <p className={styles.weekName}>0–{MAX_WEEK_HOURS} ч/нед (целое число)</p>
+          </div>
           {/* Куда ведёт ведомость, пока не решено — ссылка некликабельна */}
           <span className={styles.sheet}>
             <SheetIcon />
@@ -318,10 +340,13 @@ export function GradingPanel({ projectId, title, highlightStudentId }: GradingPa
                   </span>
                 )
               }
+              const cellKey = draftKey(selected, student.id, week)
+              const cellError = fieldErrors[cellKey]
               return (
                 <label
                   key={week}
                   className={clsx(styles.field, styles[tone], value === '' && styles.empty)}
+                  title={cellError ?? `Введите целое число от 0 до ${MAX_WEEK_HOURS}`}
                 >
                   <input
                     className={styles.input}
@@ -330,8 +355,19 @@ export function GradingPanel({ projectId, title, highlightStudentId }: GradingPa
                     value={value}
                     disabled={readOnly || !isEditable(state)}
                     aria-label={`${student.firstName} ${student.lastName}, неделя ${weekNumbers[week]}`}
+                    aria-invalid={Boolean(cellError) || undefined}
                     onFocus={e => e.currentTarget.select()}
-                    onBeforeInput={rejectInvalidInput}
+                    onBeforeInput={e => {
+                      const input = e.currentTarget
+                      const data = (e as React.FormEvent<HTMLInputElement> & { data?: string }).data
+                      if (!data) return
+                      const next = input.value.slice(0, input.selectionStart ?? 0) + data + input.value.slice(input.selectionEnd ?? 0)
+                      const err = validateHoursInput(next)
+                      if (err) {
+                        setFieldErrors(prev => ({ ...prev, [cellKey]: err }))
+                        e.preventDefault()
+                      }
+                    }}
                     onChange={e => change(student, week, e.target.value)}
                     onBlur={() => restoreIfEmpty(student, week)}
                   />
@@ -417,14 +453,23 @@ export function GradingPanel({ projectId, title, highlightStudentId }: GradingPa
           <div className={styles.actions}>
             {/* ponytail: макета заблокированного состояния нет — пока просто подпись */}
             {blocked && <span className={styles.error}>Оценивание заблокировано: спринт не закрыт вовремя</span>}
+            {firstFieldError && <span className={styles.error} role="alert">{firstFieldError}</span>}
             {submit.isError && <span className={styles.error}>Не удалось сохранить часы</span>}
-            {Object.keys(draft).length > 0 && (
-              <GreyButton textButton="Отменить" className={styles.cancel} disabled={readOnly} onClick={() => setDraft({})} />
+            {(Object.keys(draft).length > 0 || firstFieldError) && (
+              <GreyButton
+                textButton="Отменить"
+                className={styles.cancel}
+                disabled={readOnly}
+                onClick={() => {
+                  setDraft({})
+                  setFieldErrors({})
+                }}
+              />
             )}
             <OutlineButton
               textButton={submit.isPending ? 'Сохраняем…' : 'Сохранить результат'}
               className={styles.save}
-              disabled={changes.length === 0 || readOnly}
+              disabled={changes.length === 0 || readOnly || Boolean(firstFieldError)}
               onClick={save}
             />
           </div>

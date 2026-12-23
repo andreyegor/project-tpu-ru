@@ -21,9 +21,6 @@
 
 .coverMobile {
   display: none;
-  position: absolute;
-  top: 0;
-  left: 0;
 }
 
 .content {
@@ -163,14 +160,19 @@
   }
 
   .coverMobile {
+    position: relative;
+    width: 100%;
+    box-sizing: border-box;
     flex-shrink: 0;
-    height: 66px;
+    min-height: 66px;
+    height: auto;
 
     display: flex;
-    align-items: start;
+    align-items: center;
     justify-content: space-between;
+    gap: 8px;
 
-    padding: 16px 16px 24px;
+    padding: 16px;
   }
 
   .content {
