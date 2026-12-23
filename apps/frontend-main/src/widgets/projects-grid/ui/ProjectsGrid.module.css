@@ -78,6 +78,10 @@
   gap: 5px;
 }
 
+.competencies {
+  margin-top: auto;
+}
+
 .footer {
   display: flex;
   flex-direction: column;

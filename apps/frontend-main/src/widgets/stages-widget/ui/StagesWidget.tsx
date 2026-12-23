@@ -133,6 +133,10 @@ export const StagesWidget = () => {
     }))
   })
 
+  const { data: allProjectsData } = useProjects(
+    { limit: 100 },
+    isCurator
+  )
   const { data: pendingProjectsData, isLoading: isPendingProjectsLoading } = useProjects(
     { status: ['Pending'], limit: 1 },
     isModerator
@@ -171,6 +175,7 @@ export const StagesWidget = () => {
     likedData,
     managedData,
     managedProjectsList,
+    allProjects: allProjectsData?.projects,
     applicationQueries,
     pendingProjectsData,
     canManageComplaints,

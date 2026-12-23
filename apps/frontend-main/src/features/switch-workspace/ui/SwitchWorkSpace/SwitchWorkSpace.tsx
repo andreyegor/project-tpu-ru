@@ -89,7 +89,7 @@ export default function SwitchWorkSpace() {
 
   const handleClick = (nextActive: Tab, route: string, authStatus: AuthStatus, requireAuth: boolean) => {
     setClickedTab(nextActive);
-    if (requireAuth && authStatus !== 'authenticated') {
+    if (requireAuth && authStatus === 'unauthenticated') {
       saveReturnTo(route);
       navigate(ROUTES.LOGIN);
     } else {

@@ -45,6 +45,16 @@
     & .footer {
       margin-top: auto;
     }
+
+    & .footer .actions {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+
+      & :last-child {
+        justify-self: end;
+      }
+    }
   }
 }
 
@@ -203,14 +213,10 @@
   }
 
   & .actions {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 8px;
-
-    & :last-child {
-      justify-self: end;
-    }
 
     & .button {
       display: flex;

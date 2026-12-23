@@ -32,12 +32,13 @@ export const getBannerInfo = (
   switch (status) {
     case 'recruiting': {
       const seasonDeadline = mapDateToLocalString(checkpoints[0].deadline)
+      const daysLeft = getDaysUntilCheckpoint(checkpoints[0]) ?? 0
       return {
         title: 'Набор на проекты открыт!',
         description: `Общий набор сезона до ${seasonDeadline} — сроки отдельных проектов могут отличаться`,
         badgeText: (
           <>
-            <span className={styles.light}>До конца набора</span> {seasonDeadline}
+            <span className={styles.light}>До конца набора</span> {formatDaysLeft(daysLeft)}
           </>
         )
       }

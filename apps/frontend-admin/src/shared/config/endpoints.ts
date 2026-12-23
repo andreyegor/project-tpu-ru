@@ -52,6 +52,7 @@ export const ENDPOINTS = {
   PARTNERS: PARTNERS_BASE,
   PARTNER_BY_ID: (partnerId: string) => `${PARTNERS_BASE}/${partnerId}`,
   CHECKPOINTS: CHECKPOINTS_BASE,
+  CHECKPOINTS_CURRENT: `${CHECKPOINTS_BASE}/current`,
   CHECKPOINT_BY_ID: (checkpointId: string) => `${CHECKPOINTS_BASE}/${checkpointId}`,
   PLATFORMS: PLATFORMS_BASE,
   PLATFORM_BY_ID: (platformId: string) => `${PLATFORMS_BASE}/${platformId}`,

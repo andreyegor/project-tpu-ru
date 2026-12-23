@@ -1,0 +1,81 @@
+.wrapper {
+  min-height: 100dvh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+  background-color: var(--color-gray-50);
+}
+
+.card {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 32px;
+  border-radius: 20px;
+  border: 1px solid var(--color-gray-150);
+  background-color: var(--color-white);
+  box-shadow: var(--card-drop-shadow);
+  text-align: center;
+}
+
+.title {
+  margin: 0;
+  font: var(--hero-title-platform);
+  font-size: 24px;
+  line-height: 1.2;
+  color: var(--color-brand-black);
+}
+
+.description {
+  margin: 0;
+  font: var(--body-text-platform);
+  color: var(--color-gray-600);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.primaryButton,
+.secondaryButton {
+  padding: 13px 24px 14px;
+  border-radius: 50px;
+  font: var(--inter-13-600);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.primaryButton {
+  border: none;
+  background-color: var(--color-brand-green);
+  color: var(--color-white);
+}
+
+.primaryButton:hover {
+  background-color: var(--color-light-green);
+}
+
+.primaryButton:active {
+  background-color: var(--color-dark-green);
+}
+
+.secondaryButton {
+  border: 1px solid transparent;
+  background-color: var(--color-gray-100);
+  color: var(--color-gray-750);
+}
+
+.secondaryButton:hover {
+  background-color: var(--color-gray-150);
+  color: var(--color-gray-900);
+}

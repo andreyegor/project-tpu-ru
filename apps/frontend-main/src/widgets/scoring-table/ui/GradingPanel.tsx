@@ -120,11 +120,21 @@ export function GradingPanel({ projectId, title, highlightStudentId }: GradingPa
           <div className={styles.meta}>
             <div className={styles.metaItem}>
               <p className={styles.label}>Текущий этап:</p>
-              <TextSkeleton rows={1} style={{ width: 140, height: 18 }} />
+              <div className={styles.stage}>
+                <TextSkeleton rows={1} style={{ width: 140, height: 18 }} />
+              </div>
             </div>
             <div className={styles.metaItem}>
               <p className={styles.label}>Дедлайн:</p>
-              <TextSkeleton rows={1} style={{ width: 120, height: 18 }} />
+              <div className={styles.deadline}>
+                <TextSkeleton rows={1} style={{ width: 120, height: 18 }} />
+              </div>
+            </div>
+            <div className={styles.metaItem}>
+              <p className={styles.label}>Норма ввода:</p>
+              <div className={styles.weekName}>
+                <TextSkeleton rows={1} style={{ width: 160, height: 18 }} />
+              </div>
             </div>
           </div>
         </section>
@@ -134,10 +144,9 @@ export function GradingPanel({ projectId, title, highlightStudentId }: GradingPa
             <div className={styles.row}>
               <div className={clsx(styles.grid, styles.head)}>
                 <span>Студент</span>
-                <span className={styles.center}>Неделя 1</span>
-                <span className={styles.center}>Неделя 2</span>
-                <span className={styles.center}>Неделя 3</span>
-                <span className={styles.center}>Неделя 4</span>
+                {Array.from({ length: WEEKS_PER_SPRINT }, (_, w) => (
+                  <span key={w} className={styles.center}>Неделя {w + 1}</span>
+                ))}
                 <span className={styles.spacer} />
                 <span className={styles.statusHead}>Статус</span>
               </div>
@@ -148,14 +157,14 @@ export function GradingPanel({ projectId, title, highlightStudentId }: GradingPa
               <div key={i} className={styles.row}>
                 <div className={clsx(styles.grid, styles.card)}>
                   <UserRowSkeleton />
-                  {Array.from({ length: 4 }).map((_, j) => (
+                  {Array.from({ length: WEEKS_PER_SPRINT }).map((_, j) => (
                     <div key={j} className={styles.center}>
-                      <ImageSkeleton style={{ width: 56, height: 36, borderRadius: 10 }} />
+                      <ImageSkeleton style={{ width: 72, height: 32, borderRadius: 8 }} />
                     </div>
                   ))}
                   <span className={styles.spacer} />
                   <span className={styles.status}>
-                    <ImageSkeleton style={{ width: 20, height: 20, borderRadius: '50%' }} />
+                    <ImageSkeleton style={{ width: 24, height: 24, borderRadius: '50%' }} />
                   </span>
                 </div>
                 <span className={clsx(styles.card, styles.result)}>
