@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh confirmed TPU administrator access for dev panels
+ConditionHost=project-dev-vm
+
+[Timer]
+OnBootSec=10s
+OnUnitActiveSec=30s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

@@ -33,7 +33,7 @@ async function action(operation, expected) {
   const output = []
   await run({
     async execute_server_terminal({ server, terminal, command }, callbacks) {
-      assert.equal(server, env + 'project-vm')
+      assert.equal(server, dev ? 'project-dev-vm' : 'prodproject-vm')
       assert.equal(terminal, name)
       assert.equal(command, 'sh ' + script + ' ' + env + ' maintenance-' + operation)
       const result = spawnSync('sh', ['-c', command], { encoding: 'utf8' })
@@ -51,7 +51,10 @@ let calls = 0
 async function serve(port) {
   const server = http.createServer((req, res) => {
     calls++
-    if (port === 4180 && req.url.startsWith('/oauth2/auth')) res.statusCode = auth
+    if (port === 4180 && req.url.startsWith('/oauth2/auth')) {
+      res.statusCode = auth
+      res.setHeader('X-Auth-Request-Preferred-Username', '123')
+    }
     if (port === 8080) res.statusCode = backend
     res.end('service-' + port)
   })
@@ -59,7 +62,7 @@ async function serve(port) {
   await once(server, 'listening')
 }
 
-async function check(host, path, status, { preview, method = 'GET', api } = {}) {
+async function check(host, path, status, { preview, method = 'GET', api, content } = {}) {
   const before = calls
   const req = https.request({
     hostname: loopback, servername: host, ca: process.env.TEST_CA, agent: false, path, method,
@@ -68,6 +71,7 @@ async function check(host, path, status, { preview, method = 'GET', api } = {}) 
       'X-Auth-Request-Groups': 'tpu-dev-admins', 'X-Maintenance-Bypass': 'true'
     },
     ...(preview === 'foreign' && { cert: process.env.TEST_CA, key: process.env.FOREIGN_KEY }),
+    ...(preview === 'monitor' && { cert: process.env.MONITOR_CERT, key: process.env.MONITOR_KEY }),
     ...(preview === true && { cert: process.env.CLIENT_CERT, key: process.env.CLIENT_KEY })
   })
   req.setTimeout(5000, () => req.destroy(new Error(path)))
@@ -89,7 +93,9 @@ async function check(host, path, status, { preview, method = 'GET', api } = {}) 
       assert.match(body, /Технические работы/)
     }
   }
-  if (status === 200) assert.match(body, /^(index-(admin|frontend)|service-\d+)$/)
+  if (content) assert.equal(body, content, path)
+  else if (status === 200) assert.match(body, /^(index-(admin|frontend)|service-\d+)$/)
+  if (preview === 'monitor') assert.equal(calls - before, status === 200 ? 1 : 0)
 }
 
 const restarted = process.argv[2] === 'restarted'
@@ -123,15 +129,19 @@ if (!restarted) process.exit(0)
 
 if (dev) {
   await serve(4180)
-  await serve(8083)
+  await serve(9090)
+  await serve(9000)
   await check(hosts[0], '/oauth2/callback', 200)
+  await check(hosts[0], '/idp/if/flow/tpu-sign-in/', 200)
   auth = 403
   await check(hosts[0], '/logs/', 403)
+  await check(hosts[0], '/deploy/', 403)
   await check(hosts[0], '/', 403, { preview: true })
   auth = 401
   await check(hosts[1], '/api/projects', 401, { preview: true })
   auth = 202
-  await check(hosts[0], '/logs/', 200)
+  await check(hosts[0], '/logs/', 200, { content: 'service-9090' })
+  await check(hosts[0], '/deploy/', 200, { content: 'komodo-ui' })
   await check(hosts[0], '/api/projects', 503, { api: true })
   await check(hosts[0], '/api/projects', 502, { preview: true })
 }
@@ -139,6 +149,11 @@ await serve(8080)
 for (const host of hosts) {
   await check(host, '/', 503)
   await check(host, '/api/projects', 503, { api: true })
+  if (dev) {
+    await check(host, '/api/projects?limit=1', 200, { preview: 'monitor' })
+    await check(host, '/api/projects?limit=2', 403, { preview: 'monitor' })
+    await check(host, '/api/projects?limit=1', 403, { preview: 'monitor', method: 'POST' })
+  }
   await check(host, '/', 200, { preview: true })
   backend = 403
   await check(host, '/api/projects', 403, { preview: true })

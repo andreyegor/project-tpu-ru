@@ -10,7 +10,7 @@ webhook_enabled = false
 file_contents = '''
 let succeeded = false
 await komodo.execute_server_terminal({
-  server: "devproject-vm",
+  server: "project-dev-vm",
   terminal: "dev-maintenance-on",
   command: "sh /var/lib/project-maintenance/maintenance.sh dev maintenance-on",
   init: { command: "sh" },
@@ -30,7 +30,7 @@ webhook_enabled = false
 file_contents = '''
 let succeeded = false
 await komodo.execute_server_terminal({
-  server: "devproject-vm",
+  server: "project-dev-vm",
   terminal: "dev-maintenance-off",
   command: "sh /var/lib/project-maintenance/maintenance.sh dev maintenance-off",
   init: { command: "sh" },
@@ -50,7 +50,7 @@ webhook_enabled = false
 file_contents = '''
 let succeeded = false
 await komodo.execute_server_terminal({
-  server: "devproject-vm",
+  server: "project-dev-vm",
   terminal: "dev-maintenance-status",
   command: "sh /var/lib/project-maintenance/maintenance.sh dev maintenance-status",
   init: { command: "sh" },

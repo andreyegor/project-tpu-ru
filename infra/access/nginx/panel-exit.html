@@ -1,0 +1,8 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Выход</title><body>Завершение сеансов…<noscript><a href="https://adm.devproject.red.tpu.ru/oauth2/clear">Продолжить выход</a></noscript><script>(async()=>{
+const admin=location.hostname==="adm.devproject.red.tpu.ru";
+try{
+  await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin",cache:"no-store",
+    redirect:"error",signal:AbortSignal.timeout(6000)});
+}catch{}
+location.replace(admin?"/oauth2/clear":"https://adm.devproject.red.tpu.ru/oauth2/panel-exit");
+})();</script></body></html>

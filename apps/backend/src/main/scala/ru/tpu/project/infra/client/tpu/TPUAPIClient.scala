@@ -13,23 +13,22 @@ import org.http4s.circe.CirceEntityDecoder.circeEntityDecoder
 import org.http4s.client.Client
 import org.http4s.headers.*
 import org.typelevel.ci.CIStringSyntax
-import scala.concurrent.duration.*
-
-import java.net.SocketException
-import java.net.SocketTimeoutException
-import java.util.concurrent.TimeoutException
-
 import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.error.ClientError
 import ru.tpu.project.core.domain.uniapi.*
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthAccessToken
-import ru.tpu.project.core.domain.uniapi.oauth.OAuthRefreshToken
 import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
+import ru.tpu.project.core.domain.uniapi.oauth.OAuthRefreshToken
 import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
 import ru.tpu.project.core.domain.user.UserId
 import ru.tpu.project.infra.client.tpu.implementation.*
+
+import java.net.SocketException
+import java.net.SocketTimeoutException
+import java.util.concurrent.TimeoutException
+import scala.concurrent.duration.*
 
 object TPUAPIClient:
   def impl[F[_]: Async: Clock](
@@ -107,8 +106,9 @@ object TPUAPIClient:
     override def getUserData(
       session: OauthShortTermSession
     ): EitherT[F, ClientError, ApiUserData] =
-      val userDataUri =
-        config.apiDomain.withPath(Uri.Path.unsafeFromString("/v2/client/user/auth/info?suppress_response_code=0"))
+      val userDataUri = config.apiDomain
+        .withPath(Uri.Path.unsafeFromString("/v2/client/user/auth/info"))
+        .withQueryParam("suppress_response_code", "0")
       val tokenValue = session.accessToken.value
       val userDataReq = Request[F](Method.GET, userDataUri).withHeaders(
         Header.Raw(ci"apiKey", config.apiKey),
@@ -179,7 +179,13 @@ object TPUAPIClient:
     private def autoRun[D: Decoder](
       req: Request[F]
     ): EitherT[F, ClientError, D] =
-      EitherT(retryWithBackoff(executeRequest[D](req)))
+      // Transport failures can contain query credentials. Do not retry an unknown failure with a one-time code.
+      EitherT(
+        retryWithBackoff(executeRequest[D](req)).handleErrorWith { e =>
+          logger.error(s"${e.getClass.getSimpleName} executing ${req.method} ${req.uri.path}") >>
+            Sync[F].pure(Left(ClientError.UnexpectedStatus("UPSTREAM_ERROR", "Request to the university API failed")))
+        }
+      )
 
     private def executeRequest[D: Decoder](
       req: Request[F]
@@ -196,31 +202,28 @@ object TPUAPIClient:
             case Status.Unauthorized | Status.Forbidden =>
               // Здесь и далее `UPSTREAM` в коде говорит о том, что ошибка произошла не на стороне бэкенда, а на стороннем API, от которого ожидался ответ
               val error = ClientError.AuthFailed("UPSTREAM_AUTH_FAILED", "Authentication with the university API failed")
-              logger.error(error)(s"Auth failed for request ${req.method} ${req.uri}, status=${resp.status}") >>
+              logger.error(s"Auth failed for request ${req.method} ${req.uri.path}, status=${resp.status.code}") >>
                 Sync[F].pure(Left(error))
 
             case Status.BadRequest =>
               val error = ClientError.BadRequest("UPSTREAM_BAD_REQUEST", "Invalid request sent to the university API")
-              logger.error(error)(s"Bad request for ${req.method} ${req.uri}, status=${resp.status}") >>
+              logger.error(s"Bad request for ${req.method} ${req.uri.path}, status=${resp.status.code}") >>
                 Sync[F].pure(Left(error))
 
             case other =>
               val error = ClientError.UnexpectedStatus("UPSTREAM_UNEXPECTED_STATUS", "The university API returned an unexpected HTTP status")
-              logger.error(error)(s"Unexpected status for ${req.method} ${req.uri}, status=${other}") >>
+              logger.error(s"Unexpected status for ${req.method} ${req.uri.path}, status=${other.code}") >>
                 Sync[F].pure(Left(error))
         }
         .handleErrorWith:
           case _: TimeoutException | _: SocketTimeoutException | _: SocketException =>
             val error = ClientError.Timeout("UPSTREAM_TIMEOUT", "Connection to the university API timed out or was refused")
-            logger.error(error)(s"Timeout/Connection error for ${req.method} ${req.uri}") >>
+            logger.error(s"Timeout/Connection error for ${req.method} ${req.uri.path}") >>
               Sync[F].pure(Left(error))
           case _: org.http4s.InvalidMessageBodyFailure | _: org.http4s.MalformedMessageBodyFailure =>
             val error = ClientError.InvalidJson("UPSTREAM_INVALID_JSON", "Failed to parse the response body from the university API")
-            logger.error(error)(s"Invalid JSON response for ${req.method} ${req.uri}") >>
+            logger.error(s"Invalid JSON response for ${req.method} ${req.uri.path}") >>
               Sync[F].pure(Left(error))
-          case e =>
-            logger.error(e)(s"Error executing request ${req.method} ${req.uri}") >>
-              Sync[F].raiseError(e)
 
     private def retryWithBackoff[A](
       fa: F[Either[ClientError, A]],

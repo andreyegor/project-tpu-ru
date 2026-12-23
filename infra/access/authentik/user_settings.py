@@ -23,3 +23,5 @@ def _on_tpu_login(sender, request, user, **kwargs):
 
 if os.environ.get("INITIAL_ADMIN_TPU_USER_ID"):
     user_logged_in.connect(_on_tpu_login, dispatch_uid="tpu.initial_admin", weak=False)
+
+INSTALLED_APPS = ["data.tpu_app.TPUConfig"]

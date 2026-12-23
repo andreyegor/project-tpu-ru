@@ -8,15 +8,13 @@ import org.http4s.headers.Origin
 import org.http4s.server.Router
 import org.http4s.server.middleware.CORS
 import org.http4s.server.middleware.EntityLimiter
-import org.http4s.server.middleware.ErrorAction
-import org.http4s.server.middleware.Logger as Http4sLogger
-import org.http4s.server.middleware.RequestId
-import org.http4s.server.middleware.ResponseTiming
 import org.typelevel.log4cats.Logger
-import scala.concurrent.duration.*
-
 import ru.tpu.project.app.domain.Modules
 import ru.tpu.project.core.domain.error.ErrorPayload
+import ru.tpu.project.http.middleware.GatewayIdentity
+import ru.tpu.project.http.middleware.RequestLogging
+
+import scala.concurrent.duration.*
 
 object HttpAppBuilder:
   def build[F[_]: Async](
@@ -24,19 +22,10 @@ object HttpAppBuilder:
   )(using
     L: Logger[F]
   ): F[HttpApp[F]] =
-    val allowedHosts = List("localhost", "127.0.0.1", "host.docker.internal")
-    val allowedPorts = List(3000, 5173, 8081)
-    val extraOrigins = Set(
-      Origin.Host(Uri.Scheme.https, Uri.RegName("project.tpu.ru"), None),
-      Origin.Host(Uri.Scheme.https, Uri.RegName("adm.voold.online"), None),
-      Origin.Host(Uri.Scheme.https, Uri.RegName("main.voold.online"), None)
+    val allowedOrigins = Set(
+      Origin.Host(Uri.Scheme.https, Uri.RegName("devproject.red.tpu.ru")),
+      Origin.Host(Uri.Scheme.https, Uri.RegName("adm.devproject.red.tpu.ru"))
     )
-    val allowedOrigins =
-      (for
-        scheme <- List(Uri.Scheme.http, Uri.Scheme.https)
-        host <- allowedHosts
-        port <- allowedPorts
-      yield Origin.Host(scheme, Uri.RegName(host), Some(port))).toSet ++ extraOrigins
 
     val corsMiddleware = CORS.policy
       .withAllowOriginHost(allowedOrigins)
@@ -45,10 +34,9 @@ object HttpAppBuilder:
 
     val routes = Routes.make(modules)
     val httpApp = Router("/api" -> routes).orNotFound
-    val baseApp = corsMiddleware(httpApp)
-    val withLogger: HttpApp[F] = makeLoggedApp(baseApp)
-
-    val limited = EntityLimiter.httpApp(withLogger, maxUploadBytes)
+    val checked = GatewayIdentity.checkCookies(modules.securityCookiesProvider, modules.tokensBuilder)(httpApp)
+    val baseApp = corsMiddleware(checked)
+    val limited = EntityLimiter.httpApp(RequestLogging(baseApp), maxUploadBytes)
     HttpApp[F] { req =>
       limited.run(req).handleErrorWith:
         case EntityLimiter.EntityTooLarge(_) =>
@@ -58,27 +46,3 @@ object HttpAppBuilder:
     }.pure[F]
 
   private val maxUploadBytes = 6L * 1024 * 1024
-
-  private def makeLoggedApp[F[_]: Async](
-    baseApp: HttpApp[F]
-  )(using
-    L: Logger[F]
-  ): HttpApp[F] =
-    // Переписать на что-то более понятное и подробное
-    // val withReqId: HttpApp[F] = RequestId.httpApp(baseApp)
-
-    val withLogger = Http4sLogger.httpApp(
-      logHeaders = true,
-      logBody = true,
-      logAction = Some((msg: String) => L.info(msg))
-    )(baseApp)
-
-    val withTiming = ResponseTiming.apply(withLogger)
-
-    ErrorAction(
-      withTiming,
-      (req: Request[F], err: Throwable) =>
-        L.error(err)(
-          s"Unhandled error for request ${req.method} ${req.uri}, reqId=${req.attributes.lookup(RequestId.requestIdAttrKey).getOrElse("none")}"
-        )
-    )

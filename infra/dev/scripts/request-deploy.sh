@@ -2,6 +2,10 @@
 # Run inside Periphery. Only the empty file's name crosses the boundary.
 set -eu
 umask 077
+[ -f /dev-deploy-results/accepting ] || {
+    echo "The host is not accepting Komodo deployment requests." >&2
+    exit 1
+}
 request=$(mktemp /dev-deploy-requests/deploy.XXXXXXXXXXXX)
 id=${request##*/}
 echo "Waiting for $id"

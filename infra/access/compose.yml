@@ -7,7 +7,11 @@ x-authentik: &authentik
     postgres:
       condition: service_healthy
   environment: &authentik-env
-    AUTHENTIK_WEB__BASE_URL: https://auth.devproject.red.tpu.ru
+    AUTHENTIK_WEB__BASE_URL: https://devproject.red.tpu.ru/idp
+    AUTHENTIK_WEB__PATH: /idp/
+    AUTHENTIK_LOG_LEVEL: warning
+    AUTHENTIK_DISABLE_UPDATE_CHECK: "true"
+    AUTHENTIK_DISABLE_STARTUP_ANALYTICS: "true"
     AUTHENTIK_POSTGRESQL__HOST: postgres
     AUTHENTIK_POSTGRESQL__NAME: authentik
     AUTHENTIK_POSTGRESQL__USER: authentik
@@ -17,6 +21,7 @@ x-authentik: &authentik
     AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
   volumes:
     - authentik-data:/data
+    - authentik-media:/media
   configs:
     - &settings
       source: user-settings
@@ -24,6 +29,12 @@ x-authentik: &authentik
     - &bootstrap
       source: admin-bootstrap
       target: /data/tpu_bootstrap.py
+    - &tpu_app
+      source: tpu-app
+      target: /data/tpu_app.py
+    - &tpu_source
+      source: tpu-source
+      target: /data/tpu_source.py
 
 services:
   postgres:
@@ -44,8 +55,19 @@ services:
   server:
     <<: *authentik
     command: server
+    configs:
+      - *settings
+      - *bootstrap
+      - *tpu_app
+      - *tpu_source
+      - source: provision
+        target: /data/provision.py
+      - source: panel-policy
+        target: /data/panel_policy.py
     environment:
       <<: *authentik-env
+      TPU_PROFILE_API_KEY: ${TPU_PROFILE_API_KEY:?Set TPU_PROFILE_API_KEY}
+      INITIAL_ADMIN_TPU_UNTIL: ${INITIAL_ADMIN_TPU_UNTIL:-}
       INITIAL_ADMIN_TPU_USER_ID: ${INITIAL_ADMIN_TPU_USER_ID:-}
     ports:
       - "127.0.0.1:9000:9000"
@@ -56,6 +78,8 @@ services:
     configs:
       - *settings
       - *bootstrap
+      - *tpu_app
+      - *tpu_source
       - source: dev-access
         target: /blueprints/custom/dev-access.yaml
 
@@ -66,7 +90,7 @@ services:
       - server
     extra_hosts:
       # Use the host Nginx with its public TLS identity, even with split DNS.
-      - "auth.devproject.red.tpu.ru=${ACCESS_GATEWAY:?Set the Docker bridge gateway}"
+      - "devproject.red.tpu.ru=${ACCESS_GATEWAY:?Set the Docker bridge gateway}"
     ports:
       - "127.0.0.1:4180:4180"
     read_only: true
@@ -76,7 +100,7 @@ services:
       OAUTH2_PROXY_CLIENT_ID: ${OIDC_CLIENT_ID:?Set OIDC_CLIENT_ID}
       OAUTH2_PROXY_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?Set OIDC_CLIENT_SECRET}
       OAUTH2_PROXY_COOKIE_SECRET: ${COOKIE_SECRET:?Set COOKIE_SECRET}
-      OAUTH2_PROXY_OIDC_ISSUER_URL: https://auth.devproject.red.tpu.ru/application/o/tpu-dev-access/
+      OAUTH2_PROXY_OIDC_ISSUER_URL: https://devproject.red.tpu.ru/idp/application/o/tpu-dev-access/
     command:
       - --http-address=0.0.0.0:4180
       - --upstream=static://202
@@ -104,10 +128,19 @@ services:
       - --allowed-group=tpu-dev-testers
       - --allowed-group=tpu-dev-analysts
       - --skip-jwt-bearer-tokens=false
+      - --set-xauthrequest=true
       - --request-logging=false
       - --auth-logging=false
 
 configs:
+  provision:
+    file: ./authentik/provision.py
+  panel-policy:
+    file: ./authentik/panel_policy.py
+  tpu-app:
+    file: ./authentik/tpu_app.py
+  tpu-source:
+    file: ./authentik/tpu_source.py
   user-settings:
     file: ./authentik/user_settings.py
   admin-bootstrap:
@@ -118,6 +151,7 @@ configs:
 volumes:
   authentik-postgres:
   authentik-data:
+  authentik-media:
 
 networks:
   default:

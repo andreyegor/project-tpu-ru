@@ -52,7 +52,7 @@ entries:
       scope_name: profile
       expression: |
         allowed = ("tpu-dev-admins", "tpu-dev-developers", "tpu-dev-testers", "tpu-dev-analysts")
-        return {"groups": [group.name for group in request.user.groups.all() if group.name in allowed]}
+        return {"preferred_username": request.user.attributes["tpu_subject"], "groups": [group.name for group in request.user.groups.all() if group.name in allowed]}
   - model: authentik_providers_oauth2.scopemapping
     identifiers: {name: tpu-dev-email}
     attrs:

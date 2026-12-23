@@ -2,10 +2,11 @@ package ru.tpu.project.core.service.auth
 
 import cats.data.EitherT
 import cats.effect.IO
+import cats.syntax.all.*
 import munit.CatsEffectSuite
-
-import java.time.Instant
-
+import org.http4s.*
+import org.http4s.implicits.*
+import org.typelevel.ci.CIStringSyntax
 import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.Hasher
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
@@ -27,8 +28,8 @@ import ru.tpu.project.core.domain.uniapi.ApiStudentData
 import ru.tpu.project.core.domain.uniapi.ApiUserData
 import ru.tpu.project.core.domain.uniapi.oauth.EncryptedOAuthRefreshToken
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthAccessToken
-import ru.tpu.project.core.domain.uniapi.oauth.OAuthRefreshToken
 import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
+import ru.tpu.project.core.domain.uniapi.oauth.OAuthRefreshToken
 import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
 import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
@@ -37,6 +38,11 @@ import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.roles.student.Course
 import ru.tpu.project.core.domain.user.roles.student.School
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
+import ru.tpu.project.http.middleware.GatewayIdentity
+import ru.tpu.project.http.routes.auth.AuthRoutes
+import ru.tpu.project.infra.http.SecurityCookiesProvider
+
+import java.time.Instant
 
 class AuthServiceSpec extends CatsEffectSuite:
   private def expectRight[A](result: Either[AppError, A]): A =
@@ -161,7 +167,7 @@ class AuthServiceSpec extends CatsEffectSuite:
     override def create(session: Session): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)
 
-    override def findAndRevoke(hash: SessionRefreshTokenHash): EitherT[IO, RepositoryError, Option[Session]] =
+    override def findAndRevoke(hash: SessionRefreshTokenHash, owner: Option[UserId]): EitherT[IO, RepositoryError, Option[Session]] =
       val now = Instant.now()
       val session = Session(
         sessionId = ru.tpu.project.core.domain.session.SessionId.random,
@@ -171,7 +177,7 @@ class AuthServiceSpec extends CatsEffectSuite:
         expiresAt = now.plusSeconds(86400),
         isRevoked = false
       )
-      EitherT.pure(Some(session))
+      EitherT.pure(Some(session).filter(s => owner.forall(_ == s.userId)))
 
     override def revokeAll(userId: UserId): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(0)
@@ -186,17 +192,72 @@ class AuthServiceSpec extends CatsEffectSuite:
     override def findLastByUserId(userId: UserId): EitherT[IO, RepositoryError, Option[OauthLongTermSession]] =
       EitherT.pure(None)
 
-  test("login should succeed with valid credentials"):
-    val authService = AuthService.impl(
-      mockTokensBuilder,
-      mockOAuthSuccess,
-      mockUserRepositorySuccess,
-      mockSessionRepositorySuccess,
-      mockOauthSessionRepositorySuccess,
-      mockTokenEncryptor
-    )
+  private def authService = AuthService.impl(
+    mockTokensBuilder,
+    mockOAuthSuccess,
+    mockUserRepositorySuccess,
+    mockSessionRepositorySuccess,
+    mockOauthSessionRepositorySuccess,
+    mockTokenEncryptor
+  )
 
-    authService.login("auth-code-123", "code-verifier-456", Some("redirect-uri-789")).value.map { result =>
+  private val cookies = SecurityCookiesProvider.developmentImpl
+  private val dev = GatewayIdentity.checkCookies(cookies, mockTokensBuilder)(
+    AuthRoutes.routes(authService, cookies, mockTokensBuilder, requireGateway = true).orNotFound
+  )
+  private val loginRequest = Request[IO](Method.POST, uri"/auth/login")
+    .withEntity("""{"code":"code","codeVerifier":"verifier"}""")
+    .putHeaders(headers.`Content-Type`(MediaType.application.json))
+
+  test("dev login requires one verified TPU identity matching the upstream account"):
+    val owner = Header.Raw(ci"X-TPU-User", "1")
+    for
+      _ <- dev.run(loginRequest).map(r => assertEquals(r.status, Status.Unauthorized))
+      _ <- dev.run(loginRequest.putHeaders(owner)).map(r => assertEquals(r.status, Status.Ok))
+      _ <- dev.run(loginRequest.putHeaders(Header.Raw(ci"X-TPU-User", "2"))).map(r => assertEquals(r.status, Status.Forbidden))
+      _ <- dev.run(loginRequest.putHeaders(Header.Raw(ci"X-TPU-User", "01"))).map(r => assertEquals(r.status, Status.Unauthorized))
+      _ <- dev.run(loginRequest.withHeaders(loginRequest.headers ++ Headers(owner, owner))).map(r => assertEquals(r.status, Status.Unauthorized))
+    yield ()
+
+  test("local and prod login do not trust or require a proxy identity"):
+    val direct = AuthRoutes.routes(authService, cookies, mockTokensBuilder).orNotFound
+    for
+      _ <- direct.run(loginRequest).map(r => assertEquals(r.status, Status.Ok))
+      _ <- direct.run(loginRequest.putHeaders(Header.Raw(ci"X-TPU-User", "2"))).map(r => assertEquals(r.status, Status.Ok))
+    yield ()
+
+  test("dev refresh and logout restrict revocation to the gateway user"):
+    List(uri"/auth/refresh", uri"/auth/logout").traverse_ { path =>
+      val request = Request[IO](Method.POST, path).addCookie("refreshToken", "valid")
+      for
+        _ <- dev.run(request).map(r => assertEquals(r.status, Status.Unauthorized))
+        denied <- dev.run(request.putHeaders(Header.Raw(ci"X-TPU-User", "2")))
+        body <- denied.as[String]
+        _ = assert(body.contains("SESSION_NOT_FOUND"))
+        _ <- dev.run(request.putHeaders(Header.Raw(ci"X-TPU-User", "1"))).map(r => assertEquals(r.status, Status.Ok))
+      yield ()
+    }
+
+  test("dev rejects mismatched or duplicate session cookies and clears both"):
+    val request = Request[IO](Method.GET, uri"/auth/status").putHeaders(Header.Raw(ci"X-TPU-User", "1"))
+    val valid = request.addCookie("accessToken", "valid")
+    for
+      _ <- dev.run(valid).map(r => assertEquals(r.status, Status.Ok))
+      _ <- List(
+        valid.putHeaders(Header.Raw(ci"X-TPU-User", "2")),
+        request.putHeaders(Header.Raw(ci"Cookie", "accessToken=a; accessToken=b")),
+        request.putHeaders(Header.Raw(ci"Cookie", "refreshToken=a; refreshToken=b"))
+      ).traverse_ { req =>
+        dev.run(req).map { response =>
+          assertEquals(response.status, Status.Unauthorized)
+          assertEquals(response.cookies.map(_.name).toSet, Set("accessToken", "refreshToken"))
+          assert(response.cookies.forall(_.maxAge.contains(0L)))
+        }
+      }
+    yield ()
+
+  test("login should succeed with valid credentials"):
+    authService.login("auth-code-123", "code-verifier-456", Some("redirect-uri-789"), None).value.map { result =>
       val (accessToken, refreshToken) = expectRight(result)
       assertEquals(accessToken.value, "mock-access-token")
       assertEquals(refreshToken.value, "mock-refresh-token")
@@ -212,22 +273,13 @@ class AuthServiceSpec extends CatsEffectSuite:
       mockTokenEncryptor
     )
 
-    authService.login("invalid-code", "invalid-verifier", None).value.map { result =>
+    authService.login("invalid-code", "invalid-verifier", None, None).value.map { result =>
       assert(result.isLeft)
     }
 
   test("logout should succeed with valid session"):
-    val authService = AuthService.impl(
-      mockTokensBuilder,
-      mockOAuthSuccess,
-      mockUserRepositorySuccess,
-      mockSessionRepositorySuccess,
-      mockOauthSessionRepositorySuccess,
-      mockTokenEncryptor
-    )
-
     val refreshToken = SessionRefreshToken("mock-refresh-token")
-    authService.logout(refreshToken).value.map { result =>
+    authService.logout(refreshToken, None).value.map { result =>
       assertEquals(result, Right(()))
     }
 
@@ -235,7 +287,7 @@ class AuthServiceSpec extends CatsEffectSuite:
     val mockSessionRepo = new SessionRepository[IO]:
       override def create(session: Session): EitherT[IO, RepositoryError, Int] =
         EitherT.pure(1)
-      override def findAndRevoke(hash: SessionRefreshTokenHash): EitherT[IO, RepositoryError, Option[Session]] =
+      override def findAndRevoke(hash: SessionRefreshTokenHash, owner: Option[UserId]): EitherT[IO, RepositoryError, Option[Session]] =
         EitherT.pure(None)
       override def revokeAll(userId: UserId): EitherT[IO, RepositoryError, Int] =
         EitherT.pure(0)
@@ -250,22 +302,13 @@ class AuthServiceSpec extends CatsEffectSuite:
     )
 
     val refreshToken = SessionRefreshToken("invalid-token")
-    authService.logout(refreshToken).value.map { result =>
+    authService.logout(refreshToken, None).value.map { result =>
       assert(result.isLeft)
     }
 
   test("refresh should succeed with valid session"):
-    val authService = AuthService.impl(
-      mockTokensBuilder,
-      mockOAuthSuccess,
-      mockUserRepositorySuccess,
-      mockSessionRepositorySuccess,
-      mockOauthSessionRepositorySuccess,
-      mockTokenEncryptor
-    )
-
     val refreshToken = SessionRefreshToken("mock-refresh-token")
-    authService.refresh(refreshToken).value.map { result =>
+    authService.refresh(refreshToken, None).value.map { result =>
       val (accessToken, newRefreshToken) = expectRight(result)
       assertEquals(accessToken.value, "mock-access-token")
       assertEquals(newRefreshToken.value, "mock-refresh-token")
@@ -275,7 +318,7 @@ class AuthServiceSpec extends CatsEffectSuite:
     val mockSessionRepo = new SessionRepository[IO]:
       override def create(session: Session): EitherT[IO, RepositoryError, Int] =
         EitherT.pure(1)
-      override def findAndRevoke(hash: SessionRefreshTokenHash): EitherT[IO, RepositoryError, Option[Session]] =
+      override def findAndRevoke(hash: SessionRefreshTokenHash, owner: Option[UserId]): EitherT[IO, RepositoryError, Option[Session]] =
         val now = Instant.now()
         val expiredSession = Session(
           sessionId = ru.tpu.project.core.domain.session.SessionId.random,
@@ -299,6 +342,6 @@ class AuthServiceSpec extends CatsEffectSuite:
     )
 
     val refreshToken = SessionRefreshToken("expired-token")
-    authService.refresh(refreshToken).value.map { result =>
+    authService.refresh(refreshToken, None).value.map { result =>
       assert(result.isLeft)
     }
