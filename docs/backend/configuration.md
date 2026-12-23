@@ -11,8 +11,8 @@
 | Профиль | Как запускается | Внешние зависимости |
 | --- | --- | --- |
 | [local](../../apps/backend/src/main/scala/ru/tpu/project/app/run/local/Main.scala) | [Локальный Compose](../../infra/local/compose.yml) запускает `sbt ~reStart`. Порт хоста задаёт `BACKEND_PORT`, по умолчанию 8080. | PostgreSQL, Meilisearch и Infinity в сети Compose. Для входа используются [страница выбора аккаунта](../../infra/local/oauth-stub) и [MockAPIClient](../../apps/backend/src/main/scala/ru/tpu/project/infra/client/uniMock/MockApiClient.scala). |
-| [dev](../../apps/backend/src/main/scala/ru/tpu/project/app/run/dev/Main.scala) | [Dockerfile.dev](../../apps/backend/Dockerfile.dev) собирает JAR с `ru.tpu.project.app.run.dev.Main`. [Compose для dev](../../infra/dev/compose.yml) берёт готовый образ по `BACKEND_TAG` и публикует порт 8083. | Адреса API и OAuth ТПУ задаются через окружение. Для cookie ожидается внешний префикс `/dev/api`. |
-| [prod](../../apps/backend/src/main/scala/ru/tpu/project/app/run/prod/Main.scala) | [Dockerfile](../../apps/backend/Dockerfile) выбирает `ru.tpu.project.app.run.prod.Main`. Публикацию порта и подключение хранилищ задают снаружи контейнера. | Используются API и OAuth ТПУ. Для запросов браузера разрешён origin `https://project.tpu.ru`. |
+| [dev](../../apps/backend/src/main/scala/ru/tpu/project/app/run/dev/Main.scala) | [Dockerfile.dev](../../apps/backend/Dockerfile.dev) собирает JAR с `ru.tpu.project.app.run.dev.Main`. [Compose для dev](../../infra/dev/compose.yml) берёт готовый образ по `BACKEND_TAG` (по умолчанию `dev`) и публикует `127.0.0.1:8080`. | Адреса API и OAuth ТПУ задаёт Compose. [При переходе на новую схему](../deploy.md#переход-на-один-файл-compose) обновите оба прокси Nginx и сохраните замену пути cookie с `/dev/api` на `/api`. |
+| [prod](../../apps/backend/src/main/scala/ru/tpu/project/app/run/prod/Main.scala) | [Dockerfile](../../apps/backend/Dockerfile) выбирает `ru.tpu.project.app.run.prod.Main`. [Compose для prod](../../infra/prod/compose.yml) использует локальный образ по SHA и `127.0.0.1:8080`. | Для запросов браузера разрешён origin `https://project.tpu.ru`. Перед выпуском проверьте [каталоги PostgreSQL, Meilisearch и загрузок](../deploy.md#каталоги-и-права-на-prod). |
 
 **Для локальной разработки** пройдите [быстрый старт](../local-development.md#быстрый-старт).
 Выберите имя проекта и свободные порты до запуска. Для первого входа
@@ -62,7 +62,9 @@ make smoke
 
 `make init` создаёт `infra/local/.env` из [локального шаблона](../../infra/local/.env.example)
 и генерирует оба ключа для токенов. Существующий файл сохраняется.
-[Шаблон dev](../../infra/dev/.env.example) описывает отдельное окружение.
+[Шаблон dev](../../infra/dev/.env.example) содержит только входные переменные для Compose.
+Он формирует `JDBC_DATABASE_URL` с ролью `project_app` и передаёт бэкенду
+только нужные ему переменные. Подготовка описана в [руководстве по деплою](../deploy.md).
 Не переносите секреты в `VITE_*`, примеры запросов и отчёты об ошибках.
 
 ## Сборка и запуск без полного стенда

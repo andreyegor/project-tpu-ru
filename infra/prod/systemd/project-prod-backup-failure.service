@@ -1,0 +1,7 @@
+[Unit]
+Description=Notify the production backup operator
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/project-prod/backup.env
+ExecStart=/opt/project/prod/scripts/notify-failure.sh

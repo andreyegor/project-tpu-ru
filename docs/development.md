@@ -56,7 +56,7 @@ pnpm --filter @tpu/frontend-admin run lint
 
 | Проверка | Что выполняется |
 | --- | --- |
-| [Бэкенд](../.github/workflows/backend.yml) | Тесты Scala, проверка Compose, автоформатирование и генерация OpenAPI и типов |
+| [Бэкенд](../.github/workflows/backend.yml) | Тесты Scala, проверка Compose и скриптов для [dev, prod, шлюза доступа и Komodo](new-deploy.md), автоформатирование и генерация OpenAPI и типов |
 | [Витрина](../.github/workflows/frontend-main.yml) | TypeScript, границы FSD, Vitest и проверочная сборка |
 | [Админка](../.github/workflows/frontend-admin.yml) | TypeScript и проверочная сборка |
 | [Локальный стенд](../.github/workflows/smoke.yml) | Запуск изолированного Compose, загрузка данных и smoke-тесты |

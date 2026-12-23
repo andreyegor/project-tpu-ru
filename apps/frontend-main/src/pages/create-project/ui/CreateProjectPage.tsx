@@ -104,6 +104,12 @@ function CreateProjectWizardForm({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitNotice, setSubmitNotice] = useState<string | null>(null);
   const [savedForResubmit, setSavedForResubmit] = useState(false);
+  const savedForResubmitRef = useRef(false);
+
+  const updateSavedForResubmit = useCallback((value: boolean) => {
+    savedForResubmitRef.current = value;
+    setSavedForResubmit(value);
+  }, []);
 
   const { mutate: saveDraft } = useSaveDraft();
   const { mutate: deleteDraftMutation } = useDeleteDraft();
@@ -151,7 +157,7 @@ function CreateProjectWizardForm({
           setProjectStatus({ projectId: editProjectId, status: 'Pending' }, {
             onSuccess: discardDraftAndLeave,
             onError: () => {
-              setSavedForResubmit(true);
+              updateSavedForResubmit(true);
               setSubmitNotice('Изменения сохранены.');
               setSubmitError('Изменения сохранены, но повторная отправка на модерацию не удалась. Нажмите кнопку ещё раз, чтобы отправить сохранённую версию.');
             },
@@ -159,7 +165,7 @@ function CreateProjectWizardForm({
         };
 
         const patchPayload = buildUpdateProjectPayload(values, editOriginalProject, editOriginalRoles ?? []);
-        if (savedForResubmit || Object.keys(patchPayload).length === 0) {
+        if (savedForResubmitRef.current || Object.keys(patchPayload).length === 0) {
           resubmitOnly();
           return;
         }
@@ -169,7 +175,7 @@ function CreateProjectWizardForm({
           payload: patchPayload,
         }, {
           onSuccess: () => {
-            setSavedForResubmit(true);
+            updateSavedForResubmit(true);
             setSubmitNotice('Изменения сохранены.');
             resubmitOnly();
           },
@@ -262,8 +268,8 @@ function CreateProjectWizardForm({
     if (pageStep !== 'fill') return;
 
     const subscription = form.store.subscribe(() => {
-      if (savedForResubmit) {
-        setSavedForResubmit(false);
+      if (savedForResubmitRef.current) {
+        updateSavedForResubmit(false);
         setSubmitNotice(null);
       }
       if (draftDiscardedRef.current) return;
@@ -294,7 +300,7 @@ function CreateProjectWizardForm({
         subscription.unsubscribe();
       }
     };
-  }, [pageStep, form.store, performAutoSave]);
+  }, [pageStep, form.store, performAutoSave, updateSavedForResubmit]);
 
   // Save on step change
   useEffect(() => {
