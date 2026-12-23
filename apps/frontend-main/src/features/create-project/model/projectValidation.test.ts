@@ -103,3 +103,30 @@ describe('project submission', () => {
     expect(() => toCreateProjectDto(study, 42, new Set(['additional']))).toThrow('Выберите актуальный основной тег')
   })
 })
+
+describe('audience segment count validation (PRD-08)', () => {
+  const segment = (index: number) => ({
+    title: `Сегмент ${index}`,
+    description: requirement,
+    minAge: 18,
+    maxAge: 23,
+  })
+
+  it.each([
+    ['Case', caseProject],
+    ['Real', real],
+  ] as const)('allows 1 to 3 segments and rejects 0 or 4 for %s projects', (_type, baseProject) => {
+    const withCount = (count: number): CreateProjectFormValues => ({
+      ...baseProject,
+      prdMeta: {
+        ...baseProject.prdMeta,
+        audience: Array.from({ length: count }, (_, i) => segment(i + 1)),
+      },
+    } as CreateProjectFormValues)
+
+    expect(getProjectStepErrors(2, withCount(1))['prdMeta.audience']).toBeUndefined()
+    expect(getProjectStepErrors(2, withCount(3))['prdMeta.audience']).toBeUndefined()
+    expect(getProjectStepErrors(2, withCount(0))['prdMeta.audience']).toBeDefined()
+    expect(getProjectStepErrors(2, withCount(4))['prdMeta.audience']).toBeDefined()
+  })
+})

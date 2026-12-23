@@ -5,7 +5,7 @@ export const PROJECT_LIMITS = {
   },
 
   audience: {
-    count: { min: 1, max: 4 },
+    count: { min: 1, max: 3 },
     title: { min: 1, max: 70 },
     description: { min: 50, max: 200 },
     age: { min: 1, max: 100 },

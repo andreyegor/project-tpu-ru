@@ -17,7 +17,7 @@ interface SelectCompetencyModalProps {
 
 export const SelectCompetencyModal = ({ isOpen, onClose, maxCount, initialSelectedIds, onSubmitCallback }: SelectCompetencyModalProps) => {
   const { setCompetencies } = useSkillsStore();
-  const { data: roleTypesData = [], isLoading } = useCompetencies();
+  const { data: roleTypesData = [], isLoading, isError, refetch } = useCompetencies();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   useEffect(() => {
@@ -85,6 +85,25 @@ export const SelectCompetencyModal = ({ isOpen, onClose, maxCount, initialSelect
                 <TextSkeleton width={`${40 + (i % 3) * 20}%`} height="16px" />
               </div>
             ))}
+          </div>
+        ) : isError ? (
+          <div style={{ textAlign: 'center', padding: '20px 0' }}>
+            <p style={{ color: 'var(--color-gray-500)', marginBottom: '12px' }}>
+              Не удалось загрузить список компетенций
+            </p>
+            <button
+              type="button"
+              onClick={() => { void refetch(); }}
+              style={{
+                padding: '8px 16px',
+                borderRadius: '8px',
+                border: '1px solid var(--color-gray-300)',
+                background: 'var(--color-white)',
+                cursor: 'pointer',
+              }}
+            >
+              Повторить
+            </button>
           </div>
         ) : availableCompetencies.length > 0 ? (
           <div className={styles.list}>

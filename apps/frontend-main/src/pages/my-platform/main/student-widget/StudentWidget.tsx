@@ -10,7 +10,7 @@ import { useMemo } from "react";
 
 export const StudentWidget = () => {
 
-  const { data: projects, isLoading } = useParticipatingProjects()
+  const { data: projects, isLoading } = useParticipatingProjects({ limit: 100 })
   const navigate = useNavigate()
 
   // NotImplemented (и прочие терминальные) не показываем и не считаем «активными».

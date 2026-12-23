@@ -68,7 +68,6 @@ export const YourPointsWidget = ({ disciplines, isDisciplinesLoading, tpuPoints,
             image={ShopTooltipeSrc}
             pointer={'topRight'}
             importantText={'Магазин будет доступен в летнем обновлении'}
-            link={'sdfsdsdsds'}
             className={styles.infoTooltip}
             iconClassName={styles.infoIconTooltip}
             type={'help'}

@@ -8,16 +8,20 @@ import { AllCuratingProjects } from '../all-curating-projects/AllCuratingProject
 import { ApplicationsAndTeam } from '../applications-and-team/ApplicationsAndTeam'
 import { ParticipantsGrading } from '../participants-grading/ParticipantsGrading'
 import { ProjectModerationPage } from '../project-moderation/ProjectModerationPage'
+import { ReportsModeration } from '../reports-moderation/ReportsModeration'
 import { ProjectActivitiesTabs } from '@/widgets/project-activities-tabs'
+import { useMe } from '@/entities/user'
 import { BackLink } from '@/shared/ui/back-link'
 import { ROUTES } from '@/shared/config'
 
 export function ProjectActivitiesLayout() {
   const location = useLocation()
   const navigate = useNavigate()
+  const { data: me } = useMe()
+  const canManageComplaints = Boolean(me?.capabilities?.includes('CanManageUserComplaints'))
 
   useEffect(() => {
-    if (location.pathname + location.hash === ROUTES.MODERATION.COMPLAINTS) {
+    if (location.pathname + location.hash === ROUTES.MODERATION.COMPLAINTS && me && !canManageComplaints) {
       navigate(ROUTES.MODERATION.PROJECTS, { replace: true })
       return
     }
@@ -30,7 +34,7 @@ export function ProjectActivitiesLayout() {
         navigate(ROUTES.MODERATION.PROJECTS, { replace: true })
       }
     }
-  }, [location.pathname, location.hash, navigate])
+  }, [location.pathname, location.hash, navigate, me, canManageComplaints])
 
   const pageTitle =
     location.pathname === ROUTES.MANAGE.BASE
@@ -60,8 +64,9 @@ export function ProjectActivitiesLayout() {
         return <ParticipantsGrading />
       case ROUTES.MODERATION.BASE:
       case ROUTES.MODERATION.PROJECTS:
-      case ROUTES.MODERATION.COMPLAINTS:
         return <ProjectModerationPage />
+      case ROUTES.MODERATION.COMPLAINTS:
+        return <ReportsModeration />
       default:
         return location.hash
     }
