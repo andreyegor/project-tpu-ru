@@ -3,6 +3,7 @@ package ru.tpu.project.app.run.dev
 import cats.effect.Async
 import cats.syntax.all.toSemigroupKOps
 import org.http4s.HttpRoutes
+
 import ru.tpu.project.app.domain.Modules
 import ru.tpu.project.http.routes.application.ApplicationRoutes
 import ru.tpu.project.http.routes.auth.AuthRoutes

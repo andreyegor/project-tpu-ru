@@ -7,6 +7,9 @@ import munit.CatsEffectSuite
 import org.http4s.*
 import org.http4s.implicits.*
 import org.typelevel.ci.CIStringSyntax
+
+import java.time.Instant
+
 import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.Hasher
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
@@ -28,8 +31,8 @@ import ru.tpu.project.core.domain.uniapi.ApiStudentData
 import ru.tpu.project.core.domain.uniapi.ApiUserData
 import ru.tpu.project.core.domain.uniapi.oauth.EncryptedOAuthRefreshToken
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthAccessToken
-import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthRefreshToken
+import ru.tpu.project.core.domain.uniapi.oauth.OauthLongTermSession
 import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
 import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
@@ -41,8 +44,6 @@ import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 import ru.tpu.project.http.middleware.GatewayIdentity
 import ru.tpu.project.http.routes.auth.AuthRoutes
 import ru.tpu.project.infra.http.SecurityCookiesProvider
-
-import java.time.Instant
 
 class AuthServiceSpec extends CatsEffectSuite:
   private def expectRight[A](result: Either[AppError, A]): A =

@@ -5,6 +5,7 @@ import cats.effect.Async
 import doobie.*
 import doobie.implicits.*
 import doobie.postgres.implicits.*
+
 import ru.tpu.project.core.algebra.repository.session.SessionRepository
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.session.Session

@@ -1,15 +1,14 @@
 package ru.tpu.project.http.routes.auth
 
-import AuthErrors.loginErrorOutput
-import AuthErrors.logoutErrorOutput
-import AuthErrors.refreshErrorOutput
-import AuthErrors.statusErrorOutput
-import AuthOpenApiSchemas.CodeReq
 import cats.data.EitherT
 import cats.effect.Async
 import cats.syntax.all.*
 import io.circe.generic.auto.*
 import org.http4s.*
+import sttp.tapir.*
+import sttp.tapir.generic.auto.*
+import sttp.tapir.json.circe.*
+
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.algebra.http.SecurityCookiesProvider
 import ru.tpu.project.core.domain.error.AccessError
@@ -21,9 +20,12 @@ import ru.tpu.project.core.service.auth.AuthService
 import ru.tpu.project.http.common.TapirCommon.*
 import ru.tpu.project.http.middleware.AuthenticationMiddleware
 import ru.tpu.project.http.middleware.GatewayIdentity
-import sttp.tapir.*
-import sttp.tapir.generic.auto.*
-import sttp.tapir.json.circe.*
+
+import AuthErrors.loginErrorOutput
+import AuthErrors.logoutErrorOutput
+import AuthErrors.refreshErrorOutput
+import AuthErrors.statusErrorOutput
+import AuthOpenApiSchemas.CodeReq
 
 object AuthRoutes:
 

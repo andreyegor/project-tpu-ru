@@ -4,6 +4,7 @@ import cats.data.EitherT
 import cats.effect.Clock
 import cats.effect.Sync
 import cats.syntax.all.*
+
 import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.Hasher
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor

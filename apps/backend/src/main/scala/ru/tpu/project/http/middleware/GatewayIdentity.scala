@@ -4,13 +4,14 @@ import cats.Monad
 import cats.syntax.all.*
 import org.http4s.*
 import org.typelevel.ci.CIStringSyntax
+import sttp.tapir.extractFromRequest
+
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.algebra.http.SecurityCookiesProvider
 import ru.tpu.project.core.domain.error.AccessError.AuthorizationFailed
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.ErrorPayload
 import ru.tpu.project.core.domain.user.UserId
-import sttp.tapir.extractFromRequest
 
 /** Only the dev proxy may supply this header. It must replace any client value. */
 object GatewayIdentity:

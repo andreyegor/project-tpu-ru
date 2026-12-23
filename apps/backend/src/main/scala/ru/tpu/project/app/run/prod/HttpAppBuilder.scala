@@ -9,11 +9,11 @@ import org.http4s.server.Router
 import org.http4s.server.middleware.CORS
 import org.http4s.server.middleware.EntityLimiter
 import org.typelevel.log4cats.Logger
+import scala.concurrent.duration.*
+
 import ru.tpu.project.app.domain.Modules
 import ru.tpu.project.core.domain.error.ErrorPayload
 import ru.tpu.project.http.middleware.RequestLogging
-
-import scala.concurrent.duration.*
 
 object HttpAppBuilder:
   def build[F[_]: Async](

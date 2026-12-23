@@ -8,6 +8,9 @@ import org.http4s.client.Client
 import org.http4s.implicits.*
 import org.typelevel.log4cats.Logger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
+
+import java.time.Instant
+
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
 import ru.tpu.project.core.domain.error.ClientError
 import ru.tpu.project.core.domain.uniapi.ApiStudentData
@@ -16,8 +19,6 @@ import ru.tpu.project.core.domain.uniapi.oauth.EncryptedOAuthRefreshToken
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthAccessToken
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthRefreshToken
 import ru.tpu.project.core.domain.uniapi.oauth.OauthShortTermSession
-
-import java.time.Instant
 
 given logger: Logger[IO] = Slf4jLogger.getLogger[IO]
 class TpuApiClientSpec extends CatsEffectSuite:
