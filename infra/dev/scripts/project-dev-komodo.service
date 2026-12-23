@@ -1,0 +1,11 @@
+[Unit]
+Description=Dispatch Komodo requests to the dev deployment service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/project-dev/dispatch-deploy.sh
+TimeoutStartSec=32min
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/project-dev-deploy/komodo-requests /var/lib/project-dev-deploy/komodo-results

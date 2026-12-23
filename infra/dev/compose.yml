@@ -1,52 +1,62 @@
+name: dev-backend
+
 services:
   postgres:
     build:
+      context: .
       dockerfile: db.dockerfile
     restart: always
     volumes:
       - pg-data:/var/lib/postgresql
     environment:
-      - "POSTGRES_USER=docker"
-      - "POSTGRES_PASSWORD=docker"
-      - "POSTGRES_DB=mydb"
+      POSTGRES_USER: docker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: mydb
     command: ["postgres", "-c", "shared_preload_libraries=pg_cron", "-c", "cron.database_name=mydb"]
     expose:
       - 5432
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "docker", "-d", "mydb"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   dbgate:
-    image: dbgate/dbgate:7.0.6
+    image: dbgate/dbgate:7.4.0
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     restart: always
     ports:
-      - 8081:3000
+      - "127.0.0.1:8081:3000"
     environment:
+      WEB_ROOT: /database
+      LOGIN: ${DBGATE_LOGIN:?Set DBGATE_LOGIN}
+      PASSWORD: ${DBGATE_PASSWORD:?Set DBGATE_PASSWORD}
       CONNECTIONS: pg1
       LABEL_pg1: PostgreSQL
       SERVER_pg1: postgres
       PORT_pg1: "5432"
-      USER_pg1: docker
-      PASSWORD_pg1: docker
+      DATABASE_pg1: mydb
+      USER_pg1: project_dbgate
+      PASSWORD_pg1: ${DBGATE_DB_PASSWORD:?Set DBGATE_DB_PASSWORD}
       ENGINE_pg1: postgres@dbgate-plugin-postgres
-      DBGATE_JWT_SECRET: "supersecretkey123"
-      LOGIN: admin
-      PASSWORD: qwert
     volumes:
       - dbgate-data:/root/.dbgate
 
   meilisearch:
-    image: getmeili/meilisearch:v1.15
+    image: getmeili/meilisearch:v1.15.2
     restart: always
     expose:
       - 7700
     volumes:
       - meili-data:/meili_data
     environment:
-      - MEILI_MASTER_KEY=${MEILISEARCH_API_KEY}
-      - MEILI_ENV=production
+      MEILI_MASTER_KEY: ${MEILISEARCH_API_KEY:?Set MEILISEARCH_API_KEY}
+      MEILI_ENV: production
 
   sentence-transformer:
-    image: michaelf34/infinity:latest-cpu
+    image: michaelf34/infinity:0.0.77-cpu
     platform: linux/amd64
     restart: always
     command: ["v2", "--model-id", "cointegrated/rubert-tiny2", "--port", "7997", "--engine", "torch", "--no-model-warmup"]
@@ -57,25 +67,70 @@ services:
 
   backend:
     image: andreevegortpu/showcase-backend:${BACKEND_TAG:-dev}
+    pull_policy: never
+    user: "10001:10001"
     depends_on:
-      - postgres
-      - meilisearch
-      - sentence-transformer
+      postgres:
+        condition: service_healthy
+      meilisearch:
+        condition: service_started
+      sentence-transformer:
+        condition: service_started
     restart: always
     ports:
-      - 8083:8080
-    env_file:
-      - ./.env
+      - "127.0.0.1:8080:8080"
+    environment:
+      JDBC_DATABASE_URL: "jdbc:postgresql://postgres:5432/mydb?user=project_app&password=${APP_DB_PASSWORD_URLENCODED:?Set APP_DB_PASSWORD_URLENCODED}"
+      TOKENS_SECRET_KEY: ${TOKENS_SECRET_KEY:?Set TOKENS_SECRET_KEY}
+      TOKENS_ENCRYPTION_KEY: ${TOKENS_ENCRYPTION_KEY:?Set TOKENS_ENCRYPTION_KEY}
+      TPU_API_DOMAIN: https://api.tpu.ru
+      TPU_API_KEY: ${TPU_API_KEY:?Set TPU_API_KEY}
+      TPU_OAUTH_DOMAIN: https://oauth.tpu.ru
+      TPU_OAUTH_CLIENT_ID: ${TPU_OAUTH_CLIENT_ID:?Set TPU_OAUTH_CLIENT_ID}
+      TPU_OAUTH_CLIENT_SECRET: ${TPU_OAUTH_CLIENT_SECRET:?Set TPU_OAUTH_CLIENT_SECRET}
+      TPU_OAUTH_REDIRECT_URI: https://devproject.red.tpu.ru
+      MEILISEARCH_HOST: http://meilisearch:7700
+      MEILISEARCH_API_KEY: ${MEILISEARCH_API_KEY:?Set MEILISEARCH_API_KEY}
+      INFINITY_HOST: http://sentence-transformer:7997
+      UPLOAD_DIR: /app/uploads
+      PUBLIC_BASE_URL: https://devproject.red.tpu.ru
     volumes:
       - backend-uploads:/app/uploads
 
   scalar:
-    image: scalarapi/api-reference:latest
+    image: scalarapi/api-reference:0.6.41
     ports:
-      - 8082:8080
+      - "127.0.0.1:8082:8080"
     environment:
-      API_REFERENCE_CONFIG: '{"sources":[{"url":"/dev/docs-file/openapi.yaml"}]}'
+      BASE_PATH: /docs
+      API_REFERENCE_CONFIG: '{"sources":[{"url":"/docs-file/openapi.yaml"}]}'
     restart: always
+
+  dozzle:
+    image: amir20/dozzle:v11.6.5
+    restart: always
+    ports:
+      - "127.0.0.1:8083:8080"
+    environment:
+      DOZZLE_BASE: /logs
+      DOZZLE_FILTER: "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME}"
+      DOZZLE_AUTH_PROVIDER: simple
+      DOZZLE_NO_ANALYTICS: "true"
+      DOZZLE_ENABLE_ACTIONS: "false"
+      DOZZLE_ENABLE_SHELL: "false"
+    configs:
+      - source: dozzle-users
+        target: /data/users.yml
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - dozzle-data:/data
+
+configs:
+  dozzle-users:
+    content: |
+      users:
+        admin:
+          password: '${DOZZLE_PASSWORD_HASH:?Set DOZZLE_PASSWORD_HASH}'
 
 volumes:
   pg-data:
@@ -83,3 +138,4 @@ volumes:
   meili-data:
   infinity-cache:
   backend-uploads:
+  dozzle-data:

@@ -1,0 +1,118 @@
+name: prod-backend
+
+services:
+  postgres:
+    build:
+      context: .
+      dockerfile: db.dockerfile
+    restart: unless-stopped
+    command: ["postgres", "-c", "shared_preload_libraries=pg_cron", "-c", "cron.database_name=mydb"]
+    environment:
+      PGDATA: /var/lib/postgresql/18/docker
+      POSTGRES_DB: mydb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}
+      ADMIN_DB_PASSWORD: ${ADMIN_DB_PASSWORD:?Set ADMIN_DB_PASSWORD}
+      ANALYST_DB_PASSWORD: ${ANALYST_DB_PASSWORD:?Set ANALYST_DB_PASSWORD}
+    volumes:
+      - type: bind
+        source: /srv/project-prod/postgresql
+        target: /var/lib/postgresql
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./db
+        target: /docker-entrypoint-initdb.d
+        read_only: true
+        bind:
+          create_host_path: false
+    # Desktop DbGate connects through the administrative SSH tunnel.
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "mydb"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.15.2
+    user: "10002:10002"
+    restart: unless-stopped
+    environment:
+      MEILI_ENV: production
+      MEILI_MASTER_KEY: ${MEILISEARCH_API_KEY:?Set MEILISEARCH_API_KEY}
+      MEILI_DB_PATH: /meili_data/data.ms
+      MEILI_NO_ANALYTICS: "true"
+    volumes:
+      - type: bind
+        source: /srv/project-prod/meilisearch
+        target: /meili_data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:7700/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  sentence-transformer:
+    image: michaelf34/infinity:0.0.77-cpu
+    platform: linux/amd64
+    restart: unless-stopped
+    command: ["v2", "--model-id", "cointegrated/rubert-tiny2", "--port", "7997", "--engine", "torch", "--no-model-warmup"]
+    volumes:
+      - type: bind
+        source: /srv/project-prod/infinity-cache
+        target: /app/.cache
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:7997/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20m
+
+  backend:
+    image: andreevegortpu/showcase-backend:${BACKEND_TAG:?Set the verified production commit SHA}
+    pull_policy: never
+    user: "10001:10001"
+    restart: "on-failure:3"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      meilisearch:
+        condition: service_healthy
+      sentence-transformer:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      JDBC_DATABASE_URL: "jdbc:postgresql://postgres:5432/mydb?user=project_app&password=${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}"
+      TOKENS_SECRET_KEY: ${TOKENS_SECRET_KEY:?Set TOKENS_SECRET_KEY}
+      TOKENS_ENCRYPTION_KEY: ${TOKENS_ENCRYPTION_KEY:?Set TOKENS_ENCRYPTION_KEY}
+      TPU_API_DOMAIN: https://api.tpu.ru
+      TPU_API_KEY: ${TPU_API_KEY:?Set TPU_API_KEY}
+      TPU_OAUTH_DOMAIN: https://oauth.tpu.ru
+      TPU_OAUTH_CLIENT_ID: ${TPU_OAUTH_CLIENT_ID:?Set TPU_OAUTH_CLIENT_ID}
+      TPU_OAUTH_CLIENT_SECRET: ${TPU_OAUTH_CLIENT_SECRET:?Set TPU_OAUTH_CLIENT_SECRET}
+      TPU_OAUTH_REDIRECT_URI: https://project.tpu.ru
+      MEILISEARCH_HOST: http://meilisearch:7700
+      MEILISEARCH_API_KEY: ${MEILISEARCH_API_KEY:?Set MEILISEARCH_API_KEY}
+      INFINITY_HOST: http://sentence-transformer:7997
+      UPLOAD_DIR: /app/uploads
+      PUBLIC_BASE_URL: https://project.tpu.ru
+    volumes:
+      - type: bind
+        source: /srv/project-prod/uploads
+        target: /app/uploads
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/sprints/current"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 2m

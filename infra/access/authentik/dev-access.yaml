@@ -1,0 +1,63 @@
+# Provisioned by the independently installed worker. Never store members here.
+version: 1
+metadata:
+  name: TPU dev access
+entries:
+  - model: authentik_core.group
+    identifiers: {name: tpu-dev-admins}
+    attrs: {is_superuser: false}
+  - model: authentik_core.group
+    identifiers: {name: tpu-dev-developers}
+    attrs: {is_superuser: false}
+  - model: authentik_core.group
+    identifiers: {name: tpu-dev-testers}
+    attrs: {is_superuser: false}
+  - model: authentik_core.group
+    identifiers: {name: tpu-dev-analysts}
+    attrs: {is_superuser: false}
+
+  # Only a verified TPU source or trusted provisioning flow may set these attributes.
+  - model: authentik_policies_expression.expressionpolicy
+    identifiers: {name: tpu-dev-admission}
+    attrs:
+      expression: |
+        from authentik.events.signals import get_login_event
+        from authentik.sources.oauth.models import UserOAuthSourceConnection
+
+        user = request.user
+        event = get_login_event(request.http_request)
+        if not event or event.action != "login" or event.user.get("pk") != user.pk:
+            return False
+        if event.context.get("is_user_switch") or {"on_behalf_of", "authenticated_as"} & event.user.keys():
+            return False
+        source = event.context.get("source") or {}
+        subject = user.attributes.get("tpu_subject")
+        if not user.is_active or not subject or source.get("model_name") != "oauthsource":
+            return False
+        link = UserOAuthSourceConnection.objects.get(
+            source__slug="tpu", source__enabled=True, source__user_matching_mode="identifier",
+            identifier=subject,
+        )
+        if link.user_id != user.pk or link.source_id.hex != source.get("pk"):
+            return False
+        if not user.email or user.attributes.get("email_verified_address") != user.email:
+            return False
+        allowed = ("tpu-dev-admins", "tpu-dev-developers", "tpu-dev-testers", "tpu-dev-analysts")
+        return any(group.name in allowed for group in user.groups.all())
+
+  # Select these two mappings in place of the built-in profile and email mappings.
+  - model: authentik_providers_oauth2.scopemapping
+    identifiers: {name: tpu-dev-profile}
+    attrs:
+      scope_name: profile
+      expression: |
+        allowed = ("tpu-dev-admins", "tpu-dev-developers", "tpu-dev-testers", "tpu-dev-analysts")
+        return {"groups": [group.name for group in request.user.groups.all() if group.name in allowed]}
+  - model: authentik_providers_oauth2.scopemapping
+    identifiers: {name: tpu-dev-email}
+    attrs:
+      scope_name: email
+      expression: |
+        user = request.user
+        verified = bool(user.email and user.attributes.get("email_verified_address") == user.email)
+        return {"email": user.email, "email_verified": verified}
