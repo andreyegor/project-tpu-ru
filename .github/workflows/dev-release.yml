@@ -37,11 +37,6 @@ jobs:
           CLIENT_ID: ${{ vars.DEV_TPU_OAUTH_CLIENT_ID }}
         run: test -n "$CLIENT_ID" || { echo "Set DEV_TPU_OAUTH_CLIENT_ID"; exit 1; }
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
       - id: backend
         if: inputs.backend == 'build'
         uses: ./.github/actions/publish-image
@@ -67,15 +62,17 @@ jobs:
           context: infra/dev
           file: infra/dev/db.dockerfile
           no-cache: ${{ inputs.hard }}
-      - name: Verify the exact images before publishing the release
+      - name: Verify anonymous pulls of the complete release
         env:
           BACKEND: ${{ steps.backend.outputs.digest || inputs.backend }}
           WEB: ${{ steps.web.outputs.digest || inputs.web }}
           POSTGRES: ${{ steps.postgres.outputs.digest || inputs.postgres }}
         run: |
-          docker buildx imagetools inspect "$REGISTRY/dev-backend@$BACKEND" >/dev/null
-          docker buildx imagetools inspect "$REGISTRY/dev-web@$WEB" >/dev/null
-          docker buildx imagetools inspect "$REGISTRY/dev-postgres@$POSTGRES" >/dev/null
+          DOCKER_CONFIG=$(mktemp -d)
+          export DOCKER_CONFIG
+          docker manifest inspect "$REGISTRY/dev-backend@$BACKEND" >/dev/null
+          docker manifest inspect "$REGISTRY/dev-web@$WEB" >/dev/null
+          docker manifest inspect "$REGISTRY/dev-postgres@$POSTGRES" >/dev/null
           bash infra/deploy/tests/postgres.sh "$REGISTRY/dev-postgres@$POSTGRES"
 
   publish:

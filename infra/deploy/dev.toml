@@ -13,9 +13,9 @@ additional_env_files = [
   { path = "/opt/project-dev/.env", track = false },
   { path = "release.env", track = true },
 ]
-# For private GHCR packages set both fields in the reviewed Resource Sync.
-# registry_provider = "ghcr.io"
-# registry_account = "<read-only registry account>"
+# Public GHCR images. Periphery pulls by digest without a registry account.
+registry_provider = ""
+registry_account = ""
 webhook_enabled = false
 auto_pull = true
 auto_update = false
