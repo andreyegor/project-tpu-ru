@@ -66,7 +66,7 @@ def check_stack():
             "Production Compose diverged")
     require(image_id("prod-backend-postgres") == secure(STATE / "postgres.image", private=True).read_text().strip(),
             "Check production PostgreSQL image")
-    for image in APP_IMAGES[1:3]:
+    for image in APP_IMAGES:
         pin(image)
 
 

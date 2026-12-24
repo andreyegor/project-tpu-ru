@@ -1,7 +1,14 @@
 name: komodo
 
+x-logging: &log-rotation
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   mongo:
+    logging: *log-rotation
     image: mongo:8.0
     restart: unless-stopped
     labels:
@@ -21,7 +28,10 @@ services:
       start_period: 30s
 
   core:
-    image: ghcr.io/moghtech/komodo-core:2.4.0
+    logging: *log-rotation
+    image: ghcr.io/andreyegor/project-tpu-ru/dev-komodo@${KOMODO_CORE_DIGEST:?Set KOMODO_CORE_DIGEST}
+    extra_hosts:
+      - devproject.red.tpu.ru:host-gateway
     init: true
     restart: unless-stopped
     labels:
@@ -32,7 +42,19 @@ services:
     ports:
       - "127.0.0.1:9120:9120"
     environment:
-      KOMODO_HOST: http://127.0.0.1:9120
+      KOMODO_HOST: https://devproject.red.tpu.ru/deploy
+      KOMODO_UI_INDEX_FORCE_NO_CACHE: "true"
+      KOMODO_JWT_TTL: 15-min
+      KOMODO_OIDC_ENABLED: "true"
+      KOMODO_OIDC_PROVIDER: https://devproject.red.tpu.ru/idp/application/o/tpu-dev-komodo/
+      KOMODO_OIDC_CLIENT_ID: ${KOMODO_OIDC_CLIENT_ID:?Set KOMODO_OIDC_CLIENT_ID}
+      KOMODO_OIDC_CLIENT_SECRET: ${KOMODO_OIDC_CLIENT_SECRET:?Set KOMODO_OIDC_CLIENT_SECRET}
+      KOMODO_OIDC_ALLOWED_GROUPS: tpu-dev-admins
+      KOMODO_OIDC_GROUPS_CLAIM: groups
+      KOMODO_OIDC_AUTO_REDIRECT: "true"
+      KOMODO_DISABLE_OIDC_USER_REGISTRATION: "false"
+      KOMODO_DISABLE_LOCAL_USER_REGISTRATION: "true"
+      KOMODO_ENABLE_NEW_USERS: "false"
       KOMODO_TRUSTED_PROXIES: none
       KOMODO_DATABASE_ADDRESS: mongo:27017
       KOMODO_DATABASE_USERNAME: komodo
@@ -45,9 +67,9 @@ services:
       KOMODO_DISABLE_INIT_RESOURCES: "true"
     volumes:
       - core-keys:/config/keys
-      - core-backups:/backups
 
   periphery:
+    logging: *log-rotation
     image: ghcr.io/moghtech/komodo-periphery:2.4.0
     init: true
     restart: unless-stopped
@@ -66,11 +88,10 @@ services:
       - periphery-keys:/config/keys
       - /var/run/docker.sock:/var/run/docker.sock
       - /var/lib/komodo-periphery:/var/lib/komodo-periphery
-      - /var/lib/project-dev-deploy/komodo-requests:/dev-deploy-requests
-      - /var/lib/project-dev-deploy/komodo-results:/dev-deploy-results:ro
       - type: bind
-        source: /var/lib/project-maintenance
-        target: /var/lib/project-maintenance
+        source: /opt/project-dev/.env
+        target: /opt/project-dev/.env
+        read_only: true
         bind:
           create_host_path: false
 
@@ -78,5 +99,4 @@ volumes:
   mongo-data:
   mongo-config:
   core-keys:
-  core-backups:
   periphery-keys:

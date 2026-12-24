@@ -15,7 +15,8 @@ def protect_from_links(root):
 
 
 def webroot(site):
-    return Path("/srv/project") if site == "dev" else Path("/srv/project-prod/web")
+    require(site == "prod", "Only production uses the host publisher")
+    return Path("/srv/project-prod/web")
 
 
 def web_dirs(site):

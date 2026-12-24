@@ -16,6 +16,10 @@ entries:
     identifiers: {name: tpu-dev-analysts}
     attrs: {is_superuser: false}
 
+  - model: authentik_core.group
+    identifiers: {name: tpu-dev-terminal}
+    attrs: {is_superuser: false}
+
   # Only a verified TPU source or trusted provisioning flow may set these attributes.
   - model: authentik_policies_expression.expressionpolicy
     identifiers: {name: tpu-dev-admission}
@@ -52,7 +56,11 @@ entries:
       scope_name: profile
       expression: |
         allowed = ("tpu-dev-admins", "tpu-dev-developers", "tpu-dev-testers", "tpu-dev-analysts")
-        return {"preferred_username": request.user.attributes["tpu_subject"], "groups": [group.name for group in request.user.groups.all() if group.name in allowed]}
+        membership = {group.name for group in request.user.groups.all()}
+        groups = [name for name in allowed if name in membership]
+        if "tpu-dev-admins" in groups and "tpu-dev-terminal" in membership:
+            groups.append("tpu-dev-terminal")
+        return {"preferred_username": request.user.attributes["tpu_subject"], "groups": groups}
   - model: authentik_providers_oauth2.scopemapping
     identifiers: {name: tpu-dev-email}
     attrs:
@@ -61,3 +69,15 @@ entries:
         user = request.user
         verified = bool(user.email and user.attributes.get("email_verified_address") == user.email)
         return {"email": user.email, "email_verified": verified}
+
+  # Bind alongside admission and TOTP with policy_engine_mode=all.
+  - model: authentik_policies_expression.expressionpolicy
+    identifiers: {name: tpu-dev-komodo-access}
+    attrs:
+      expression: |
+        return request.user.groups.filter(name="tpu-dev-admins").exists()
+  - model: authentik_policies_expression.expressionpolicy
+    identifiers: {name: tpu-dev-pgadmin-access}
+    attrs:
+      expression: |
+        return request.user.groups.filter(name__in=["tpu-dev-admins", "tpu-dev-developers"]).exists()

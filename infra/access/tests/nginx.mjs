@@ -6,14 +6,13 @@ import https from 'node:https'
 const host = 'devproject.red.tpu.ru'
 const loopback = '127.0.0.1'
 const external = '127.0.0.2'
-const broker = 9090
 const panelGroups = ['tpu-dev-admins', 'tpu-dev-developers']
 const appCookies = ['accessToken=sample', 'refreshToken=sample']
 const gateway = '__Secure-tpu_dev=gateway'
 let calls, authStatus, group, principal, requests = 0
 
 // Заглушки в сетевом пространстве Nginx. Запросы теста выполняются последовательно.
-for (const port of [4180, 8080, 8082, 9000, broker, 9120]) {
+for (const port of [4180, 8080, 8081, 8082, 8083, 8084, 9000, 9090, 9120]) {
   const server = http.createServer(async (req, res) => {
     let body = ''
     for await (const chunk of req) body += chunk
@@ -23,8 +22,12 @@ for (const port of [4180, 8080, 8082, 9000, broker, 9120]) {
       res.statusCode = authStatus === 202 && allowed && !allowed.split(',').includes(group) ? 403 : authStatus
       if (res.statusCode === 202 && principal) res.setHeader('X-Auth-Request-Preferred-Username', principal)
     }
-    if (port === broker || port === 9120) {
-      res.setHeader('Set-Cookie', 'private=stub')
+    if (port === 8084) {
+      assert.equal(req.headers.cookie, undefined)
+      if (req.url === '/docs-file/openapi.yaml') return res.end('openapi: test')
+      return res.end((req.url.startsWith('/assets/') ? 'asset-' : 'index-') + (req.headers.host === host ? 'frontend' : 'admin'))
+    }
+    if (port === 9120) {
       res.setHeader('Access-Control-Allow-Origin', '*')
     }
     if (port === 8080) res.setHeader('Set-Cookie', [
@@ -47,12 +50,13 @@ async function check(domain, path, auth, expected, options = {}) {
   const headers = {
     host: domain, origin, 'X-Auth-Request-Groups': 'client', 'X-Forwarded-User': 'client',
     'X-TPU-User': '999', 'X-Auth-Request-Preferred-Username': '999', 'X-Panel-User': '999',
-    'X-Panel-Network': 'client', 'X-Forwarded-For': loopback,
+    'Remote-User': 'client', 'Remote-Roles': 'all', 'X-Remote-User': 'client', 'X-Forwarded-For': loopback,
     ...options.headers,
     cookie: options.cookie ?? [appCookies[0], gateway, appCookies[1]].join('; ')
   }
   const req = https.request({
     hostname: loopback, localAddress: options.source ?? loopback, servername: domain,
+    ...(options.monitor && { cert: process.env.TEST_CERT, key: process.env.TEST_KEY }),
     ca: process.env.TEST_CA, agent: false, headers, path, method: options.body ? 'POST' : 'GET'
   })
   req.setTimeout(5000, () => req.destroy(new Error(label)))
@@ -66,20 +70,11 @@ async function check(domain, path, auth, expected, options = {}) {
     assert.notEqual(call.headers['x-auth-request-groups'], 'client', label)
     assert.equal(call.headers['x-auth-request-preferred-username'], undefined, label)
     assert.equal(call.headers['x-tpu-user'], call.port === 8080 && principal ? principal : undefined, label)
-    if (call.port === broker && call.path !== '/_logout') {
-      assert.equal(call.headers['x-panel-user'], principal, label)
-      assert.equal(call.headers['x-panel-network'], options.source === external ? 'external' : 'ssh', label)
-      assert.ok(call.headers.cookie.includes(gateway), label)
-      assert.equal(call.headers.authorization, undefined, label)
-    } else {
-      assert.equal(call.headers['x-panel-user'], undefined, label)
-      assert.equal(call.headers['x-panel-network'], undefined, label)
-    }
-    if (![4180, broker].includes(call.port)) assert.ok(!call.headers.cookie?.includes('gateway'), label)
-    if ([broker, 9120].includes(call.port)) {
-      assert.equal(res.headers['set-cookie'], undefined, label)
-      assert.equal(res.headers['access-control-allow-origin'], undefined, label)
-    }
+    assert.equal(call.headers['remote-user'], call.port === 8083 ? principal : undefined, label)
+    assert.equal(call.headers['remote-roles'], call.port === 8083 ? 'none' : undefined, label)
+    assert.equal(call.headers['x-remote-user'], call.port === 9090 ? principal : undefined, label)
+    if (call.port !== 4180) assert.ok(!call.headers.cookie?.includes('gateway'), label)
+    if (call.port === 9120) assert.equal(res.headers['access-control-allow-origin'], undefined, label)
   }
   if (expected !== 200) assert.ok(calls.every(c => c.port === 4180), label)
   if (expected === 302) assert.equal(res.headers.location, options.location ?? origin + '/oauth2/start')
@@ -104,6 +99,18 @@ for (const domain of [host, 'adm.' + host]) {
     assert.equal(calls[0].path, '/oauth2/auth')
     if (path.startsWith('/docs/')) assert.equal(calls.at(-1).path, path.slice(5))
   }
+
+  const monitor = { monitor: true, principal: '' }
+  for (const path of ['/', '/api/sprints/current', '/api/projects?limit=1', '/api/projects?limit=1&q=project']) {
+    await check(domain, path, 401, 200, monitor)
+    assert.deepEqual(calls.map(c => c.port), [path === '/' ? 8084 : 8080])
+    assert.equal(calls[0].headers.cookie, undefined)
+  }
+  for (const path of ['/deploy/', '/logs/', '/database/', '/api/projects?limit=2', '/api/auth/status']) {
+    await check(domain, path, 202, 403, monitor)
+    assert.equal(calls.length, 0)
+  }
+  await check(domain, '/api/sprints/current', 202, 403, { ...monitor, body: 'forbidden' })
 
   const body = 'a'.repeat(2 * 1024 * 1024)
   const res = await check(domain, '/api/files/upload', 202, 200, { body })
@@ -147,15 +154,14 @@ for (const base of ['/logs/', '/database/']) {
       await check(host, path, 202, 403, { group, source })
     }
     for (const group of panelGroups) {
-      await check(host, path, 202, 200, { group, source, content: 'service-' + broker })
+      await check(host, path, 202, 200, { group, source, content: base === '/logs/' ? 'service-8083' : 'service-8081' })
       assert.equal(calls[0].path, '/oauth2/auth?allowed_groups=' + panelGroups.join(','))
-      assert.equal(calls[1].path, path)
+      assert.equal(calls[1].path, base === '/logs/' ? path : path.slice(9))
     }
   }
 }
 const admin = { source: external, group: panelGroups[0] }
 const developer = { source: external, group: panelGroups[1] }
-await check(host, '/database/build/bundle.js', 202, 200, { ...developer, content: 'dbgate-bundle' })
 for (const path of ['/deploy/', '/deploy/user', '/deploy/actions', '/deploy/assets/test.js', '/idp/api/v3/core/groups/']) {
   await check(host, path, 202, 403, developer)
   assert.equal(calls[0].path, '/oauth2/auth?allowed_groups=tpu-dev-admins')
@@ -168,21 +174,32 @@ for (const path of ['/logs/', '/database/', '/deploy/', '/idp/if/admin/']) {
   await check(host, path, 202, 403, { ...admin, headers: { origin: 'https://other.invalid' } })
 }
 await check(host, '/deploy/', 202, 403, { group: panelGroups[1] })
-await check(host, '/deploy/actions', 202, 200, { ...admin, content: 'komodo-ui' })
-await check(host, '/database/build/bundle.js', 202, 200, { ...admin, content: 'dbgate-bundle' })
+await check(host, '/deploy/actions', 202, 200, { ...admin, content: 'service-9120' })
 await check(host, '/deploy/assets/test.js', 202, 200, { ...admin, content: 'service-9120' })
 assert.equal(calls.at(-1).path, '/assets/test.js')
 assert.equal(calls.at(-1).headers.cookie, undefined)
 await check(host, '/deploy/user', 401, 401, admin)
-await check(host, '/deploy/user', 202, 200, { ...admin, content: 'service-' + broker })
+await check(host, '/deploy/user', 202, 200, { ...admin, content: 'service-9120' })
 await check(host, '/deploy/execute/RunAction', 202, 200, {
-  ...admin, body: 'sample', headers: { authorization: 'Bearer client' }, content: 'service-' + broker
+  ...admin, body: 'sample', headers: { authorization: 'Bearer client' }, content: 'service-9120'
 })
-assert.equal(calls.at(-1).path, '/deploy/execute/RunAction')
+assert.equal(calls.at(-1).path, '/execute/RunAction')
 assert.equal(calls.at(-1).body, 'sample')
-await check(host, '/deploy/execute/Other', 202, 404, { ...admin, body: 'sample' })
-await check(host, '/deploy/ws/terminal', 202, 404, admin)
-// У брокера свой вход. Проверка сессии OAuth2 Proxy здесь создала бы цикл.
+const all = '__Host-id=komodo; dev_pgadmin=postgres; __Secure-tpu_dev=gateway'
+for (const path of ['/deploy/ws/terminal', '/deploy/ws/periphery', '/deploy/listener/abc', '/deploy/auth/login', '/deploy/auth/login/LoginLocalUser', '/deploy/auth/token'])
+  await check(host, path, 202, 404, admin)
+await check(host, '/deploy/auth/login/ExchangeForJwt', 202, 200, { ...admin, body: '{}' })
+await check(host, '/deploy/auth/oidc/callback?code=test', 202, 200, { ...admin, cookie: all })
+assert.equal(calls.at(-1).headers.cookie, '__Host-id=komodo')
+assert.equal(calls.at(-1).path, '/auth/oidc/callback?code=test')
+await check(host, '/database/oauth2/authorize', 202, 200, { ...developer, cookie: all })
+assert.equal(calls.at(-1).headers.cookie, 'dev_pgadmin=postgres')
+assert.equal(calls.at(-1).headers['x-script-name'], '/database')
+await check(host, '/deploy/terminal/', 202, 403, admin)
+await check(host, '/deploy/terminal/ws', 202, 403, developer)
+await check(host, '/deploy/terminal/', 202, 200, { group: 'tpu-dev-terminal', content: 'service-9090' })
+for (const slug of ['komodo', 'pgadmin'])
+  await check(host, '/idp/application/o/tpu-dev-' + slug + '/.well-known/openid-configuration', 401, 200, { source: external })
 const session = 'authentik_session=sample'
 const csrf = 'authentik_csrf=sample'
 const cookie = [session, gateway, '__Secure-tpu_dev_csrf=gateway', csrf].join('; ')

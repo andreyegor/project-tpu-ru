@@ -1,0 +1,7 @@
+[Unit]
+Description=Check dev independently of Komodo
+[Timer]
+OnCalendar=*-*-* *:2/5:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target

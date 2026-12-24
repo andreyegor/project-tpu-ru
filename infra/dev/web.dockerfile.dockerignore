@@ -1,0 +1,17 @@
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps/frontend-main
+!apps/frontend-main/**
+!apps/frontend-admin
+!apps/frontend-admin/**
+!packages
+!packages/**
+!infra/dev/web.conf
+!contracts/openapi.yaml
+**/node_modules
+**/dist
+**/.env*
+!apps/frontend-main/.env.example
+!apps/frontend-admin/.env.example

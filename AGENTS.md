@@ -91,8 +91,8 @@ ESLint запускай отдельно для затронутых прило�
 
 ## CI
 
-При изменении путей или сборки сверь фильтры `paths` в
-[workflow проверок](.github/workflows) с [командами Make](Makefile)
+При изменении путей или сборки сверь [фильтры CI](.github/ci-paths.yml)
+и [условия запуска smoke-тестов](.github/workflows/ci-smoke.yml) с [командами Make](Makefile)
 и [локальным Compose](infra/local/compose.yml). Оба фронтенда используют
-[общий workflow](.github/workflows/frontend-build.yml). Имена сервисов
+[общий workflow](.github/workflows/ci-frontend.yml). Имена сервисов
 `frontend` и `admin` в Compose соответствуют `frontend-main` и `frontend-admin`.

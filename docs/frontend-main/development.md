@@ -177,9 +177,9 @@ pnpm --filter @tpu/frontend-main run test src/features/create-project/model/buil
 `/projects/recruitment`, сохраняя обработку путей API и ресурсов отдельно.
 Убедитесь, что адрес API и OAuth задан при сборке.
 
-[Workflow витрины](../../.github/workflows/frontend-main.yml) реагирует на
+[Фильтр витрины](../../.github/ci-paths.yml) реагирует на
 изменения своего приложения, `packages/`, `contracts/`, общих манифестов
-и файлов сборки. [Общий workflow](../../.github/workflows/frontend-build.yml)
+и файлов сборки. [Общий workflow](../../.github/workflows/ci-frontend.yml)
 выполняет тесты, сборку и проверку `dist/index.html`. При изменении общих
 пакетов проверьте также [админку](../../apps/frontend-admin/README.md).
 

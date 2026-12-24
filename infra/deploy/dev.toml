@@ -1,0 +1,44 @@
+# Apply independently from an administrator-reviewed revision in Resource Sync.
+[[stack]]
+name = "dev-backend"
+[stack.config]
+server = "project-dev-vm"
+project_name = "dev-backend"
+repo = "andreyegor/project-tpu-ru"
+branch = "release/dev"
+run_directory = "infra/dev"
+file_paths = ["compose.yml"]
+config_files = [{ path = "pgadmin.py", services = ["pgadmin"], requires = "Redeploy" }]
+additional_env_files = [
+  { path = "/opt/project-dev/.env", track = false },
+  { path = "release.env", track = true },
+]
+# For private GHCR packages set both fields in the reviewed Resource Sync.
+# registry_provider = "ghcr.io"
+# registry_account = "<read-only registry account>"
+webhook_enabled = false
+auto_pull = true
+auto_update = false
+run_build = false
+destroy_before_deploy = false
+# Keep host secrets out of the config that Core stores with each deploy.
+skip_secret_interp = true
+compose_cmd_wrapper = "[[COMPOSE_COMMAND]] --no-interpolate"
+compose_cmd_wrapper_include = ["config"]
+extra_args = ["--wait", "--wait-timeout", "1600"]
+send_alerts = true
+send_unhealthy_alerts = true
+links = ["https://devproject.red.tpu.ru/deploy/terminal/"]
+
+[[procedure]]
+name = "dev-release"
+[procedure.config]
+schedule_format = "Cron"
+schedule = "0 3-59/5 * * * *"
+schedule_timezone = "UTC"
+schedule_enabled = false
+webhook_enabled = false
+failure_alert = true
+[[procedure.config.stage]]
+name = "Deploy a changed release"
+executions = [{ execution.type = "DeployStackIfChanged", execution.params.stack = "dev-backend" }]

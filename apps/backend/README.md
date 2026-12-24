@@ -31,7 +31,7 @@ Scala-кода дождитесь повторной компиляции и п�
 curl -fsS "http://127.0.0.1:${BACKEND_PORT:-8080}/api/sprints/current"
 ```
 
-Для запуска тестов на хосте используйте JDK 25, как в [CI](../../.github/workflows/backend.yml),
+Для запуска тестов на хосте используйте JDK 25, как в [CI](../../.github/workflows/ci-backend.yml),
 и sbt. Версия sbt задана в [build.properties](project/build.properties),
 версии Scala и библиотек — в [build.sbt](build.sbt).
 

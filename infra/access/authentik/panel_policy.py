@@ -52,11 +52,12 @@ def configure(action):
                                          negate=False, dry_run=False, failure_result=False)
     extra = policies.get(name=NAME)
     assert bindings.count() == 2
-    assert PolicyBinding.objects.filter(policy=extra).count() == 1
     bindings.get(order=10, policy=extra, enabled=True, negate=False, dry_run=False,
                  failure_result=False, expires=None)
     if extra.expression == RULE:
         return
+    # Existing bindings on other OIDC clients must be reviewed before a policy upgrade.
+    assert PolicyBinding.objects.filter(policy=extra).count() == 1
     if action != "upgrade-panel-mfa" or hashlib.sha256(extra.expression.encode()).hexdigest() != ADMIN_ONLY_SHA256:
         raise ValueError("Review the existing panel MFA policy")
     extra.expression = RULE

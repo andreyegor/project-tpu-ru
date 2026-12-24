@@ -1,0 +1,44 @@
+name: CI · Smoke
+
+on:
+  pull_request:
+    paths: &paths
+      - 'infra/local/**'
+      - 'apps/backend/src/main/scala/ru/tpu/project/app/run/local/**'
+      - 'apps/backend/src/main/resources/db/migration/**'
+      - 'apps/backend/build.sbt'
+      - 'apps/backend/project/**'
+      - 'apps/frontend-*/package.json'
+      - 'apps/frontend-*/tsconfig*.json'
+      - 'packages/*/package.json'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'Makefile'
+      - '.github/workflows/ci-smoke.yml'
+  push:
+    branches: [dev, main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      COMPOSE_PROJECT_NAME: tpu-ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: make init
+      - run: make config status
+      - run: make up
+      - run: make config status
+      - run: make seed
+      - run: make smoke
+      - if: always()
+        run: make down
