@@ -148,6 +148,7 @@ services:
     restart: always
 
   socket-proxy:
+    group_add: ["${DOCKER_SOCKET_GID:?Set DOCKER_SOCKET_GID}"]
     logging: *log-rotation
     image: wollomatic/socket-proxy:1.14.0
     networks: [logs]

@@ -27,9 +27,21 @@ const login = ['pathname === "/login" || pathname === "/login/"',
                'pathname === "/deploy/login" || pathname === "/deploy/login/"']
 edit(ui + 'external-flow.js', login)
 edit(ui + 'login/providers.js', ['`/icons/', '`/deploy/icons/'])
-edit(ui + 'login/index.js', ['location.replace(backtoPath())', 'location.replace("/deploy" + backtoPath())'])
+// A document navigation after login would discard the in-memory token.
+// For local login notify the already mounted BrowserRouter about the new path.
+edit(ui + 'login/index.js',
+  ['location.replace(backtoPath())', `{
+    history.replaceState(history.state, "", "/deploy" + backtoPath());
+    window.dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
+  }`],
+  ['    sanitizeQuery();\n    onSuccess(res);', '    removeQueryParams("totp", "passkey");\n    onSuccess(res);'],
+  ['  isLoginPath\n', '  isLoginPath, removeQueryParams\n'])
 edit(ui + 'accounts.js', ['`/login?', '`/deploy/login?'], ['location.pathname +', 'location.pathname.slice(7) +'])
+// On the OIDC callback the router is still waiting for the exchange. Clean
+// the URL in place before notifying token subscribers so it mounts once.
 edit(ui + 'hooks.js', ['`/login?', '`/deploy/login?'],
+  ['    MoghAuth.LOGIN_TOKENS.add_and_change(jwt);\n    sanitizeQueryInner(search);',
+   '    removeQueryParams("redeem_ready", "totp", "passkey");\n    MoghAuth.LOGIN_TOKENS.add_and_change(jwt);'],
   ['    location.pathname + location.search + location.hash', '    location.pathname.slice(7) + location.search + location.hash'])
 edit(auth + 'lib.js', login, ['location.origin + safeBackto()', 'location.origin + "/deploy" + safeBackto()'])
 // Never persist a Komodo JWT in Web Storage shared with the storefront.
