@@ -65,6 +65,7 @@ assert "action" not in resources and "pre_deploy" not in cfg and "post_deploy" n
 assert not any(item["config"]["webhook_enabled"] for item in (stack, procedure))
 assert stack["name"] == cfg["project_name"] == dev["name"] and cfg["branch"] == "release/dev"
 assert cfg["run_directory"] == "infra/dev" and cfg["file_paths"] == ["compose.yml"]
+assert cfg["registry_provider"] == cfg["registry_account"] == ""
 assert not cfg["run_build"] and cfg["auto_pull"] and not cfg["auto_update"] and not cfg["destroy_before_deploy"]
 assert cfg["additional_env_files"] == [{"path": "/opt/project-dev/.env", "track": False},
                                        {"path": "release.env", "track": True}]

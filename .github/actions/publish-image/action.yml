@@ -1,5 +1,5 @@
 name: Publish dev image
-description: Push a versioned image to GHCR using the job's authenticated Buildx builder
+description: Scan the local build, then publish the same image to GHCR
 inputs:
   component:
     description: Package suffix and cache scope
@@ -19,21 +19,46 @@ inputs:
 outputs:
   digest:
     description: Published image digest
-    value: ${{ steps.build.outputs.digest }}
+    value: ${{ steps.publish.outputs.digest }}
 runs:
   using: composite
   steps:
-    - id: build
-      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+    - id: ref
+      shell: bash
+      env:
+        IMAGE: ghcr.io/${{ github.repository }}/dev-${{ inputs.component }}:${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+      run: echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+    - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
       with:
         context: ${{ inputs.context }}
         file: ${{ inputs.file }}
         build-args: ${{ inputs.build-args }}
-        tags: ghcr.io/${{ github.repository }}/dev-${{ inputs.component }}:${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        tags: ${{ steps.ref.outputs.image }}
         labels: |
           org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           org.opencontainers.image.revision=${{ github.sha }}
-        push: true
+        load: true
         no-cache: ${{ inputs.no-cache }}
         cache-from: type=gha,scope=dev-${{ inputs.component }}
-        cache-to: type=gha,mode=max,scope=dev-${{ inputs.component }}
+        cache-to: type=gha,mode=min,scope=dev-${{ inputs.component }}
+    - name: Check image layers before publication
+      shell: bash
+      env:
+        IMAGE: ${{ steps.ref.outputs.image }}
+        COMPONENT: ${{ inputs.component }}
+      run: bash "$GITHUB_ACTION_PATH/scan.sh" "$IMAGE" "$COMPONENT"
+    - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
+    - id: publish
+      shell: bash
+      env:
+        IMAGE: ${{ steps.ref.outputs.image }}
+      run: |
+        docker push "$IMAGE"
+        digest=$(docker image inspect --format '{{json .RepoDigests}}' "$IMAGE" |
+          jq -er --arg repo "${IMAGE%:*}@" '.[] | select(startswith($repo)) | split("@")[1]')
+        [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+        echo "digest=$digest" >> "$GITHUB_OUTPUT"
