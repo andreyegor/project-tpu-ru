@@ -120,7 +120,7 @@ API с `TPU_PROFILE_API_KEY` и сверяет `data.user_id` с владель�
 
 Из сетей контейнеров проверьте HTTPS до `/idp/application/o/<slug>/.well-known/openid-configuration`, совпадение issuer с завершающим слешем и JWKS. Проверьте авторизацию через каждый callback в чистом профиле и отказ разработчику в Komodo. Никому не выдавайте глобального администратора через общий OIDC mapping. Для pgAdmin зарегистрируйте PostgreSQL как `postgres:5432` с БД `mydb` и отдельными персональными ролями. Пароль `PGADMIN_DEFAULT_PASSWORD` относится к служебной записи pgAdmin.
 
-Dozzle использует [Forward Proxy](https://dozzle.dev/guide/authentication/forward-proxy). Nginx сам передаёт пользователя и роль `none` для чтения журналов. Оставляйте Docker-сеть Dozzle отдельной и не публикуйте его порт наружу. При смене сотрудника завершите все сессии по [инструкции](../../docs/new-deploy.md#как-отозвать-доступ-в-authentik).
+Dozzle использует [Forward Proxy](https://dozzle.dev/guide/authentication/forward-proxy). Nginx сам передаёт пользователя и роль `none` для чтения журналов. Dozzle подключён к [Socket Proxy](https://github.com/wollomatic/socket-proxy) в изолированной сети. Не подключайте к нему Docker-сокет напрямую. Не публикуйте TCP-порт прокси на хосте. Список и журналы доступны, запросы inspect, архивов и управления закрыты. Некоторые дополнительные сведения о контейнерах в UI могут быть недоступны. При смене сотрудника завершите все сессии по [инструкции](../../docs/new-deploy.md#как-отозвать-доступ-в-authentik).
 
 ## Одноразовое назначение администратора
 

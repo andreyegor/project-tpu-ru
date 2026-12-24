@@ -15,7 +15,7 @@ on:
       - '.github/workflows/frontend-admin.yml'
       - '.github/workflows/frontend-build.yml'
   push:
-    branches: [dev, main]
+    branches: [main]
     paths: *paths
   workflow_dispatch:
 

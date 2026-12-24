@@ -9,6 +9,7 @@ USER node
 ENV CI=true
 RUN pnpm install --frozen-lockfile
 ARG TPU_OAUTH_CLIENT_ID
+RUN test -n "$TPU_OAUTH_CLIENT_ID"
 ENV VITE_API_BASE_URL=/api VITE_TPU_OAUTH_CLIENT_ID=$TPU_OAUTH_CLIENT_ID VITE_OAUTH_AUTHORIZE_URL=https://oauth.tpu.ru/authorize
 
 FROM workspace AS storefront

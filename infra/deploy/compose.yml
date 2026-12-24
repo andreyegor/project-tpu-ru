@@ -1,7 +1,14 @@
 name: komodo
 
+x-logging: &log-rotation
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   mongo:
+    logging: *log-rotation
     image: mongo:8.0
     restart: unless-stopped
     labels:
@@ -21,9 +28,8 @@ services:
       start_period: 30s
 
   core:
-    build:
-      context: .
-      dockerfile: core.dockerfile
+    logging: *log-rotation
+    image: ghcr.io/andreyegor/project-tpu-ru/dev-komodo@${KOMODO_CORE_DIGEST:?Set KOMODO_CORE_DIGEST}
     extra_hosts:
       - devproject.red.tpu.ru:host-gateway
     init: true
@@ -63,6 +69,7 @@ services:
       - core-keys:/config/keys
 
   periphery:
+    logging: *log-rotation
     image: ghcr.io/moghtech/komodo-periphery:2.4.0
     init: true
     restart: unless-stopped
@@ -84,12 +91,6 @@ services:
       - type: bind
         source: /opt/project-dev/.env
         target: /opt/project-dev/.env
-        read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
-        source: /opt/project-dev/approved-trees
-        target: /opt/project-dev/approved-trees
         read_only: true
         bind:
           create_host_path: false

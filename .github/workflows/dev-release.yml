@@ -1,0 +1,161 @@
+name: Dev release
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+    inputs:
+      hard:
+        type: boolean
+        default: false
+        description: Rebuild all dev images at the current dev tip without cache
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dev-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.repository == 'andreyegor/project-tpu-ru' && github.ref == 'refs/heads/dev' && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.plan.outputs.BACKEND }}
+      web: ${{ steps.plan.outputs.WEB }}
+      postgres: ${{ steps.plan.outputs.POSTGRES }}
+      release: ${{ steps.plan.outputs.release }}
+      parent: ${{ steps.plan.outputs.parent }}
+      environment: ${{ steps.plan.outputs.environment }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        env:
+          HARD: ${{ inputs.hard || github.run_attempt > 1 }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/dev
+          bash infra/deploy/plan.sh >> "$GITHUB_OUTPUT"
+
+  backend:
+    needs: plan
+    uses: ./.github/workflows/backend.yml
+    # The called workflow only grants write to its PR-only patch job.
+    permissions:
+      contents: write
+
+  frontend:
+    needs: plan
+    if: needs.plan.outputs.web == 'build'
+    strategy:
+      matrix:
+        app: [frontend-main, frontend-admin]
+    uses: ./.github/workflows/frontend-build.yml
+    with:
+      app: ${{ matrix.app }}
+
+  images:
+    needs: [plan, backend, frontend]
+    if: >-
+      !cancelled() && needs.plan.outputs.release == 'true' && needs.backend.result == 'success' &&
+      (needs.frontend.result == 'success' ||
+      (needs.plan.outputs.web != 'build' && needs.frontend.result == 'skipped'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      backend: ${{ steps.backend.outputs.digest || needs.plan.outputs.backend }}
+      web: ${{ steps.web.outputs.digest || needs.plan.outputs.web }}
+      postgres: ${{ steps.postgres.outputs.digest || needs.plan.outputs.postgres }}
+    env:
+      REGISTRY: ghcr.io/andreyegor/project-tpu-ru
+      TAG: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - if: needs.plan.outputs.web == 'build'
+        env:
+          CLIENT_ID: ${{ vars.DEV_TPU_OAUTH_CLIENT_ID }}
+        run: test -n "$CLIENT_ID" || { echo "Set DEV_TPU_OAUTH_CLIENT_ID"; exit 1; }
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: backend
+        if: needs.plan.outputs.backend == 'build'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: apps/backend
+          file: apps/backend/Dockerfile.dev
+          tags: ${{ env.REGISTRY }}/dev-backend:${{ env.TAG }}
+          labels: &labels |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          push: true
+          no-cache: ${{ inputs.hard || github.run_attempt > 1 }}
+          cache-from: type=gha,scope=dev-backend
+          cache-to: type=gha,mode=max,scope=dev-backend
+      - id: web
+        if: needs.plan.outputs.web == 'build'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: infra/dev/web.dockerfile
+          build-args: TPU_OAUTH_CLIENT_ID=${{ vars.DEV_TPU_OAUTH_CLIENT_ID }}
+          tags: ${{ env.REGISTRY }}/dev-web:${{ env.TAG }}
+          labels: *labels
+          push: true
+          no-cache: ${{ inputs.hard || github.run_attempt > 1 }}
+          cache-from: type=gha,scope=dev-web
+          cache-to: type=gha,mode=max,scope=dev-web
+      - id: postgres
+        if: needs.plan.outputs.postgres == 'build'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: infra/dev
+          file: infra/dev/db.dockerfile
+          tags: ${{ env.REGISTRY }}/dev-postgres:${{ env.TAG }}
+          labels: *labels
+          push: true
+          no-cache: ${{ inputs.hard || github.run_attempt > 1 }}
+          cache-from: type=gha,scope=dev-postgres
+          cache-to: type=gha,mode=max,scope=dev-postgres
+      - name: Verify the exact images before publishing the release
+        env:
+          BACKEND: ${{ steps.backend.outputs.digest || needs.plan.outputs.backend }}
+          WEB: ${{ steps.web.outputs.digest || needs.plan.outputs.web }}
+          POSTGRES: ${{ steps.postgres.outputs.digest || needs.plan.outputs.postgres }}
+        run: |
+          docker buildx imagetools inspect "$REGISTRY/dev-backend@$BACKEND" >/dev/null
+          docker buildx imagetools inspect "$REGISTRY/dev-web@$WEB" >/dev/null
+          docker buildx imagetools inspect "$REGISTRY/dev-postgres@$POSTGRES" >/dev/null
+          bash infra/deploy/tests/postgres.sh "$REGISTRY/dev-postgres@$POSTGRES"
+
+  publish:
+    needs: [plan, images]
+    if: "!cancelled() && needs.images.result == 'success'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: ${{ needs.plan.outputs.environment }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+      - name: Advance release/dev atomically
+        env:
+          BACKEND: ${{ needs.images.outputs.backend }}
+          WEB: ${{ needs.images.outputs.web }}
+          POSTGRES: ${{ needs.images.outputs.postgres }}
+          PARENT: ${{ needs.plan.outputs.parent }}
+        run: bash infra/deploy/publish.sh

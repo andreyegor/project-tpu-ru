@@ -1,0 +1,29 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "baseBranchPatterns": ["dev"],
+  "enabledManagers": ["docker-compose", "dockerfile", "github-actions"],
+  "includePaths": [
+    "infra/dev/**",
+    "infra/access/compose.yml",
+    "infra/deploy/compose.yml",
+    "infra/deploy/core.dockerfile",
+    "apps/backend/Dockerfile.dev",
+    ".github/workflows/dev-*.yml"
+  ],
+  "dockerfile": {
+    "managerFilePatterns": ["/\\.dockerfile$/", "/Dockerfile\\.dev$/"]
+  },
+  "automerge": false,
+  "prConcurrentLimit": 3,
+  "packageRules": [
+    {
+      "matchPackageNames": ["ghcr.io/andreyegor/project-tpu-ru/**"],
+      "enabled": false
+    },
+    {
+      "matchPackageNames": ["ghcr.io/moghtech/komodo-*"],
+      "groupName": "Komodo Core and Periphery",
+      "prBodyNotes": ["Update the pinned Komodo source commit and verify /deploy/ before merging."]
+    }
+  ]
+}

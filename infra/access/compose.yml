@@ -36,8 +36,15 @@ x-authentik: &authentik
       source: tpu-source
       target: /data/tpu_source.py
 
+x-logging: &log-rotation
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   postgres:
+    logging: *log-rotation
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
@@ -53,6 +60,7 @@ services:
       retries: 20
 
   server:
+    logging: *log-rotation
     <<: *authentik
     command: server
     configs:
@@ -73,6 +81,7 @@ services:
       - "127.0.0.1:9000:9000"
 
   worker:
+    logging: *log-rotation
     <<: *authentik
     command: worker
     configs:
@@ -84,6 +93,7 @@ services:
         target: /blueprints/custom/dev-access.yaml
 
   gateway:
+    logging: *log-rotation
     image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
     restart: unless-stopped
     depends_on:
