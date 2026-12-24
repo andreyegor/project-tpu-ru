@@ -6,7 +6,7 @@
 
 [Карта документации](docs/README.md) · [Локальный стенд](docs/local-development.md) · [Методы HTTP](docs/api.md) · [Разработка](docs/development.md) · [CI](docs/development.md#проверки-github-actions)
 
-[Выпуск dev и prod](docs/deploy.md) · [Сборка пакета](infra/ops/README.md) · [Доступ к панелям](infra/access/README.md) · [Терминал dev](docs/dev-terminal.md)
+[Выпуск dev и prod](docs/deploy.md) · [Пакет prod](infra/ops/README.md) · [Доступ к панелям](infra/access/README.md) · [Терминал dev](docs/dev-terminal.md)
 
 ## Руководства по приложениям
 

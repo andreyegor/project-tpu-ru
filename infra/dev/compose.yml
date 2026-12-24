@@ -2,6 +2,7 @@ name: dev-backend
 
 services:
   postgres:
+    networks: [default, database]
     build:
       context: .
       dockerfile: db.dockerfile
@@ -21,28 +22,24 @@ services:
       timeout: 3s
       retries: 20
 
-  dbgate:
-    image: dbgate/dbgate:7.4.0
-    depends_on:
-      postgres:
-        condition: service_healthy
-    restart: always
+  pgadmin:
+    image: dpage/pgadmin4:9.20
+    restart: unless-stopped
     ports:
-      - "127.0.0.1:8081:3000"
+      - "127.0.0.1:8081:80"
     environment:
-      WEB_ROOT: /database
-      LOGIN: ${DBGATE_LOGIN:?Set DBGATE_LOGIN}
-      PASSWORD: ${DBGATE_PASSWORD:?Set DBGATE_PASSWORD}
-      CONNECTIONS: pg1
-      LABEL_pg1: PostgreSQL
-      SERVER_pg1: postgres
-      PORT_pg1: "5432"
-      DATABASE_pg1: mydb
-      USER_pg1: project_dbgate
-      PASSWORD_pg1: ${DBGATE_DB_PASSWORD:?Set DBGATE_DB_PASSWORD}
-      ENGINE_pg1: postgres@dbgate-plugin-postgres
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:?Set PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:?Set PGADMIN_DEFAULT_PASSWORD}
+      PGADMIN_CLIENT_ID: ${PGADMIN_CLIENT_ID:?Set PGADMIN_CLIENT_ID}
+      PGADMIN_CLIENT_SECRET: ${PGADMIN_CLIENT_SECRET:?Set PGADMIN_CLIENT_SECRET}
+    extra_hosts:
+      - devproject.red.tpu.ru:host-gateway
+    configs:
+      - source: pgadmin-config
+        target: /pgadmin4/config_local.py
     volumes:
-      - dbgate-data:/root/.dbgate
+      - pgadmin-data:/var/lib/pgadmin
+    networks: [database]
 
   meilisearch:
     image: getmeili/meilisearch:v1.15.2
@@ -66,8 +63,17 @@ services:
       - infinity-cache:/app/.cache
 
   backend:
-    image: andreevegortpu/showcase-backend:${BACKEND_TAG:-dev}
-    pull_policy: never
+    build:
+      context: ../../apps/backend
+      dockerfile: Dockerfile.dev
+    labels:
+      org.opencontainers.image.revision: ${DEV_SHA:?Set DEV_SHA}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "5", "-O", "/dev/null", "http://127.0.0.1:8080/api/sprints/current"]
+      interval: 10s
+      start_period: 90s
+      timeout: 8s
+      retries: 12
     user: "10001:10001"
     depends_on:
       postgres:
@@ -97,6 +103,23 @@ services:
     volumes:
       - backend-uploads:/app/uploads
 
+  web:
+    build:
+      context: ../..
+      dockerfile: infra/dev/web.dockerfile
+      args:
+        TPU_OAUTH_CLIENT_ID: ${TPU_OAUTH_CLIENT_ID:?Set TPU_OAUTH_CLIENT_ID}
+    labels:
+      org.opencontainers.image.revision: ${DEV_SHA:?Set DEV_SHA}
+    ports:
+      - "127.0.0.1:8084:80"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   scalar:
     image: scalarapi/api-reference:0.6.41
     ports:
@@ -114,27 +137,27 @@ services:
     environment:
       DOZZLE_BASE: /logs
       DOZZLE_FILTER: "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME}"
-      DOZZLE_AUTH_PROVIDER: simple
+      DOZZLE_AUTH_PROVIDER: forward-proxy
+      DOZZLE_AUTH_LOGOUT_URL: /oauth2/panel-exit
       DOZZLE_NO_ANALYTICS: "true"
       DOZZLE_ENABLE_ACTIONS: "false"
       DOZZLE_ENABLE_SHELL: "false"
-    configs:
-      - source: dozzle-users
-        target: /data/users.yml
+    networks: [logs]
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - dozzle-data:/data
 
+networks:
+  database:
+  logs:
+
 configs:
-  dozzle-users:
-    content: |
-      users:
-        admin:
-          password: '${DOZZLE_PASSWORD_HASH:?Set DOZZLE_PASSWORD_HASH}'
+  pgadmin-config:
+    file: ./pgadmin.py
 
 volumes:
   pg-data:
-  dbgate-data:
+  pgadmin-data:
   meili-data:
   infinity-cache:
   backend-uploads:

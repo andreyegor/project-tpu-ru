@@ -41,17 +41,18 @@ jobs:
           persist-credentials: false
       - name: Validate deployment configurations and scripts
         run: |
+          export DEV_SHA="$GITHUB_SHA"
           for project in dev deploy access prod; do
             dir="infra/$project"
             sed 's/=$/=ci-placeholder/' "$dir/.env.example" > "$RUNNER_TEMP/$project.env"
             docker compose --env-file "$RUNNER_TEMP/$project.env" -f "$dir/compose.yml" config --quiet
           done
-          for script in infra/dev/scripts/*.sh; do sh -n "$script"; done
           for script in infra/prod/{db,scripts}/*.sh; do bash -n "$script"; done
           python3 infra/prod/scripts/restore-uploads.py --help > /dev/null
           python3 -I -B infra/access/tests/test_display_name.py
           python3 -I -B infra/access/tests/test_panel_policy.py
-          python3 -I -B infra/ops/release/terminal/check.py
+          python3 -I -B infra/deploy/tests/check.py
+          python3 -I -B infra/ops/release/package.py prod "$RUNNER_TEMP/prod.pyz"
           bash infra/access/tests/nginx.sh
           docker compose --env-file "$RUNNER_TEMP/prod.env" -f infra/prod/compose.yml config --format json |
             jq -e '

@@ -17,35 +17,20 @@ import zipfile
 from pathlib import Path
 
 REMOTE = "https://github.com/andreyegor/project-tpu-ru.git"
-DEV = "devproject.red.tpu.ru"
 PROD = "project.red.tpu.ru"
 OPS = Path("/opt/project-ops")
 UNITS = Path("/etc/systemd/system")
-DEV_DIR = Path("/opt/project-dev")
 PROD_DIR = Path("/opt/project/prod")
-ACCESS = Path("/opt/project-access")
-KOMODO = Path("/opt/komodo")
-SERVICE = Path("/usr/local/sbin")
-DEV_STATE = Path("/var/lib/project-dev-deploy")
 PROD_STATE = Path("/var/lib/project-prod-deploy")
 DOCKER = "andreevegortpu/showcase-backend"
 ENV = {"PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
        "HOME": "/root" if os.geteuid() == 0 else str(Path.home()),
        "LC_ALL": "C.UTF-8", "GIT_TERMINAL_PROMPT": "0", "DEBIAN_FRONTEND": "noninteractive"}
 IMAGES = {
-    "postgres:17-alpine": "84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325",
-    "ghcr.io/goauthentik/server:2026.11.1": "14657b22a2a406c7f33bf4884c6bef5ae69ac328fd9e8df183adccd9b28f1c9d",
-    "quay.io/oauth2-proxy/oauth2-proxy:v7.15.6": "c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048",
-    "mongo:8.0": "409c6c0c62512e19f2b24460e17d5114ed147d555ef4b782d72c902cb816c81c",
-    "ghcr.io/moghtech/komodo-core:2.4.0": "696ccc8a657c7ebb1020ef3adfd4c02e360f11bd9f58867b01adc36c6bd871aa",
-    "ghcr.io/moghtech/komodo-periphery:2.4.0": "f7bc1821f469c3e689411467685d210a785e6a76cc51337113dbced26a5ddef3",
-    "dbgate/dbgate:7.4.0": "f418a3d654a1de7ec62a46f35d3ac0926c6e175a4c2193620fa1e3819ef25668",
     "getmeili/meilisearch:v1.15.2": "fe500cf9cca05cb9f027981583f28eccf17d35d94499c1f8b7b844e7418152fc",
     "michaelf34/infinity:0.0.77-cpu": "94db836145f609c508f3f296f3b9bd0e78ae088025e879664d073dfd9f929e96",
-    "scalarapi/api-reference:0.6.41": "a5d306ad810f6aeb76837ac30b57973f39f675216075c94cb9c0135b5fe6cc91",
-    "amir20/dozzle:v11.6.5": "bfde342a8916fcba51c8cd78b6c695c93f6dc467155563c7b46c0b334caa1d4a",
 }
-APP_IMAGES = tuple(IMAGES)[6:]
+APP_IMAGES = tuple(IMAGES)
 TPU = ("TPU_OAUTH_CLIENT_ID", "TPU_OAUTH_CLIENT_SECRET", "TPU_API_KEY")
 
 
@@ -282,7 +267,7 @@ def api_ready(port=8080):
 
 
 def sql(site, query, user=None, container=None):
-    user = user or ("docker" if site == "dev" else "postgres")
+    user = user or "postgres"
     return run("docker", "exec", "-i", container or f"{site}-backend-postgres-1", "psql", "-XqAtw",
                "-v", "ON_ERROR_STOP=1", "-U", user, "-d", "mydb", data=query)
 

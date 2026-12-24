@@ -11,8 +11,6 @@
 *.sqlite*
 *.gz
 *.test
-broker
-project-dev-panel-sso
 build/
 releases/
 tmp/

@@ -1,7 +1,5 @@
 """Exercise the actual Authentik expressions and upgrade against synthetic records."""
 import ast
-import hashlib
-import hmac
 import os
 from pathlib import Path
 import runpy
@@ -103,9 +101,6 @@ class PanelPolicy(unittest.TestCase):
         self.extra.save.assert_not_called()
         self.configure("upgrade-panel-mfa")
         self.assertEqual(self.extra.expression, self.rule)
-        # A stale digest would close every panel on the next grant refresh.
-        refresh = (SOURCE.parents[1] / "ops/release/panel_sso.py").read_text()
-        self.assertIn(f"(10,'{self.extra.name}','{hashlib.sha256(self.rule.encode()).hexdigest()}')", refresh)
         self.configure("upgrade-panel-mfa")
         self.configure("check")
         self.extra.save.assert_called_once_with(update_fields=["expression"])
@@ -119,17 +114,6 @@ class PanelPolicy(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.configure("upgrade-panel-mfa")
         self.extra.save.assert_not_called()
-
-    def test_developer_lease_matches_broker(self):
-        source = ast.parse((SOURCE.parents[1] / "ops/release/panel_sso.py").read_text())
-        lease = next(n for n in source.body if isinstance(n, ast.FunctionDef) and n.name == "developer_leases")
-        scope = {"hmac": hmac, "c": Record(require=self.assertTrue)}
-        exec(compile(ast.Module(body=[lease], type_ignores=[]), "developer_leases", "exec"), scope)
-        password = "synthetic-only-generated-upstream-credential-log"
-        self.assertEqual(scope["developer_leases"]({"2147001798"}, password),
-                         "1a826852c683d9aa8f5ef3320e15a537cf48579ed46da34a9817f24679a55bd4\n")
-        self.assertEqual(scope["developer_leases"](set(), password), "")
-
 
 if __name__ == "__main__":
     unittest.main()

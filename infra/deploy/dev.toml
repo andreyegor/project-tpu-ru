@@ -1,0 +1,103 @@
+# Import manually into the dev Core from a reviewed revision. No auto-sync.
+[[stack]]
+name = "dev-backend"
+[stack.config]
+server = "project-dev-vm"
+project_name = "dev-backend"
+repo = "andreyegor/project-tpu-ru"
+branch = "dev"
+run_directory = "infra/dev"
+file_paths = ["compose.yml"]
+additional_env_files = [
+  { path = "/opt/project-dev/.env", track = false },
+  { path = "/var/lib/komodo-periphery/dev-revision.env", track = false },
+]
+webhook_enabled = false
+auto_pull = false
+auto_update = false
+# Core records config stdout. Never expand host secrets into Stack history.
+skip_secret_interp = true
+compose_cmd_wrapper = "[[COMPOSE_COMMAND]] --no-interpolate"
+compose_cmd_wrapper_include = ["config"]
+run_build = true
+destroy_before_deploy = false
+extra_args = ["--wait", "--wait-timeout", "300", "--remove-orphans"]
+send_alerts = true
+send_unhealthy_alerts = true
+links = ["https://devproject.red.tpu.ru/deploy/terminal/"]
+
+# Never run a shell script from the app checkout with access to the Docker socket.
+[stack.config.pre_deploy]
+shell_mode = true
+command = '''
+set -eu
+tree=$(git rev-parse --verify HEAD:infra/dev)
+sha=$(git rev-parse --verify HEAD)
+test "$PWD" = "$(git rev-parse --show-toplevel)/infra/dev"
+state=$(git status --porcelain --untracked-files=all --ignored -- .)
+test -z "$state"
+grep -Fxq "$tree" /opt/project-dev/approved-trees || {
+  echo "Review infra/dev tree $tree before releasing $sha" >&2
+  exit 1
+}
+printf 'DEV_SHA=%s\n' "$sha" > /var/lib/komodo-periphery/dev-revision.env
+echo "Deploying dev $sha"
+'''
+
+[stack.config.post_deploy]
+shell_mode = true
+command = '''
+set -eu
+sha=$(git rev-parse --verify HEAD)
+for svc in backend web; do
+  test "$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' dev-backend-$svc-1)" = "$sha"
+done
+docker exec dev-backend-backend-1 wget -q -T 10 -O /dev/null 'http://127.0.0.1:8080/api/projects?limit=1&q=project'
+docker exec dev-backend-web-1 wget -q -T 10 -O /dev/null --header='Host: adm.devproject.red.tpu.ru' http://127.0.0.1/
+docker exec dev-backend-web-1 wget -q -T 10 -O /dev/null http://127.0.0.1/docs-file/openapi.yaml
+test "$(docker exec dev-backend-postgres-1 psql -XAtw -U docker -d mydb -c 'select count(*) > 0 and bool_and(success) from public.flyway_schema_history')" = t
+echo "Verified dev $sha"
+'''
+
+# DeployStackIfChanged only compares tracked files, so it misses a Scala / React change.
+[[action]]
+name = "dev-deploy"
+[action.config]
+run_at_startup = false
+schedule_enabled = false
+webhook_enabled = false
+failure_alert = true
+file_contents = '''
+const stack = "dev-backend"
+await komodo.write("RefreshStackCache", { stack })
+const { _id, config, info } = await komodo.read("GetStack", { stack })
+if (!_id || !config || !info || config.branch !== "dev" || config.commit || config.repo !== "andreyegor/project-tpu-ru")
+  throw new Error("Check the dev Stack Git configuration or pause the schedule for rollback")
+const head = info.latest_hash
+if (!head || !/^[0-9a-f]{7,40}$/.test(head) || info.remote_errors?.length || info.missing_files?.length)
+  throw new Error("Cannot verify origin/dev")
+if (head === info.deployed_hash) {
+  // Core can record deployed_hash before a failed Post Deploy check.
+  const { updates } = await komodo.read("ListUpdates", {
+    query: { "target.type": "Stack", "target.id": _id.$oid, operation: "DeployStack" },
+  })
+  if (!updates[0]?.success) throw new Error("Check the last Stack deploy before continuing")
+  console.log("Already deployed", head)
+} else {
+  const update = await komodo.execute_and_poll("DeployStack", { stack })
+  if (Array.isArray(update) || !update.success) throw new Error("Check the Stack deploy log")
+}
+'''
+
+[[procedure]]
+name = "dev-release"
+[procedure.config]
+schedule_format = "Cron"
+schedule = "0 3-59/5 * * * *"
+schedule_timezone = "UTC"
+schedule_enabled = false
+webhook_enabled = false
+failure_alert = true
+[[procedure.config.stage]]
+name = "Check dev and deploy changed revision"
+executions = [{ execution.type = "RunAction", execution.params.action = "dev-deploy" }]
