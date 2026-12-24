@@ -119,13 +119,13 @@ export const ReportsModeration = () => {
                     <span className={styles.userItem}>
                       Автор:{' '}
                       <Link className={styles.link} to={buildRoute.profileById(String(complaint.reporterId))}>
-                        Пользователь #{complaint.reporterId}
+                        #{complaint.reporterId}
                       </Link>
                     </span>
                     <span className={styles.userItem}>
                       Адресат:{' '}
                       <Link className={styles.link} to={buildRoute.profileById(String(complaint.targetUserId))}>
-                        Пользователь #{complaint.targetUserId}
+                        #{complaint.targetUserId}
                       </Link>
                     </span>
                   </div>
