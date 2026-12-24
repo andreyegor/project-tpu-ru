@@ -17,6 +17,8 @@ def compose(folder, *flags):
         if line and not line.startswith("#"):
             key, value = line.split("=", 1)
             values[key] = value or "test-value"
+    if folder == "dev":
+        values["DOCKER_SOCKET_GID"] = "1234"
     for image in ("BACKEND", "WEB", "POSTGRES", "KOMODO_CORE"):
         values[image + "_DIGEST"] = DIGEST
     return json.loads(subprocess.check_output(
@@ -44,6 +46,8 @@ for key in ("postgres", "meilisearch", "sentence-transformer"):
     assert services[key]["healthcheck"]["test"]
 
 proxy = services["socket-proxy"]
+assert proxy["group_add"] == ["1234"]
+assert {name for name, svc in services.items() if svc.get("group_add")} == {"socket-proxy"}
 assert dev["networks"]["logs"]["internal"] and not proxy.get("ports")
 assert {name for name, svc in services.items() if "logs" in svc["networks"]} == {"dozzle", "socket-proxy"}
 assert [name for name, svc in services.items() if any(
