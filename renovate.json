@@ -8,6 +8,8 @@
     "infra/deploy/compose.yml",
     "infra/deploy/core.dockerfile",
     "apps/backend/Dockerfile.dev",
+    ".github/actions/*/action.yml",
+    ".github/workflows/ci*.yml",
     ".github/workflows/dev-*.yml"
   ],
   "dockerfile": {

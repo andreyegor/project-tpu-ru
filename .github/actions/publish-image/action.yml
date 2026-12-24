@@ -1,0 +1,39 @@
+name: Publish dev image
+description: Push a versioned image to GHCR using the job's authenticated Buildx builder
+inputs:
+  component:
+    description: Package suffix and cache scope
+    required: true
+  context:
+    description: Docker build context
+    required: true
+  file:
+    description: Dockerfile relative to the repository root
+    required: true
+  build-args:
+    description: Public build arguments
+    default: ''
+  no-cache:
+    description: Rebuild without cached layers
+    default: 'false'
+outputs:
+  digest:
+    description: Published image digest
+    value: ${{ steps.build.outputs.digest }}
+runs:
+  using: composite
+  steps:
+    - id: build
+      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+      with:
+        context: ${{ inputs.context }}
+        file: ${{ inputs.file }}
+        build-args: ${{ inputs.build-args }}
+        tags: ghcr.io/${{ github.repository }}/dev-${{ inputs.component }}:${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        labels: |
+          org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          org.opencontainers.image.revision=${{ github.sha }}
+        push: true
+        no-cache: ${{ inputs.no-cache }}
+        cache-from: type=gha,scope=dev-${{ inputs.component }}
+        cache-to: type=gha,mode=max,scope=dev-${{ inputs.component }}

@@ -7,6 +7,7 @@ on:
       - infra/deploy/subpath.mjs
       - infra/deploy/.dockerignore
       - .github/workflows/dev-komodo.yml
+      - .github/actions/publish-image/**
   push:
     branches: [dev]
     paths: *paths
@@ -44,17 +45,11 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: build
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        uses: ./.github/actions/publish-image
         with:
+          component: komodo
           context: infra/deploy
           file: infra/deploy/core.dockerfile
-          tags: ghcr.io/andreyegor/project-tpu-ru/dev-komodo:${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-          labels: |
-            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
-          push: true
-          cache-from: type=gha,scope=dev-komodo
-          cache-to: type=gha,mode=max,scope=dev-komodo
       - name: Record reviewed digest
         env:
           DIGEST: ${{ steps.build.outputs.digest }}

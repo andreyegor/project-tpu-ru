@@ -1,0 +1,36 @@
+# Shared triggers for PRs and pushes. The dev release plan also covers
+# work left unpublished by earlier runs, not just the current Git diff.
+backend:
+  - &common
+    - Makefile
+    - package.json
+    - pnpm-lock.yaml
+    - pnpm-workspace.yaml
+    - .npmrc
+    - .github/actions/install-workspace/**
+    - .github/ci-paths.yml
+    - .github/workflows/ci.yml
+  - apps/backend/**
+  - contracts/**
+  - packages/api-client/**
+  - .github/workflows/ci-backend.yml
+
+storefront:
+  - &web
+    - *common
+    - contracts/**
+    - packages/**
+    - .github/workflows/ci-frontend.yml
+  - apps/frontend-main/**
+
+admin:
+  - *web
+  - apps/frontend-admin/**
+
+infra:
+  - infra/{dev,access,deploy,prod,ops}/**
+  - infra/local/compose.yml
+  - .github/ci-paths.yml
+  - .github/actions/publish-image/**
+  - .github/workflows/{ci,ci-infra,dev-*}.yml
+  - renovate.json
