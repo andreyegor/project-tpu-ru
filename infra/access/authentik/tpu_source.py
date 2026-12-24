@@ -85,7 +85,8 @@ def needs_otp(context):
             and user.username == "tpu-" + info["id"] and user.attributes.get("tpu_subject") == info["id"]):
         context[PLAN_CONTEXT_PENDING_USER_IDENTIFIER] = user.name
     target = os.environ.get("INITIAL_ADMIN_TPU_USER_ID")
-    return bool(user.is_superuser or user.groups.filter(name__in=("tpu-dev-admins", "tpu-dev-developers")).exists()
+    from data.entitlements import needs_panel_otp
+    return bool(user.is_superuser or needs_panel_otp(user)
                 or (target and context["oauth_userinfo"]["id"] == target)
                 or TOTPDevice.objects.filter(user=user, confirmed=True).exists())
 

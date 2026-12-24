@@ -23,6 +23,9 @@ x-authentik: &authentik
     - authentik-data:/data
     - authentik-media:/media
   configs:
+    - &entitlements
+      source: entitlements
+      target: /data/entitlements.py
     - &settings
       source: user-settings
       target: /data/user_settings.py
@@ -64,6 +67,7 @@ services:
     <<: *authentik
     command: server
     configs:
+      - *entitlements
       - *settings
       - *bootstrap
       - *tpu_app
@@ -85,6 +89,7 @@ services:
     <<: *authentik
     command: worker
     configs:
+      - *entitlements
       - *settings
       - *bootstrap
       - *tpu_app
@@ -131,18 +136,17 @@ services:
       - --session-cookie-minimal=true
       - --scope=openid profile email
       - --oidc-groups-claim=groups
-      # The issuer authenticates TPU accounts. Only the following groups grant entry.
+      # Route-specific allowed_groups are set by Nginx. Old role cookies fail closed.
       - --email-domain=*
-      - --allowed-group=tpu-dev-admins
-      - --allowed-group=tpu-dev-developers
-      - --allowed-group=tpu-dev-testers
-      - --allowed-group=tpu-dev-analysts
+      - --allowed-group=dev.entry
       - --skip-jwt-bearer-tokens=false
       - --set-xauthrequest=true
       - --request-logging=false
       - --auth-logging=false
 
 configs:
+  entitlements:
+    file: ./authentik/entitlements.py
   provision:
     file: ./authentik/provision.py
   panel-policy:

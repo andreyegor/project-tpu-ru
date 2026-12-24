@@ -58,6 +58,11 @@ assert allowed("/v1.47/containers/abc123abc123/logs") and allowed("/events")
 assert not allowed("/v1.47/containers/abc123abc123/json") and not allowed("/containers/abc123abc123/archive")
 assert services["dozzle"]["environment"]["DOZZLE_REMOTE_HOST"] == "tcp://socket-proxy:2375"
 assert services["dozzle"]["environment"]["DOZZLE_AUTH_PROVIDER"] == "forward-proxy"
+assert [arg for arg in access["services"]["gateway"]["command"] if arg.startswith("--allowed-group")] == [
+    "--allowed-group=dev.entry"]
+for name in ("server", "worker"):
+    assert any(c["target"] == "/data/entitlements.py" for c in access["services"][name]["configs"])
+assert core["services"]["core"]["environment"]["KOMODO_OIDC_ALLOWED_GROUPS"] == "deploy.read"
 assert core["services"]["core"]["image"].endswith("dev-komodo@" + DIGEST)
 assert core["services"]["core"]["environment"]["KOMODO_HOST"] == "https://devproject.red.tpu.ru/deploy"
 

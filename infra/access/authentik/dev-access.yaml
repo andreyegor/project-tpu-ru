@@ -46,8 +46,8 @@ entries:
             return False
         if not user.email or user.attributes.get("email_verified_address") != user.email:
             return False
-        allowed = ("tpu-dev-admins", "tpu-dev-developers", "tpu-dev-testers", "tpu-dev-analysts")
-        return any(group.name in allowed for group in user.groups.all())
+        from data.entitlements import rights
+        return bool(rights(user))
 
   # Select these two mappings in place of the built-in profile and email mappings.
   - model: authentik_providers_oauth2.scopemapping
@@ -55,12 +55,11 @@ entries:
     attrs:
       scope_name: profile
       expression: |
-        allowed = ("tpu-dev-admins", "tpu-dev-developers", "tpu-dev-testers", "tpu-dev-analysts")
-        membership = {group.name for group in request.user.groups.all()}
-        groups = [name for name in allowed if name in membership]
-        if "tpu-dev-admins" in groups and "tpu-dev-terminal" in membership:
-            groups.append("tpu-dev-terminal")
-        return {"preferred_username": request.user.attributes["tpu_subject"], "groups": groups}
+        from data.entitlements import rights
+        grants = rights(request.user)
+        if grants:
+            grants.add("dev.entry")
+        return {"preferred_username": request.user.attributes["tpu_subject"], "groups": sorted(grants)}
   - model: authentik_providers_oauth2.scopemapping
     identifiers: {name: tpu-dev-email}
     attrs:
@@ -75,9 +74,11 @@ entries:
     identifiers: {name: tpu-dev-komodo-access}
     attrs:
       expression: |
-        return request.user.groups.filter(name="tpu-dev-admins").exists()
+        from data.entitlements import rights
+        return "deploy.read" in rights(request.user)
   - model: authentik_policies_expression.expressionpolicy
     identifiers: {name: tpu-dev-pgadmin-access}
     attrs:
       expression: |
-        return request.user.groups.filter(name__in=["tpu-dev-admins", "tpu-dev-developers"]).exists()
+        from data.entitlements import rights
+        return "database.access" in rights(request.user)

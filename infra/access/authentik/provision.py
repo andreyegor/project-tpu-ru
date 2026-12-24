@@ -133,8 +133,11 @@ return needs_otp(request.context["flow_plan"].context)
     client.property_mappings.set([
         ScopeMapping.objects.get(managed="goauthentik.io/providers/oauth2/scope-openid"),
         ScopeMapping.objects.get(name="tpu-dev-profile"), ScopeMapping.objects.get(name="tpu-dev-email")])
-    application = Application.objects.update_or_create(slug="tpu-dev-access", defaults=dict(
-        name="Проекты ТПУ · Dev", provider=client, policy_engine_mode="all"))[0]
+    application, created = Application.objects.update_or_create(slug="tpu-dev-access", defaults=dict(
+        name="Проекты ТПУ · Dev", provider=client, policy_engine_mode="all"))
+    if created:
+        from data.entitlements import initialize
+        initialize()
     policy(application, ExpressionPolicy.objects.get(name="tpu-dev-admission"))
     # Publish both required bindings in a single transaction, including on re-runs.
     configure("install")
@@ -147,8 +150,8 @@ if __name__ == "__main__":
     try:
         if sys.argv[1:] == ["--check"]:
             configure("check")
-        elif sys.argv[1:] == ["--upgrade-panel-mfa"]:
-            configure("upgrade-panel-mfa")
+        elif sys.argv[1:] == ["--upgrade-entitlements"]:
+            configure("upgrade-entitlements")
         elif len(sys.argv) == 1:
             values = json.load(sys.stdin)
             if set(values) != {"client_id", "client_secret", "gateway_id", "gateway_secret", "emergency"}:
@@ -157,7 +160,7 @@ if __name__ == "__main__":
                 raise ValueError("Empty registration field")
             provision(values)
         else:
-            raise SystemExit("Usage: python -m data.provision [--check | --upgrade-panel-mfa]")
+            raise SystemExit("Usage: python -m data.provision [--check | --upgrade-entitlements]")
     except Exception as error:
         # Never pass OAuth credentials or raw model errors into shell logs.
         raise SystemExit("TPU configuration failed: " + type(error).__name__) from None

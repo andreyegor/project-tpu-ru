@@ -6,10 +6,12 @@ import https from 'node:https'
 const host = 'devproject.red.tpu.ru'
 const loopback = '127.0.0.1'
 const external = '127.0.0.2'
-const panelGroups = ['tpu-dev-admins', 'tpu-dev-developers']
+const basic = ['app.access', 'admin.access', 'api.access', 'docs.access']
+const developer = { source: external, grants: [...basic, 'logs.read', 'database.access', 'deploy.read'] }
+const admin = { source: external, grants: [...developer.grants, 'deploy.execute', 'idp.manage'] }
 const appCookies = ['accessToken=sample', 'refreshToken=sample']
 const gateway = '__Secure-tpu_dev=gateway'
-let calls, authStatus, group, principal, requests = 0
+let calls, authStatus, grants, principal, requests = 0
 
 // Заглушки в сетевом пространстве Nginx. Запросы теста выполняются последовательно.
 for (const port of [4180, 8080, 8081, 8082, 8083, 8084, 9000, 9090, 9120]) {
@@ -19,7 +21,7 @@ for (const port of [4180, 8080, 8081, 8082, 8083, 8084, 9000, 9090, 9120]) {
     calls.push({ port, path: req.url, method: req.method, headers: req.headers, body })
     if (port === 4180 && req.url.startsWith('/oauth2/auth')) {
       const allowed = new URL(req.url, 'http://localhost').searchParams.get('allowed_groups')
-      res.statusCode = authStatus === 202 && allowed && !allowed.split(',').includes(group) ? 403 : authStatus
+      res.statusCode = authStatus === 202 && (!allowed || !grants.includes(allowed)) ? 403 : authStatus
       if (res.statusCode === 202 && principal) res.setHeader('X-Auth-Request-Preferred-Username', principal)
     }
     if (port === 8084) {
@@ -42,7 +44,7 @@ for (const port of [4180, 8080, 8081, 8082, 8083, 8084, 9000, 9090, 9120]) {
 
 async function check(domain, path, auth, expected, options = {}) {
   authStatus = auth
-  group = options.group
+  grants = options.grants ?? basic
   principal = options.principal ?? '123'
   calls = []
   requests++
@@ -97,7 +99,11 @@ for (const domain of [host, 'adm.' + host]) {
     await check(domain, path, 403, 403)
     await check(domain, path, 500, 500)
     await check(domain, path, 202, 200, { content })
-    assert.equal(calls[0].path, '/oauth2/auth')
+    const grant = path.startsWith('/docs') ? 'docs.access' : path.startsWith('/api/') ? 'api.access'
+      : domain === host ? 'app.access' : 'admin.access'
+    assert.equal(calls[0].path, '/oauth2/auth?allowed_groups=' + grant)
+    await check(domain, path, 202, 403, { grants: basic.filter(g => g !== grant) })
+    await check(domain, path, 202, 200, { grants: [grant] })
     if (path.startsWith('/docs/')) assert.equal(calls.at(-1).path, path.slice(5))
   }
 
@@ -148,33 +154,28 @@ await check(host, '/oauth2/callback', 401, 200, { content: 'service-4180' })
 const clear = await check('adm.' + host, '/oauth2/clear', 401, 302, { location: 'https://' + host + '/oauth2/sign_out' })
 assert.equal(clear.headers['set-cookie'].filter(value => value.includes('Max-Age=0')).length, 2)
 await check('adm.' + host, '/oauth2/clear?rd=/elsewhere', 401, 400)
-for (const base of ['/logs/', '/database/']) {
-  const path = base + 'api/test?allowed_groups=tpu-dev-analysts'
-  for (const source of [loopback, external]) {
-    for (const group of ['tpu-dev-analysts', 'tpu-dev-testers', 'tpu-dev-developers-other']) {
-      await check(host, path, 202, 403, { group, source })
-    }
-    for (const group of panelGroups) {
-      await check(host, path, 202, 200, { group, source, content: base === '/logs/' ? 'service-8083' : 'service-8081' })
-      assert.equal(calls[0].path, '/oauth2/auth?allowed_groups=' + panelGroups.join(','))
-      assert.equal(calls[1].path, base === '/logs/' ? path : path.slice(9))
-    }
+for (const [path, grant] of [
+  ['/logs/api/test', 'logs.read'], ['/database/browser/', 'database.access'],
+  ['/deploy/', 'deploy.read'], ['/deploy/execute/RunProcedure', 'deploy.execute'],
+  ['/deploy/terminal/ws', 'terminal.access'], ['/idp/api/v3/core/groups/', 'idp.manage']
+]) {
+  const url = path + '?allowed_groups=app.access'
+  for (const grants of [[], ['tpu-dev-admins'], [grant + '-other'], ['app.access']]) {
+    await check(host, url, 202, 403, { grants, source: external })
   }
-}
-const admin = { source: external, group: panelGroups[0] }
-const developer = { source: external, group: panelGroups[1] }
-for (const path of ['/deploy/', '/deploy/user', '/deploy/actions', '/deploy/assets/test.js', '/idp/api/v3/core/groups/']) {
-  await check(host, path, 202, 403, developer)
-  assert.equal(calls[0].path, '/oauth2/auth?allowed_groups=tpu-dev-admins')
+  await check(host, url, 202, 200, { grants: [grant], source: external })
+  assert.equal(calls[0].path, '/oauth2/auth?allowed_groups=' + grant)
 }
 await check(host, '/deploy/execute/RunAction', 202, 403, { ...developer, body: 'sample' })
+await check(host, '/deploy/execute', 202, 403, { ...developer, body: 'sample' })
+await check(host, '/deploy/actions', 202, 200, developer)
 for (const path of ['/logs/', '/database/', '/deploy/', '/idp/if/admin/']) {
   await check(host, path + '?rd=/elsewhere', 401, 200, { source: external, content: 'service-4180' })
   assert.equal(calls.at(-1).path, '/oauth2/start')
   assert.equal(calls.at(-1).headers['x-auth-request-redirect'], 'https://' + host + path)
   await check(host, path, 202, 403, { ...admin, headers: { origin: 'https://other.invalid' } })
 }
-await check(host, '/deploy/', 202, 403, { group: panelGroups[1] })
+await check(host, '/deploy/', 202, 403, { grants: ['logs.read', 'database.access'] })
 await check(host, '/deploy/actions', 202, 200, { ...admin, content: 'service-9120' })
 await check(host, '/deploy/assets/test.js', 202, 200, { ...admin, content: 'service-9120' })
 assert.equal(calls.at(-1).path, '/assets/test.js')
@@ -210,7 +211,7 @@ for (const path of ['/', '/logs/', '/deploy/']) {
 }
 await check(host, '/deploy/terminal/', 202, 403, admin)
 await check(host, '/deploy/terminal/ws', 202, 403, developer)
-await check(host, '/deploy/terminal/', 202, 200, { group: 'tpu-dev-terminal', content: 'service-9090' })
+await check(host, '/deploy/terminal/', 202, 200, { grants: ['terminal.access'], content: 'service-9090' })
 for (const slug of ['komodo', 'pgadmin'])
   await check(host, '/idp/application/o/tpu-dev-' + slug + '/.well-known/openid-configuration', 401, 200, { source: external })
 const session = 'authentik_session=sample'
@@ -227,9 +228,9 @@ for (const path of ['/idp/application/o/authorize/?client_id=sample', '/idp/if/f
   assert.deepEqual(calls[0].headers.cookie.split(/; */), [session, csrf])
 }
 for (const path of ['/idp/if/admin/', '/idp/if/admin/users/']) {
-  await check(host, path, 202, 403, { source: external, group: panelGroups[1] })
+  await check(host, path, 202, 403, developer)
   await check(host, path, 202, 200, { ...admin, content: 'service-9000' })
-  assert.equal(calls[0].path, '/oauth2/auth?allowed_groups=tpu-dev-admins')
+  assert.equal(calls[0].path, '/oauth2/auth?allowed_groups=idp.manage')
 }
 await check(host, '/idp/if/flow/initial-setup/', 202, 403, admin)
 assert.equal(calls.length, 0)

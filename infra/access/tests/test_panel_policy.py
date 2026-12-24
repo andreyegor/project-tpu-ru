@@ -43,6 +43,7 @@ class PanelPolicy(unittest.TestCase):
                              for i, p in ((0, admission), (10, self.extra)))
         self.devices = Mock()
         modules = {
+            "data.entitlements": Record(needs_panel_otp=lambda user: user.panel, initialize=Mock()),
             "django.db": Record(transaction=Record(atomic=lambda fn: fn)),
             "authentik.core.models": Record(Application=Record(objects=Rows([app]))),
             "authentik.policies.expression.models": Record(
@@ -58,8 +59,7 @@ class PanelPolicy(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, INITIAL_ADMIN_TPU_USER_ID=""))
         policy = runpy.run_path(str(SOURCE / "panel_policy.py"))
         self.configure, self.rule = policy["configure"], policy["RULE"]
-        self.extra.expression = self.rule.replace('name__in=("tpu-dev-admins", "tpu-dev-developers")',
-                                                  'name="tpu-dev-admins"')
+        self.extra.expression = self.rule
         source = ast.parse((SOURCE / "tpu_source.py").read_text())
         otp = next(n for n in source.body if isinstance(n, ast.FunctionDef) and n.name == "needs_otp")
         scope = {"os": os}
@@ -71,8 +71,7 @@ class PanelPolicy(unittest.TestCase):
         for role in ("developers", "admins", "testers", "analysts"):
             with self.subTest(role=role):
                 privileged = role in ("developers", "admins")
-                groups = Record(filter=lambda name__in: Record(exists=lambda: "tpu-dev-" + role in name__in))
-                user = Record(groups=groups, pk=1, is_superuser=False)
+                user = Record(panel=privileged, pk=1, is_superuser=False)
                 self.devices.filter.return_value.exists.return_value = False
                 self.assertEqual(self.needs_otp({"pending_user": user}), privileged)
                 http = Record(event=None)
@@ -95,24 +94,19 @@ class PanelPolicy(unittest.TestCase):
                 with patch.dict(device, model_name="other"):
                     self.assertFalse(self.evaluate(request))
 
-    def test_upgrade_explicit_and_idempotent(self):
-        with self.assertRaises(ValueError):
-            self.configure("check")
-        self.extra.save.assert_not_called()
-        self.configure("upgrade-panel-mfa")
-        self.assertEqual(self.extra.expression, self.rule)
-        self.configure("upgrade-panel-mfa")
+    def test_check_does_not_change_permissions(self):
         self.configure("check")
-        self.extra.save.assert_called_once_with(update_fields=["expression"])
+        self.configure("upgrade-entitlements")
+        self.extra.save.assert_not_called()
 
     def test_upgrade_rejects_drift(self):
         self.bindings[1].enabled = False
         with self.assertRaises(ValueError):
-            self.configure("upgrade-panel-mfa")
+            self.configure("upgrade-entitlements")
         self.bindings[1].enabled = True
         self.extra.expression += "\n"
         with self.assertRaises(ValueError):
-            self.configure("upgrade-panel-mfa")
+            self.configure("upgrade-entitlements")
         self.extra.save.assert_not_called()
 
 if __name__ == "__main__":

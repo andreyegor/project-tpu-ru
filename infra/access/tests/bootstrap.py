@@ -17,6 +17,7 @@ import django
 import yaml
 from django.conf import settings
 from django.db import connection, connections, models
+from django.utils.timezone import now
 
 MODULES = Path(__file__).resolve().parents[1] / "authentik"
 TARGET = "2147483647"  # synthetic Int boundary, never read operator credentials
@@ -55,6 +56,27 @@ def exercise(directory):
         attributes = models.JSONField()
         is_active = models.BooleanField(default=True)
 
+        def all_groups(self):
+            return self.groups.all()
+
+    class Application(Base):
+        slug = models.TextField()
+        policy_engine_mode = models.TextField(default="all")
+
+    class ApplicationEntitlement(Base):
+        name = models.TextField()
+        app = models.ForeignKey(Application, on_delete=models.CASCADE)
+
+    class PolicyBinding(Base):
+        target = models.ForeignKey(ApplicationEntitlement, related_name="bindings", on_delete=models.CASCADE)
+        group = models.ForeignKey(Group, on_delete=models.CASCADE)
+        order = models.IntegerField(default=0)
+        enabled = models.BooleanField(default=True)
+        dry_run = models.BooleanField(default=False)
+        negate = models.BooleanField(default=False)
+        failure_result = models.BooleanField(default=False)
+        expires = models.DateTimeField(null=True)
+
     class Source(Base):
         id = models.UUIDField(primary_key=True, default=uuid4)
         slug = models.TextField(default="tpu")
@@ -79,10 +101,13 @@ def exercise(directory):
         session_id = models.TextField(unique=True)
 
     with connection.schema_editor() as editor:
-        for cls in (Group, User, Source, Link, TOTPDevice, AuthenticatedSession):
+        for cls in (Group, User, Source, Link, TOTPDevice, AuthenticatedSession,
+                    Application, ApplicationEntitlement, PolicyBinding):
             editor.create_model(cls)
     stub("authentik.stages.authenticator_totp.models", TOTPDevice=TOTPDevice)
-    stub("authentik.core.models", Group=Group, User=User, AuthenticatedSession=AuthenticatedSession,
+    stub("authentik.policies.models", PolicyBinding=PolicyBinding)
+    stub("authentik.core.models", Application=Application, ApplicationEntitlement=ApplicationEntitlement,
+         Group=Group, User=User, AuthenticatedSession=AuthenticatedSession,
          UserTypes=Record(INTERNAL="internal", EXTERNAL="external"))
     stub("authentik.core.sources.stage", PLAN_CONTEXT_SOURCES_CONNECTION="link")
     stub("authentik.events.signals", get_login_event=lambda request: request.event)
@@ -100,6 +125,8 @@ def exercise(directory):
     os.environ["INITIAL_ADMIN_TPU_USER_ID"] = TARGET
     os.environ["INITIAL_ADMIN_TPU_UNTIL"] = str(int(time.time()) + 1200)
     sys.path.insert(0, str(MODULES))
+    import entitlements
+    sys.modules["data.entitlements"] = entitlements
     import tpu_bootstrap as hook
     import user_settings
     sys.modules["data.tpu_bootstrap"] = hook
@@ -214,19 +241,51 @@ def exercise(directory):
         exec("def check(request):\n" + indent(code, "    "), scope)
         return scope["check"](Record(user=user, http_request=request))
 
+    app = Application.objects.create(slug=entitlements.GATEWAY)
+    terminal, developer, analyst, _ = [Group.objects.create(name="tpu-dev-" + role)
+                                       for role in ("terminal", "developers", "analysts", "testers")]
+    entitlements.initialize()
     assert evaluate("tpu-dev-admission")
-    assert evaluate("tpu-dev-profile") == {"preferred_username": TARGET, "groups": [team.name]}
+    profile = evaluate("tpu-dev-profile")
+    assert profile["preferred_username"] == TARGET
+    assert set(profile["groups"]) == (entitlements.BASIC | entitlements.PANELS | {"dev.entry"}) - {"terminal.access"}
     assert evaluate("tpu-dev-komodo-access") and evaluate("tpu-dev-pgadmin-access")
-    terminal = Group.objects.create(name="tpu-dev-terminal")
     user.groups.add(terminal)
-    assert evaluate("tpu-dev-profile")["groups"] == [team.name, terminal.name]
+    assert "terminal.access" in evaluate("tpu-dev-profile")["groups"]
     user.groups.remove(team)
     assert not evaluate("tpu-dev-admission") and not evaluate("tpu-dev-profile")["groups"]
     assert not evaluate("tpu-dev-komodo-access") and not evaluate("tpu-dev-pgadmin-access")
-    developer = Group.objects.create(name="tpu-dev-developers")
+    user.groups.add(analyst)
+    assert not entitlements.needs_panel_otp(user)
+    assert entitlements.rights(user) == entitlements.BASIC
+    grant = PolicyBinding.objects.create(group=analyst, target=ApplicationEntitlement.objects.get(
+        app=app, name="database.access"))
+    assert evaluate("tpu-dev-pgadmin-access") and entitlements.needs_panel_otp(user)
+    for field in ("negate", "dry_run", "enabled", "expires"):
+        original = getattr(grant, field)
+        setattr(grant, field, now() if field == "expires" else not original)
+        grant.save()
+        assert not evaluate("tpu-dev-pgadmin-access")
+        setattr(grant, field, original)
+    grant.delete()
+    assert not evaluate("tpu-dev-pgadmin-access")
+    user.groups.remove(analyst)
     user.groups.add(developer)
-    assert not evaluate("tpu-dev-komodo-access") and evaluate("tpu-dev-pgadmin-access")
-    assert evaluate("tpu-dev-profile")["groups"] == [developer.name]
+    assert evaluate("tpu-dev-komodo-access") and evaluate("tpu-dev-pgadmin-access")
+    assert entitlements.rights(user) == entitlements.BASIC | {"deploy.read", "logs.read", "database.access"}
+    PolicyBinding.objects.get(target__name="deploy.read", group=developer).delete()
+    try:
+        entitlements.initialize()
+        raise AssertionError("Reinstall should not overwrite assignments")
+    except ValueError:
+        pass
+    assert not evaluate("tpu-dev-komodo-access")
+    other = Application.objects.create(slug="other")
+    PolicyBinding.objects.create(group=developer, target=ApplicationEntitlement.objects.create(
+        app=other, name="deploy.read"))
+    PolicyBinding.objects.create(group=developer, target=ApplicationEntitlement.objects.get(
+        app=app, name="deploy.execute"))
+    assert not evaluate("tpu-dev-komodo-access") and "deploy.execute" not in entitlements.rights(user)
     user.groups.add(team)
     user.groups.remove(developer, terminal)
     assert evaluate("admin-otp")
@@ -246,7 +305,7 @@ def exercise(directory):
     stages.clear()
     user_settings._on_tpu_login(None, request, user)
     assert not stages and hook.already_granted()
-    print("Bootstrap: identity, deadline, OTP, rollback, concurrency, claims, session revocation OK")
+    print("Bootstrap: identity, deadline, OTP, rollback, concurrency, entitlements, claims, revocation OK")
 
 
 if __name__ == "__main__":
