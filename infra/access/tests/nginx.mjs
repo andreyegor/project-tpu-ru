@@ -27,6 +27,7 @@ for (const port of [4180, 8080, 8081, 8082, 8083, 8084, 9000, 9090, 9120]) {
       if (req.url === '/docs-file/openapi.yaml') return res.end('openapi: test')
       return res.end((req.url.startsWith('/assets/') ? 'asset-' : 'index-') + (req.headers.host === host ? 'frontend' : 'admin'))
     }
+    if (port === 8081) res.setHeader('Referrer-Policy', 'no-referrer')
     if (port === 9120) {
       res.setHeader('Access-Control-Allow-Origin', '*')
     }
@@ -195,6 +196,18 @@ assert.equal(calls.at(-1).path, '/auth/oidc/callback?code=test')
 await check(host, '/database/oauth2/authorize', 202, 200, { ...developer, cookie: all })
 assert.equal(calls.at(-1).headers.cookie, 'dev_pgadmin=postgres')
 assert.equal(calls.at(-1).headers['x-script-name'], '/database')
+const page = await check(host, '/database/browser/', 202, 200, developer)
+assert.equal(page.headers['referrer-policy'], 'same-origin')
+const referer = 'https://' + host + '/database/browser/'
+await check(host, '/database/preferences/', 202, 200, {
+  ...developer, cookie: all, headers: { referer, 'X-pgA-CSRFToken': 'sample' }
+})
+assert.equal(calls.at(-1).headers.referer, referer)
+assert.equal(calls.at(-1).headers['x-pga-csrftoken'], 'sample')
+for (const path of ['/', '/logs/', '/deploy/']) {
+  const other = await check(host, path, 202, 200, admin)
+  assert.equal(other.headers['referrer-policy'], 'no-referrer')
+}
 await check(host, '/deploy/terminal/', 202, 403, admin)
 await check(host, '/deploy/terminal/ws', 202, 403, developer)
 await check(host, '/deploy/terminal/', 202, 200, { group: 'tpu-dev-terminal', content: 'service-9090' })
