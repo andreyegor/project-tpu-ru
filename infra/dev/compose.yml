@@ -1,0 +1,202 @@
+name: dev-backend
+
+x-logging: &log-rotation
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    logging: *log-rotation
+    networks: [default, database]
+    image: ghcr.io/andreyegor/project-tpu-ru/dev-postgres@${POSTGRES_DIGEST:?Set POSTGRES_DIGEST}
+    restart: always
+    volumes:
+      - pg-data:/var/lib/postgresql
+    environment:
+      POSTGRES_USER: docker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: mydb
+      APP_DB_PASSWORD_URLENCODED: ${APP_DB_PASSWORD_URLENCODED:?Set APP_DB_PASSWORD_URLENCODED}
+    command: ["postgres", "-c", "shared_preload_libraries=pg_cron", "-c", "cron.database_name=mydb"]
+    expose:
+      - 5432
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "docker", "-d", "mydb"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  pgadmin:
+    logging: *log-rotation
+    image: dpage/pgadmin4:9.20
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:?Set PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:?Set PGADMIN_DEFAULT_PASSWORD}
+      PGADMIN_CLIENT_ID: ${PGADMIN_CLIENT_ID:?Set PGADMIN_CLIENT_ID}
+      PGADMIN_CLIENT_SECRET: ${PGADMIN_CLIENT_SECRET:?Set PGADMIN_CLIENT_SECRET}
+    extra_hosts:
+      - devproject.red.tpu.ru:host-gateway
+    configs:
+      - source: pgadmin-config
+        target: /pgadmin4/config_local.py
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+    networks: [database]
+
+  meilisearch:
+    logging: *log-rotation
+    image: getmeili/meilisearch:v1.15.2
+    restart: always
+    expose:
+      - 7700
+    volumes:
+      - meili-data:/meili_data
+    environment:
+      MEILI_MASTER_KEY: ${MEILISEARCH_API_KEY:?Set MEILISEARCH_API_KEY}
+      MEILI_ENV: production
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:7700/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  sentence-transformer:
+    logging: *log-rotation
+    image: michaelf34/infinity:0.0.77-cpu
+    platform: linux/amd64
+    restart: always
+    command: ["v2", "--model-id", "cointegrated/rubert-tiny2", "--port", "7997", "--engine", "torch", "--no-model-warmup"]
+    expose:
+      - 7997
+    volumes:
+      - infinity-cache:/app/.cache
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:7997/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20m
+
+  backend:
+    logging: *log-rotation
+    image: ghcr.io/andreyegor/project-tpu-ru/dev-backend@${BACKEND_DIGEST:?Set BACKEND_DIGEST}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "5", "-O", "/dev/null", "http://127.0.0.1:8080/api/sprints/current"]
+      interval: 10s
+      start_period: 90s
+      timeout: 8s
+      retries: 12
+    user: "10001:10001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      meilisearch:
+        condition: service_healthy
+      sentence-transformer:
+        condition: service_healthy
+    restart: always
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      JDBC_DATABASE_URL: "jdbc:postgresql://postgres:5432/mydb?user=project_app&password=${APP_DB_PASSWORD_URLENCODED:?Set APP_DB_PASSWORD_URLENCODED}"
+      TOKENS_SECRET_KEY: ${TOKENS_SECRET_KEY:?Set TOKENS_SECRET_KEY}
+      TOKENS_ENCRYPTION_KEY: ${TOKENS_ENCRYPTION_KEY:?Set TOKENS_ENCRYPTION_KEY}
+      TPU_API_DOMAIN: https://api.tpu.ru
+      TPU_API_KEY: ${TPU_API_KEY:?Set TPU_API_KEY}
+      TPU_OAUTH_DOMAIN: https://oauth.tpu.ru
+      TPU_OAUTH_CLIENT_ID: ${TPU_OAUTH_CLIENT_ID:?Set TPU_OAUTH_CLIENT_ID}
+      TPU_OAUTH_CLIENT_SECRET: ${TPU_OAUTH_CLIENT_SECRET:?Set TPU_OAUTH_CLIENT_SECRET}
+      TPU_OAUTH_REDIRECT_URI: https://devproject.red.tpu.ru
+      MEILISEARCH_HOST: http://meilisearch:7700
+      MEILISEARCH_API_KEY: ${MEILISEARCH_API_KEY:?Set MEILISEARCH_API_KEY}
+      INFINITY_HOST: http://sentence-transformer:7997
+      UPLOAD_DIR: /app/uploads
+      PUBLIC_BASE_URL: https://devproject.red.tpu.ru
+    volumes:
+      - backend-uploads:/app/uploads
+
+  web:
+    logging: *log-rotation
+    image: ghcr.io/andreyegor/project-tpu-ru/dev-web@${WEB_DIGEST:?Set WEB_DIGEST}
+    ports:
+      - "127.0.0.1:8084:80"
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          wget -q -O /dev/null http://127.0.0.1/ &&
+          wget -q -O /dev/null --header='Host: adm.devproject.red.tpu.ru' http://127.0.0.1/ &&
+          wget -q -O /dev/null http://127.0.0.1/docs-file/openapi.yaml
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  scalar:
+    logging: *log-rotation
+    image: scalarapi/api-reference:0.6.41
+    ports:
+      - "127.0.0.1:8082:8080"
+    environment:
+      BASE_PATH: /docs
+      API_REFERENCE_CONFIG: '{"sources":[{"url":"/docs-file/openapi.yaml"}]}'
+    restart: always
+
+  socket-proxy:
+    logging: *log-rotation
+    image: wollomatic/socket-proxy:1.14.0
+    networks: [logs]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      SP_LISTENIP: 0.0.0.0
+      SP_ALLOWFROM: dozzle
+      SP_ALLOW_HEAD: /_ping
+      SP_ALLOW_GET: '/(v[0-9]+[.][0-9]+/)?(_ping|version|info|events|containers/json|containers/[a-f0-9]{12,64}/(logs|stats))'
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  dozzle:
+    depends_on: [socket-proxy]
+    logging: *log-rotation
+    image: amir20/dozzle:v11.6.5
+    restart: always
+    ports:
+      - "127.0.0.1:8083:8080"
+    environment:
+      DOZZLE_REMOTE_HOST: tcp://socket-proxy:2375
+      DOZZLE_BASE: /logs
+      DOZZLE_FILTER: "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME}"
+      DOZZLE_AUTH_PROVIDER: forward-proxy
+      DOZZLE_AUTH_LOGOUT_URL: /oauth2/panel-exit
+      DOZZLE_NO_ANALYTICS: "true"
+      DOZZLE_ENABLE_ACTIONS: "false"
+      DOZZLE_ENABLE_SHELL: "false"
+    networks: [logs, logs-ui]
+    volumes:
+      - dozzle-data:/data
+
+networks:
+  database:
+  logs:
+    internal: true
+  logs-ui:
+
+configs:
+  pgadmin-config:
+    file: ./pgadmin.py
+
+volumes:
+  pg-data:
+  pgadmin-data:
+  meili-data:
+  infinity-cache:
+  backend-uploads:
+  dozzle-data:
