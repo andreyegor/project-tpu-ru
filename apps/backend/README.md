@@ -5,6 +5,10 @@
 в PostgreSQL и обновляет поисковый индекс. [Правила предметной области](../../docs/domain.md)
 описывают путь от заявки в команду до начисления баллов.
 
+При автоматическом старте проекта сервер проверяет занятые места в команде.
+Если участников нет, проект получает статус `NotImplemented`, а ожидающие
+заявки и приглашения закрываются в той же транзакции.
+
 ## Документация бэкенда
 
 | Если нужно | Где искать |
@@ -40,6 +44,12 @@ curl -fsS "http://127.0.0.1:${BACKEND_PORT:-8080}/api/sprints/current"
 | Все тесты Scala | `make test-backend` |
 | Только [ProjectServiceSpec](src/test/scala/ru/tpu/project/core/service/project/ProjectServiceSpec.scala) | `(cd apps/backend && sbt "testOnly *ProjectServiceSpec")` |
 | После правок HTTP-контракта | `make generate-api` и [проверка обоих клиентов](../../docs/development.md#изменение-api) |
+
+Для проверки автоматического старта на PostgreSQL передайте в `make test-backend`
+переменную окружения `TEST_POSTGRES_URL` с JDBC-адресом локальной тестовой базы.
+[AdvanceProjectStatusJobSpec](src/test/scala/ru/tpu/project/core/job/AdvanceProjectStatusJobSpec.scala)
+создаёт временные таблицы в одном соединении. Без адреса пропускается только
+этот интеграционный тест.
 
 Генерация требует установленных зависимостей pnpm (`make install`). Она обновляет
 [OpenAPI](../../contracts/openapi.yaml) и [типы TypeScript](../../packages/api-client/src/schema.ts).

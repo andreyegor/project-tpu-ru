@@ -48,7 +48,8 @@
 | `Pending` → `NeedsRework` или `Rejected` | Возврат на доработку или отказ с обязательным комментарием |
 | `NeedsRework` → `Pending` | Повторная отправка на проверку |
 | `Recruiting` → `RecruitmentCompleted` | Наступил срок первой контрольной точки |
-| `RecruitmentCompleted` → `InProgress` | Наступил срок второй контрольной точки |
+| `RecruitmentCompleted` → `InProgress` | Наступил срок второй контрольной точки и хотя бы одно место в команде занято |
+| `RecruitmentCompleted` → `NotImplemented` | Наступил срок второй контрольной точки, все места свободны. Ожидающие заявки и приглашения получают статус `Closed` |
 | `InProgress` → `Completed` | Наступил срок последней контрольной точки |
 | `Recruiting`, `RecruitmentCompleted`, `InProgress` или `Completed` → `NotImplemented` | Пользователь с правом `CanNotImplementAnyProject` отмечает проект как нереализованный |
 

@@ -774,6 +774,43 @@ object ProjectDoobie:
 
         runDoobie(query)
 
+      override def startOrMarkNotImplemented(id: ProjectId): EitherT[F, RepositoryError, Unit] =
+        val program = for
+          // Approval locks the role before inserting a participant.
+          _ <- sql"""
+            SELECT 1 FROM project_roles WHERE project_id = ${id.value} ORDER BY role_id FOR UPDATE
+          """.query[Int].to[List]
+          hasParticipants <- sql"""
+            SELECT EXISTS (
+              SELECT 1 FROM project_roles r JOIN project_role_places p ON p.role_id = r.role_id
+              WHERE r.project_id = ${id.value}
+            )
+          """.query[Boolean].unique
+          target = if hasParticipants then ProjectStatus.InProgress else ProjectStatus.NotImplemented
+          updated <- sql"""
+            UPDATE projects
+            SET status_id = (SELECT status_id FROM project_statuses_catalog WHERE status_name = ${target.toString})
+            WHERE project_id = ${id.value}
+              AND status_id = (
+                SELECT status_id FROM project_statuses_catalog WHERE status_name = ${ProjectStatus.RecruitmentCompleted.toString}
+              )
+          """.update.run
+          _ <- sql"""
+            UPDATE project_role_applications a
+            SET application_status_id = (
+              SELECT application_status_id FROM project_role_applications_statuses_catalog
+              WHERE application_status_name = ${ProjectRoleApplicationStatus.Closed.name}
+            )
+            FROM project_roles r
+            WHERE r.project_id = ${id.value} AND a.role_id = r.role_id
+              AND a.application_status_id = (
+                SELECT application_status_id FROM project_role_applications_statuses_catalog
+                WHERE application_status_name = ${ProjectRoleApplicationStatus.Pending.name}
+              )
+          """.update.run.whenA(updated == 1 && !hasParticipants)
+        yield ()
+        runDoobie(program)
+
       override def updateStatus(
         id: ProjectId,
         status: ProjectStatus,
