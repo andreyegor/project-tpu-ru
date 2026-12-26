@@ -775,19 +775,20 @@ object ProjectDoobie:
         runDoobie(query)
 
       override def startOrMarkNotImplemented(id: ProjectId): EitherT[F, RepositoryError, Unit] =
-        val program = for
-          // Approval locks the role before inserting a participant.
-          _ <- sql"""
+        val program =
+          for
+            // Approval locks the role before inserting a participant.
+            _ <- sql"""
             SELECT 1 FROM project_roles WHERE project_id = ${id.value} ORDER BY role_id FOR UPDATE
           """.query[Int].to[List]
-          hasParticipants <- sql"""
+            hasParticipants <- sql"""
             SELECT EXISTS (
               SELECT 1 FROM project_roles r JOIN project_role_places p ON p.role_id = r.role_id
               WHERE r.project_id = ${id.value}
             )
           """.query[Boolean].unique
-          target = if hasParticipants then ProjectStatus.InProgress else ProjectStatus.NotImplemented
-          updated <- sql"""
+            target = if hasParticipants then ProjectStatus.InProgress else ProjectStatus.NotImplemented
+            updated <- sql"""
             UPDATE projects
             SET status_id = (SELECT status_id FROM project_statuses_catalog WHERE status_name = ${target.toString})
             WHERE project_id = ${id.value}
@@ -795,7 +796,7 @@ object ProjectDoobie:
                 SELECT status_id FROM project_statuses_catalog WHERE status_name = ${ProjectStatus.RecruitmentCompleted.toString}
               )
           """.update.run
-          _ <- sql"""
+            _ <- sql"""
             UPDATE project_role_applications a
             SET application_status_id = (
               SELECT application_status_id FROM project_role_applications_statuses_catalog
@@ -808,7 +809,7 @@ object ProjectDoobie:
                 WHERE application_status_name = ${ProjectRoleApplicationStatus.Pending.name}
               )
           """.update.run.whenA(updated == 1 && !hasParticipants)
-        yield ()
+          yield ()
         runDoobie(program)
 
       override def updateStatus(
