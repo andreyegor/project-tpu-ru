@@ -12,13 +12,13 @@ import org.typelevel.log4cats.slf4j.Slf4jLogger
 import java.time.Instant
 import java.time.LocalDate.now
 
-import ru.tpu.project.core.algebra.repository.application.PendingRoleApplications
 import ru.tpu.project.core.algebra.client.search.IndexStats
 import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
 import ru.tpu.project.core.algebra.client.search.ProjectSearchResult
 import ru.tpu.project.core.algebra.repository.application.ApplicationRepository
 import ru.tpu.project.core.algebra.repository.application.FindUserApplicationsResult
+import ru.tpu.project.core.algebra.repository.application.PendingRoleApplications
 import ru.tpu.project.core.algebra.repository.like.LikeRepository
 import ru.tpu.project.core.algebra.repository.platform.PlatformRepository
 import ru.tpu.project.core.algebra.repository.project.CreateProjectPayload

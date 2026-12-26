@@ -10,9 +10,9 @@ import doobie.util.fragment.Fragment
 
 import java.time.Instant
 
-import ru.tpu.project.core.algebra.repository.application.PendingRoleApplications
 import ru.tpu.project.core.algebra.repository.application.ApplicationRepository
 import ru.tpu.project.core.algebra.repository.application.FindUserApplicationsResult
+import ru.tpu.project.core.algebra.repository.application.PendingRoleApplications
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.ProjectStatus
