@@ -10,6 +10,7 @@ import doobie.util.fragment.Fragment
 
 import java.time.Instant
 
+import ru.tpu.project.core.algebra.repository.application.PendingRoleApplications
 import ru.tpu.project.core.algebra.repository.application.ApplicationRepository
 import ru.tpu.project.core.algebra.repository.application.FindUserApplicationsResult
 import ru.tpu.project.core.domain.error.RepositoryError
@@ -286,24 +287,27 @@ object ApplicationDoobie:
         """.query[String].to[List].map(_.map(ProjectId.unsafe))
         runDoobie(query)
 
-      override def countApplicantsByRole(projectId: ProjectId): EitherT[F, RepositoryError, Map[ProjectRoleId, Int]] =
+      override def pendingByRole(
+        projectId: ProjectId,
+        callerId: Option[UserId]
+      ): EitherT[F, RepositoryError, Map[ProjectRoleId, PendingRoleApplications]] =
+        val application = ProjectRoleApplicationType.Application.name
+        val invitation = ProjectRoleApplicationType.Invitation.name
         val query = sql"""
-          SELECT a.role_id, COUNT(a.application_id)
+          SELECT a.role_id,
+                 COUNT(*) FILTER (WHERE t.application_type_name = $application),
+                 COUNT(*) FILTER (WHERE t.application_type_name = $application AND a.user_id = $callerId) > 0,
+                 COUNT(*) FILTER (WHERE t.application_type_name = $invitation AND a.user_id = $callerId) > 0
           FROM project_role_applications a
           JOIN project_roles pr ON a.role_id = pr.role_id
+          JOIN project_role_applications_statuses_catalog s ON s.application_status_id = a.application_status_id
+          JOIN project_role_application_types_catalog t ON t.application_type_id = a.application_type_id
           WHERE pr.project_id = ${projectId.value}
+            AND s.application_status_name = ${ProjectRoleApplicationStatus.Pending.name}
           GROUP BY a.role_id
-        """.query[(String, Int)].to[List].map(_.map { case (rId, cnt) => ProjectRoleId.unsafe(rId) -> cnt }.toMap)
-        runDoobie(query)
-
-      override def findAppliedRoleIds(userId: UserId, projectId: ProjectId): EitherT[F, RepositoryError, Set[ProjectRoleId]] =
-        val query = sql"""
-          SELECT DISTINCT a.role_id
-          FROM project_role_applications a
-          JOIN project_roles pr ON a.role_id = pr.role_id
-          WHERE a.user_id = ${userId.value}
-            AND pr.project_id = ${projectId.value}
-        """.query[String].to[List].map(_.map(ProjectRoleId.unsafe).toSet)
+        """.query[(String, PendingRoleApplications)].to[List].map(_.map { case (id, pending) =>
+          ProjectRoleId.unsafe(id) -> pending
+        }.toMap)
         runDoobie(query)
 
       override def findAsOwner(
