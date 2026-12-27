@@ -6042,9 +6042,11 @@ components:
           items:
             $ref: '#/components/schemas/UserRoleTypeSkillIds'
         messengers:
-          $ref: '#/components/schemas/UserMessengers'
+          $ref: '#/components/schemas/UserMessengersPatch'
         portfolioLink:
-          type: string
+          type:
+          - string
+          - 'null'
         interests:
           type: string
     UpdateProfilePictureRequest:
@@ -6231,6 +6233,20 @@ components:
           type: string
         vk:
           type: string
+        element:
+          type: string
+    UserMessengersPatch:
+      title: UserMessengersPatch
+      type: object
+      properties:
+        telegram:
+          type:
+          - string
+          - 'null'
+        vk:
+          type:
+          - string
+          - 'null'
         element:
           type: string
     UserMeta:

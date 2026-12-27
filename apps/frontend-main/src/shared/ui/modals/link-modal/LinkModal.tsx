@@ -12,6 +12,8 @@ type LinkModalProps = {
   typeLink: string
 }
 
+const ignoreClose = () => undefined
+
 const formatSocialLink = (input: string): string => {
   if (!input) return '';
   if (input === '@') return '@';
@@ -86,7 +88,7 @@ export function LinkModal({ isOpen, onClose, onSubmit, onDelete, firstValue = ''
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose}>
+    <Modal isOpen={isOpen} onClose={isPending ? ignoreClose : onClose}>
       <Modal.SpecialBlock>
         <div className={styles.header}>
           <h3>
@@ -95,6 +97,7 @@ export function LinkModal({ isOpen, onClose, onSubmit, onDelete, firstValue = ''
           {
             <DeleteButton
               onClick={() => void handleDelete()}
+              disabled={isPending}
               textButton={'Удалить'}
             />
           }
@@ -123,6 +126,7 @@ export function LinkModal({ isOpen, onClose, onSubmit, onDelete, firstValue = ''
         <div className={styles.buttonContainer}>
           <GreyButton
             onClick={onClose}
+            disabled={isPending}
             textButton={'Отмена'}
           />
           <FilledButton

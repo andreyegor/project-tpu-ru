@@ -15,6 +15,7 @@ import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.session.SessionAccessToken
 import ru.tpu.project.core.domain.user.UserId
+import ru.tpu.project.core.domain.user.UserMessengersPatch
 import ru.tpu.project.core.domain.user.roles.Role
 import ru.tpu.project.core.domain.user.roles.admin.Admin
 import ru.tpu.project.core.domain.user.roles.curator.Curator
@@ -62,6 +63,13 @@ object UserRoutes:
     .in("me")
     .out(jsonBody[UserResponse].description("Профиль текущего пользователя. Поле roles содержит структуры разных ролей."))
     .errorOut(getMeErrorOutput)
+
+  private given Schema[UserMessengersPatch] = Schema.derived[UserMessengersPatch]
+    .modify(_.telegram)(_.nullable)
+    .modify(_.vk)(_.nullable)
+
+  private given Schema[UpdateProfileMetaRequest] = Schema.derived[UpdateProfileMetaRequest]
+    .modify(_.portfolioLink)(_.nullable)
 
   private val updateProfileAuthedEndpoint = endpoint.patch
     .in("users")
