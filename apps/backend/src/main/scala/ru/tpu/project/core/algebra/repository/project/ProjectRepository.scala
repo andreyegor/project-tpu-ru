@@ -39,6 +39,8 @@ trait ProjectRepository[F[_]]:
 
   def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]): EitherT[F, RepositoryError, Map[ProjectRoleId, Int]]
 
+  def startOrMarkNotImplemented(id: ProjectId): EitherT[F, RepositoryError, Unit]
+
   def updateStatus(
     id: ProjectId,
     status: ProjectStatus,

@@ -32,7 +32,7 @@ object AdvanceProjectStatusJob:
           case ProjectStatus.Recruiting if deadline(0) =>
             projectRepo.updateStatus(snapshot.id, ProjectStatus.RecruitmentCompleted, None, None).leftWiden[AppError]
           case ProjectStatus.RecruitmentCompleted if deadline(1) =>
-            projectRepo.updateStatus(snapshot.id, ProjectStatus.InProgress, None, None).leftWiden[AppError]
+            projectRepo.startOrMarkNotImplemented(snapshot.id).leftWiden[AppError]
           case ProjectStatus.InProgress if deadline(checkpoints.length - 1) =>
             projectRepo.updateStatus(snapshot.id, ProjectStatus.Completed, None, None).leftWiden[AppError]
           case _ => EitherT.rightT[F, AppError](())
