@@ -1,3 +1,5 @@
+import type { components } from '@tpu/api-client'
+
 export type {
   AuthStatusResponse,
   GetUsersRequest,
@@ -10,17 +12,4 @@ export interface RoleTypeDto {
   name: string;
 }
 
-export interface UpdateProfileMetaRequest {
-  bio?: string;
-  interests?: string;
-  messengers?: {
-    element?: string | null;
-    telegram?: string | null;
-    vk?: string | null;
-  };
-  portfolioLink?: string | null;
-  skills?: {
-    roleTypeId: string;
-    skillIds: string[];
-  }[];
-}
+export type UpdateProfileMetaRequest = components['schemas']['UpdateProfileMetaRequest']

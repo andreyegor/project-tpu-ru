@@ -1737,8 +1737,8 @@ export interface components {
         UpdateProfileMetaRequest: {
             bio?: string;
             skills?: components["schemas"]["UserRoleTypeSkillIds"][];
-            messengers?: components["schemas"]["UserMessengers"];
-            portfolioLink?: string;
+            messengers?: components["schemas"]["UserMessengersPatch"];
+            portfolioLink?: string | null;
             interests?: string;
         };
         /** UpdateProfilePictureRequest */
@@ -1821,6 +1821,12 @@ export interface components {
         UserMessengers: {
             telegram?: string;
             vk?: string;
+            element?: string;
+        };
+        /** UserMessengersPatch */
+        UserMessengersPatch: {
+            telegram?: string | null;
+            vk?: string | null;
             element?: string;
         };
         /** UserMeta */
