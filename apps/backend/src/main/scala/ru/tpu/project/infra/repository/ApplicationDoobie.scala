@@ -30,10 +30,11 @@ object ApplicationDoobie:
 
       override def submit(application: ProjectRoleApplication): EitherT[F, RepositoryError, ApplicationDecision] =
         val studentId = application.studentID
-        val program = for
-          // Serialize submissions across all projects before reading this student's pending roles.
-          _ <- sql"SELECT 1 FROM users WHERE user_id = $studentId FOR NO KEY UPDATE".query[Int].unique
-          pending <- sql"""
+        val program =
+          for
+            // Serialize submissions across all projects before reading this student's pending roles.
+            _ <- sql"SELECT 1 FROM users WHERE user_id = $studentId FOR NO KEY UPDATE".query[Int].unique
+            pending <- sql"""
             SELECT DISTINCT ON (a.role_id) a.role_id, pr.project_id, a.application_id
             FROM project_role_applications a
             JOIN project_roles pr ON pr.role_id = a.role_id
@@ -44,9 +45,9 @@ object ApplicationDoobie:
               AND t.application_type_name = ${ProjectRoleApplicationType.Application.name}
             ORDER BY a.role_id, a.created_at, a.application_id
           """.query[(ProjectRoleId, ProjectId, ProjectRoleApplicationId)].to[List]
-          decision = ApplicationDecision.evaluate(application.roleID, application.projectID, pending)
-          _ <- insert(application).whenA(decision == ApplicationDecision.Insert)
-        yield decision
+            decision = ApplicationDecision.evaluate(application.roleID, application.projectID, pending)
+            _ <- insert(application).whenA(decision == ApplicationDecision.Insert)
+          yield decision
         runDoobie(program)
 
       override def createInvitation(application: ProjectRoleApplication): EitherT[F, RepositoryError, Unit] =
