@@ -324,6 +324,12 @@ object ProjectService:
             ValidationError.Invalid("INVALID_STATUS_TRANSITION", s"Cannot transition project status from ${project.status} to $status as ${user.meta.firstName}, ${user.meta.lastName}, (${user.userId})"): AppError
           )
 
+          _ <- EitherT.cond[F](
+            status != ProjectStatus.Recruiting || project.roles.exists(role => role.places.size < role.placesCount),
+            (),
+            ValidationError.Invalid("NO_FREE_ROLE_PLACES", "Для открытия набора в списке ролей (roles) нужна хотя бы одна роль со свободным местом."): AppError
+          )
+
           nowOpt <- if status == ProjectStatus.Recruiting then
             EitherT.liftF(Clock[F].realTimeInstant).map(Some(_))
           else

@@ -295,11 +295,12 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
         assert(err.getMessage.contains("customCheckpoints"), s"Expected customCheckpoints error, got: $err")
       case other => fail(s"Expected DecodingFailure for missing customCheckpoints, got: $other")
 
-  test("createProject should assemble project with Pending status, roles, and save it"):
+  test("createProject should save Pending projects with or without roles"):
+    var savedRoles = List.empty[Int]
     val mockProjectRepo = new ProjectRepository[IO]:
       override def create(p: CreateProjectPayload): EitherT[IO, RepositoryError, Unit] =
         assertEquals(p.status, ProjectStatus.Pending)
-        assert(p.roles.nonEmpty, "Project must have roles created")
+        savedRoles = p.roles.size :: savedRoles
         assert(p.checkpoints.value.nonEmpty, "Project must have checkpoint")
         assert(p.customCheckpoints.nonEmpty, "Project must have custom checkpoints")
         assertEquals(p.customCheckpoints, createReq.customCheckpoints)
@@ -324,13 +325,11 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
     val service = ProjectService.impl[IO](mockProjectRepo, noopUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
-    val result = service.createProject(managerId, createReq).value.unsafeRunSync()
-
-    result match
-      case Right(project) =>
-        assert(true)
-      case Left(error) =>
-        fail(s"Expected Right(Project), but got Left: $error")
+    val withRoles = service.createProject(managerId, createReq).value.unsafeRunSync()
+    val withoutRoles = service.createProject(managerId, createReq.copy(roles = Set.empty)).value.unsafeRunSync()
+    assert(withRoles.isRight)
+    assert(withoutRoles.isRight)
+    assertEquals(savedRoles, List(0, 1))
 
   test("getProject should fail with PROJECT_NOT_FOUND if missing"):
     val mockProjectRepo = new ProjectRepository[IO]:
@@ -612,7 +611,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "PLACES_OCCUPIED")
       case _ => fail("Expected PLACES_OCCUPIED")
 
-  test("updateProjectStatus should succeed when user is admin, project is Pending and target status is Recruiting"):
+  test("updateProjectStatus should open recruitment only after a role has a free place"):
     val adminId = UserId(99)
     val adminUser = User(
       userId = adminId,
@@ -651,16 +650,15 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
     var updatedStatus: Option[ProjectStatus] = None
-    var updateCalled = false
+    var project = existingProject.copy(roles = Set.empty)
 
     val repoMock = new ProjectRepository[IO]:
-      override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
+      override def find(id: ProjectId) = EitherT.pure(Some(project))
       override def findTeam(id: ProjectId) = ???
       override def findMany(ids: List[ProjectId]) = ???
       override def findAllIds() = ???
       override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) =
         updatedStatus = Some(status)
-        updateCalled = true
         EitherT.pure(())
       override def create(p: CreateProjectPayload) = ???
       override def delete(id: ProjectId) = ???
@@ -678,10 +676,25 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
     val service = ProjectService.impl[IO](repoMock, mockUserRepo, mockCaps, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
-    val result = service.updateProjectStatus(adminId, testProjectId, ProjectStatus.Recruiting, None).value.unsafeRunSync()
+    def recruit() = service.updateProjectStatus(adminId, testProjectId, ProjectStatus.Recruiting, None).value.unsafeRunSync()
 
+    def assertRejected(): Unit =
+      recruit() match
+        case Left(ValidationError.Invalid(code, msg)) =>
+          assertEquals(code, "NO_FREE_ROLE_PLACES")
+          assert(msg.contains("roles"))
+        case other => fail(s"Expected a roles validation error, got $other")
+      assertEquals(updatedStatus, None)
+
+    assertRejected()
+    val role = existingProject.roles.head
+    val fullRole = ProjectRole.create(role.roleId, role.roleType, 1, 1, Set(UserId(42)), role.skills).toOption.get
+    project = project.copy(roles = Set(fullRole))
+    assertRejected()
+
+    project = project.copy(roles = existingProject.roles.filterNot(_.roleId == role.roleId) + fullRole)
+    val result = recruit()
     assert(result.isRight)
-    assert(updateCalled)
     assertEquals(updatedStatus, Some(ProjectStatus.Recruiting))
 
   test("updateProjectStatus should fail if transition is not allowed for the current project status"):
