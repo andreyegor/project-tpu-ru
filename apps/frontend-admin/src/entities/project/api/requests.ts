@@ -165,12 +165,13 @@ export async function getUserProjects(
   }
 
   let projects = Array.from(map.values())
-  const q = (filters.query ?? '').trim().toLowerCase()
+  const searchText = (filters.query ?? '').trim()
+  const q = searchText.toLowerCase()
   if (q) {
     projects = projects.filter(
       p =>
         p.meta.title.toLowerCase().includes(q) ||
-        p.id.toLowerCase().includes(q) ||
+        p.id === searchText ||
         p.primaryTag.name.toLowerCase().includes(q)
     )
   }

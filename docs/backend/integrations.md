@@ -53,9 +53,9 @@ curl -q -fsS -G "http://127.0.0.1:${BACKEND_PORT:-8080}/api/projects" \
   Задача сохраняет векторы в PostgreSQL и передаёт документы проектов в Meilisearch.
   При наличии обоих векторов используется их покомпонентное среднее.
 
-При `sort=relevance` [ProjectService](../../apps/backend/src/main/scala/ru/tpu/project/core/service/project/ProjectService.scala)
+При `sort=relevance` и пустом или пробельном `q` [ProjectService](../../apps/backend/src/main/scala/ru/tpu/project/core/service/project/ProjectService.scala)
 загружает вектор вошедшего пользователя. Если он есть, клиент поиска включает
-гибридный поиск с `semanticRatio=0.5`. Для гостя, сортировки по дате и при
+гибридный поиск с `semanticRatio=0.5`. При текстовом запросе, для гостя, при сортировке по дате и при
 отсутствии вектора запрос обходится без гибридного режима.
 Значение `roles[].relevance` в [ответе](../../apps/backend/src/main/scala/ru/tpu/project/core/service/project/ProjectRoleView.scala)
 сервис считает отдельно по навыкам. Например, совпадение двух навыков из трёх

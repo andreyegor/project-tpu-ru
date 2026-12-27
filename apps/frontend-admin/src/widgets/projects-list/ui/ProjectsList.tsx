@@ -56,7 +56,7 @@ const ProjectsList = () => {
       : undefined
 
   const { data, isSuccess, isLoading, isError } = useProjectsByName({
-    query: query.toLowerCase(),
+    query,
     offset,
     limit,
     status: effectiveStatus,
