@@ -5,6 +5,7 @@ import cats.data.EitherT
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
+import ru.tpu.project.core.domain.project.role.application.ApplicationDecision
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplication
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationId
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationStatus
@@ -12,7 +13,9 @@ import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicatio
 import ru.tpu.project.core.domain.user.UserId
 
 trait ApplicationRepository[F[_]]:
-  def create(application: ProjectRoleApplication): EitherT[F, RepositoryError, Unit]
+  def submit(application: ProjectRoleApplication): EitherT[F, RepositoryError, ApplicationDecision]
+
+  def createInvitation(application: ProjectRoleApplication): EitherT[F, RepositoryError, Unit]
 
   def findById(id: ProjectRoleApplicationId): EitherT[F, RepositoryError, Option[ProjectRoleApplication]]
 
@@ -58,5 +61,3 @@ trait ApplicationRepository[F[_]]:
   def findAppliedRoleIds(userId: UserId, projectId: ProjectId): EitherT[F, RepositoryError, Set[ProjectRoleId]]
 
   def isAcceptedInOtherProject(userId: UserId, excludeProjectId: ProjectId): EitherT[F, RepositoryError, Boolean]
-
-  def countPendingApplications(userId: UserId): EitherT[F, RepositoryError, Int]

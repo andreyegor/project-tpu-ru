@@ -16,6 +16,7 @@ import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.ProjectStatus
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
+import ru.tpu.project.core.domain.project.role.application.ApplicationDecision
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplication
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationId
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationStatus
@@ -27,23 +28,45 @@ object ApplicationDoobie:
     val runDoobie = RunDoobie.impl[F](xa)
     new ApplicationRepository[F]:
 
-      override def create(application: ProjectRoleApplication): EitherT[F, RepositoryError, Unit] =
-        val query =
-          sql"""
-            INSERT INTO project_role_applications
-              (application_id, role_id, user_id, application_status_id, created_at, application_type_id)
-            VALUES (
-              ${application.applicationID},
-              ${application.roleID},
-              ${application.studentID},
-              (SELECT application_status_id FROM project_role_applications_statuses_catalog
-               WHERE application_status_name = ${application.status.name}),
-              ${application.createdAt},
-              (SELECT application_type_id FROM project_role_application_types_catalog
-               WHERE application_type_name = ${application.applicationType.name})
-            )
-          """.update.run.void
-        runDoobie(query)
+      override def submit(application: ProjectRoleApplication): EitherT[F, RepositoryError, ApplicationDecision] =
+        val studentId = application.studentID
+        val program = for
+          // Serialize submissions across all projects before reading this student's pending roles.
+          _ <- sql"SELECT 1 FROM users WHERE user_id = $studentId FOR NO KEY UPDATE".query[Int].unique
+          pending <- sql"""
+            SELECT DISTINCT ON (a.role_id) a.role_id, pr.project_id, a.application_id
+            FROM project_role_applications a
+            JOIN project_roles pr ON pr.role_id = a.role_id
+            JOIN project_role_applications_statuses_catalog s USING (application_status_id)
+            JOIN project_role_application_types_catalog t USING (application_type_id)
+            WHERE a.user_id = $studentId
+              AND s.application_status_name = ${ProjectRoleApplicationStatus.Pending.name}
+              AND t.application_type_name = ${ProjectRoleApplicationType.Application.name}
+            ORDER BY a.role_id, a.created_at, a.application_id
+          """.query[(ProjectRoleId, ProjectId, ProjectRoleApplicationId)].to[List]
+          decision = ApplicationDecision.evaluate(application.roleID, application.projectID, pending)
+          _ <- insert(application).whenA(decision == ApplicationDecision.Insert)
+        yield decision
+        runDoobie(program)
+
+      override def createInvitation(application: ProjectRoleApplication): EitherT[F, RepositoryError, Unit] =
+        runDoobie(insert(application))
+
+      private def insert(application: ProjectRoleApplication): ConnectionIO[Unit] =
+        sql"""
+          INSERT INTO project_role_applications
+            (application_id, role_id, user_id, application_status_id, created_at, application_type_id)
+          VALUES (
+            ${application.applicationID},
+            ${application.roleID},
+            ${application.studentID},
+            (SELECT application_status_id FROM project_role_applications_statuses_catalog
+             WHERE application_status_name = ${application.status.name}),
+            ${application.createdAt},
+            (SELECT application_type_id FROM project_role_application_types_catalog
+             WHERE application_type_name = ${application.applicationType.name})
+          )
+        """.update.run.void
 
       override def findById(id: ProjectRoleApplicationId): EitherT[F, RepositoryError, Option[ProjectRoleApplication]] =
         val query =
@@ -258,22 +281,6 @@ object ApplicationDoobie:
                 AND sc.status_name NOT IN (${ProjectStatus.Completed.toString}, ${ProjectStatus.NotImplemented.toString})
             )
           """.query[Boolean].unique
-        runDoobie(query)
-
-      override def countPendingApplications(userId: UserId): EitherT[F, RepositoryError, Int] =
-        val query =
-          sql"""
-            SELECT COUNT(*)
-            FROM project_role_applications a
-            JOIN project_role_applications_statuses_catalog s
-              ON a.application_status_id = s.application_status_id
-            WHERE a.user_id = $userId
-              AND s.application_status_name = ${ProjectRoleApplicationStatus.Pending.name}
-              AND a.application_type_id = (
-                SELECT application_type_id FROM project_role_application_types_catalog
-                WHERE application_type_name = ${ProjectRoleApplicationType.Application.name}
-              )
-          """.query[Int].unique
         runDoobie(query)
 
       override def findAllAppliedProjectIds(userId: UserId): EitherT[F, RepositoryError, List[ProjectId]] =

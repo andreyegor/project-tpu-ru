@@ -20,7 +20,9 @@ import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.ProjectStatus
 import ru.tpu.project.core.domain.project.ProjectType
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
+import ru.tpu.project.core.domain.project.role.application.ApplicationDecision
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplication
+import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationId
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationType
 import ru.tpu.project.core.domain.user.User
 import ru.tpu.project.core.domain.user.UserId
@@ -109,7 +111,7 @@ class ApplicationServiceSpec extends CatsEffectSuite, Stubs:
     val projectRepo = stub[ProjectRepository[IO]]
 
     var created: Option[ProjectRoleApplication] = None
-    appRepo.create.returns: app =>
+    appRepo.createInvitation.returns: app =>
       created = Some(app)
       EitherT.pure(())
     projectRepo.getProjectOwnerStatusByRoleId.returnsWith(
@@ -195,7 +197,6 @@ class ApplicationServiceSpec extends CatsEffectSuite, Stubs:
     val appRepo = stub[ApplicationRepository[IO]]
     val projectRepo = stub[ProjectRepository[IO]]
 
-    appRepo.countPendingApplications.returnsWith(EitherT.pure(0))
     projectRepo.getProjectOwnerStatusByRoleId.returnsWith(
       EitherT.pure((ownerId = mentorId, projectId = projectId, status = ProjectStatus.Recruiting, projectType = ProjectType.Real))
     )
@@ -217,3 +218,35 @@ class ApplicationServiceSpec extends CatsEffectSuite, Stubs:
     service.createApplication(studentId, req).value.map:
       case Left(ValidationError.Invalid(code, _)) => assertEquals(code, "WRONG_COURSE")
       case other => fail(s"Expected WRONG_COURSE, got $other")
+
+  test("Repeated submission returns the existing ID even at both limits"):
+    val existing = ProjectRoleApplicationId.random
+    val pending = List((roleId, projectId, existing), (ProjectRoleId.random, projectId, ProjectRoleApplicationId.random)) ++
+      List.fill(3)((ProjectRoleId.random, ProjectId.random, ProjectRoleApplicationId.random))
+    assertEquals(ApplicationDecision.evaluate(roleId, projectId, pending), ApplicationDecision.Existing(existing))
+    assertEquals(ApplicationDecision.evaluate(ProjectRoleId.random, ProjectId.random, pending), ApplicationDecision.GlobalLimit)
+
+  test("Two pending roles per project, cancellation frees a slot"):
+    val pending = List.fill(2)((ProjectRoleId.random, projectId, ProjectRoleApplicationId.random))
+    assertEquals(ApplicationDecision.evaluate(roleId, projectId, pending), ApplicationDecision.ProjectLimit)
+    assertEquals(ApplicationDecision.evaluate(roleId, ProjectId.random, pending), ApplicationDecision.Insert)
+    assertEquals(ApplicationDecision.evaluate(roleId, projectId, pending.tail), ApplicationDecision.Insert)
+
+  test("Service returns the stored application ID on retry"):
+    val appRepo = stub[ApplicationRepository[IO]]
+    val projectRepo = stub[ProjectRepository[IO]]
+    val existing = ProjectRoleApplicationId.random
+    appRepo.submit.returnsWith(EitherT.pure(ApplicationDecision.Existing(existing)))
+    projectRepo.getProjectOwnerStatusByRoleId.returnsWith(
+      EitherT.pure((ownerId = mentorId, projectId = projectId, status = ProjectStatus.Recruiting, projectType = ProjectType.Study))
+    )
+    projectRepo.hasFreeSpots.returnsWith(EitherT.pure(true))
+    val service = ApplicationService.impl[IO](
+      appRepo,
+      projectRepo,
+      userRepoWith(Map(studentId -> makeUser(studentId, Set(studentRole(studentId, Course.First))))),
+      checkCaps(Map(studentId -> Set(UserCapability.CanApplyOnProjectRoles)))
+    )
+    val req = CreateApplicationRequest(roleId, ProjectRoleApplicationType.Application, None)
+    service.createApplication(studentId, req).value.map: result =>
+      assertEquals(result, Right(CreateApplicationResponse(existing)))
