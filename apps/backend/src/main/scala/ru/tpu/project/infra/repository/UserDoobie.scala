@@ -323,21 +323,21 @@ object UserDoobie:
               users <- loadUsersBatch(rows)
             yield FindUserPayload(users, total, offset, limit)
           else
+            val exactId = sql"user_id = ${normalizedQuery.toIntOption}"
+            val searchText = sql"lower(email || ' ' || first_name || ' ' || last_name)"
+            val matches = sql"$exactId OR lower($normalizedQuery) <% $searchText"
             for
               _ <- sql"SET LOCAL pg_trgm.word_similarity_threshold = 0.2".update.run
               total <- sql"""
                 SELECT COUNT(*) FROM users
-                WHERE lower($normalizedQuery) <% lower(email || ' ' || first_name || ' ' || last_name)
+                WHERE $matches
               """.query[Int].unique
               rows <- sql"""
                 SELECT user_id, email, profile_picture, first_name, last_name, patronym, bio, excluded_capabilities,
                        messenger_telegram, messenger_vk, messenger_element, portfolio_link, interests
                 FROM users
-                WHERE lower($normalizedQuery) <% lower(email || ' ' || first_name || ' ' || last_name)
-                ORDER BY word_similarity(
-                  lower($normalizedQuery),
-                  lower(email || ' ' || first_name || ' ' || last_name)
-                ) DESC, user_id
+                WHERE $matches
+                ORDER BY ($exactId) DESC, word_similarity(lower($normalizedQuery), $searchText) DESC, user_id
                 LIMIT $limit
                 OFFSET $offset
               """.query[UserRow].to[List]
