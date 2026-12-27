@@ -15,6 +15,7 @@ import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.ProjectStatus
 import ru.tpu.project.core.domain.project.ProjectType
+import ru.tpu.project.core.domain.project.role.application.ApplicationDecision
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplication
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationId
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationStatus
@@ -59,14 +60,6 @@ object ApplicationService:
               student <- EitherT.fromOption[F](user.roles.collectFirst { case s: Student => s },
                 ValidationError.Invalid("NOT_A_STUDENT", "User does not have a student profile"): AppError
               )
-              pendingCount <- applicationRepo.countPendingApplications(callerId).leftWiden[AppError]
-
-              _ <- EitherT.cond[F](
-                pendingCount < 5,
-                (),
-                ValidationError.Invalid("TOO_MANY_ACTIVE_APPLICATIONS", "You cannot have more than 5 active applications at the same time"): AppError
-              )
-
               project <- projectRepo.getProjectOwnerStatusByRoleId(req.roleId).leftWiden[AppError]
 
               _ <- EitherT.cond[F](
@@ -104,8 +97,16 @@ object ApplicationService:
                 applicationType = ProjectRoleApplicationType.Application,
               )
 
-              _ <- applicationRepo.create(application).leftWiden[AppError]
-            } yield CreateApplicationResponse(application.applicationID)
+              decision <- applicationRepo.submit(application).leftWiden[AppError]
+              id <- EitherT.fromEither[F](decision match
+                case ApplicationDecision.Insert => Right(application.applicationID)
+                case ApplicationDecision.Existing(id) => Right(id)
+                case ApplicationDecision.GlobalLimit =>
+                  Left(ValidationError.Invalid("TOO_MANY_ACTIVE_APPLICATIONS", "You cannot have more than 5 active applications at the same time"): AppError)
+                case ApplicationDecision.ProjectLimit =>
+                  Left(ValidationError.Invalid("TOO_MANY_ACTIVE_APPLICATIONS", "You cannot apply for more than 2 roles in one project"): AppError)
+              )
+            } yield CreateApplicationResponse(id)
 
           case ProjectRoleApplicationType.Invitation =>
             for {
@@ -167,7 +168,7 @@ object ApplicationService:
                 applicationType = ProjectRoleApplicationType.Invitation,
               )
 
-              _ <- applicationRepo.create(invitation).leftWiden[AppError]
+              _ <- applicationRepo.createInvitation(invitation).leftWiden[AppError]
             } yield CreateApplicationResponse(invitation.applicationID)
 
       override def listApplications(

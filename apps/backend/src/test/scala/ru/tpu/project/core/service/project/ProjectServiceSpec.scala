@@ -50,6 +50,7 @@ import ru.tpu.project.core.domain.project.role.ProjectRole
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
 import ru.tpu.project.core.domain.project.role.ProjectRoleType
 import ru.tpu.project.core.domain.project.role.ProjectRoleTypeId
+import ru.tpu.project.core.domain.project.role.application.ApplicationDecision
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplication
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationId
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationStatus
@@ -100,7 +101,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     override def findAllLikedIds(userId: UserId, offset: Int, limit: Int) = EitherT.pure((List.empty[ProjectId], 0L))
 
   val noopApplicationRepo: ApplicationRepository[IO] = new ApplicationRepository[IO]:
-    override def create(application: ProjectRoleApplication) = EitherT.pure(())
+    override def submit(application: ProjectRoleApplication) = EitherT.pure(ApplicationDecision.Insert)
+    override def createInvitation(application: ProjectRoleApplication) = EitherT.pure(())
     override def findById(id: ProjectRoleApplicationId) = EitherT.pure(None)
     override def findAsStudent(userId: UserId, applicationType: Option[ProjectRoleApplicationType], status: Option[ProjectRoleApplicationStatus], projectId: Option[ProjectId], offset: Int, limit: Int) = EitherT.pure(FindUserApplicationsResult(List.empty, 0, offset, limit))
     override def findAsOwner(ownerId: UserId, applicationType: Option[ProjectRoleApplicationType], status: Option[ProjectRoleApplicationStatus], projectId: Option[ProjectId], offset: Int, limit: Int) = EitherT.pure(FindUserApplicationsResult(List.empty, 0, offset, limit))
@@ -112,7 +114,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     override def pendingByRole(projectId: ProjectId, callerId: Option[UserId]) =
       EitherT.pure(Map.empty[ProjectRoleId, PendingRoleApplications])
     override def isAcceptedInOtherProject(userId: UserId, excludeProjectId: ProjectId) = EitherT.pure(false)
-    override def countPendingApplications(userId: UserId) = EitherT.pure(0)
 
   val noopSkillsRepo: SkillsRepository[IO] = new SkillsRepository[IO]:
     override def create(skill: Skill) = EitherT.pure(1)
