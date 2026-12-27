@@ -13,7 +13,7 @@ const project = (status: ProjectStatus, freePlaces = false): ProjectCardData => 
       roleId: 'design',
       placesCount: 1,
       minPlacesCount: 1,
-      places: 1,
+      places: freePlaces ? 0 : 1,
       placeUserIds: freePlaces ? [] : [7],
       skills: [],
       meta: { name: 'Дизайн', description: '' },
@@ -60,11 +60,25 @@ describe('platform activity cards', () => {
   })
 
   it('uses current capacity for curator projects and counts only pending responses', () => {
-    const managedProjectsList = [project('RecruitmentCompleted', true), project('RecruitmentCompleted'), project('Pending')]
+    const occupied = project('RecruitmentCompleted')
+    const managedProjectsList = [project('RecruitmentCompleted', true), occupied, project('Pending')]
     expect(getStageCards('Curator', {
       managedProjectsList,
       managedData: { total: 4, projects: [...managedProjectsList, project('Archived')] },
-      applicationQueries: [{ data: { applications: [pending, { ...pending, status: 'closed' }] } }, {}],
+      applicationQueries: [
+        {
+          data: {
+            applications: [
+              { ...pending, studentID: 99 },
+              { ...pending, studentID: 7 },
+              { ...pending, studentID: 100, applicationType: 'Invitation' },
+              { ...pending, studentID: 101, status: 'closed' },
+            ],
+          },
+        },
+        { data: { applications: [{ ...pending, studentID: 98 }] } },
+        {},
+      ],
     })).toEqual([
       { type: 'curator-projects', count: 3, snippet: '1 в наборе, 1 в работе' },
       { type: 'curator-requests', count: 1, snippet: 'ждут рассмотрения' },

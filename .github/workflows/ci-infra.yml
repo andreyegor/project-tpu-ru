@@ -1,0 +1,57 @@
+name: Infrastructure
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Compose, releases and access
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Validate Compose projects with placeholder credentials
+        run: |
+          export BACKEND_DIGEST="sha256:$(printf 'a%.0s' {1..64})"
+          export WEB_DIGEST="$BACKEND_DIGEST" POSTGRES_DIGEST="$BACKEND_DIGEST" KOMODO_CORE_DIGEST="$BACKEND_DIGEST"
+          for project in dev deploy access prod; do
+            dir="infra/$project"
+            sed 's/=$/=ci-placeholder/' "$dir/.env.example" > "$RUNNER_TEMP/$project.env"
+            docker compose --env-file "$RUNNER_TEMP/$project.env" -f "$dir/compose.yml" config --quiet
+          done
+      - name: Check dev releases and Komodo resources
+        run: |
+          for script in infra/dev/*.sh infra/deploy/*.sh infra/deploy/tests/*.sh; do bash -n "$script"; done
+          python3 -I -B infra/deploy/tests/check.py
+          python3 -I -B infra/deploy/tests/release.py
+      - name: Verify the production package and storage configuration
+        run: |
+          for script in infra/prod/{db,scripts}/*.sh; do bash -n "$script"; done
+          python3 infra/prod/scripts/restore-uploads.py --help > /dev/null
+          python3 -I -B infra/ops/release/package.py prod "$RUNNER_TEMP/prod.pyz"
+          docker compose --env-file "$RUNNER_TEMP/prod.env" -f infra/prod/compose.yml config --format json |
+            jq -e '
+              def on_host($target):
+                any(.volumes[]; .target == $target and .type == "bind"
+                  and (.source | startswith("/srv/project-prod/"))
+                  and (.bind.create_host_path | not));
+              (.services.postgres | on_host("/var/lib/postgresql")) and
+              (.services.meilisearch | on_host("/meili_data")) and
+              (.services.backend | on_host("/app/uploads"))
+            '
+      - name: Check access policies and Nginx routing
+        run: |
+          python3 -I -B infra/access/tests/test_display_name.py
+          python3 -I -B infra/access/tests/test_panel_policy.py
+          bash infra/access/tests/nginx.sh
+      - name: Test one-time Authentik grant on isolated PostgreSQL
+        run: |
+          python3 -m venv "$RUNNER_TEMP/access-test"
+          "$RUNNER_TEMP/access-test/bin/pip" install 'Django==5.2.20' 'PyYAML==6.0.5' 'psycopg[binary]==3.3.10'
+          export PATH="$(pg_config --bindir):$PATH"
+          "$RUNNER_TEMP/access-test/bin/python" infra/access/tests/bootstrap.py

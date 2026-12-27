@@ -1,8 +1,0 @@
-[Unit]
-Description=Watch for Komodo requests to deploy dev
-
-[Path]
-PathExistsGlob=/var/lib/project-dev-deploy/komodo-requests/deploy.*
-
-[Install]
-WantedBy=multi-user.target

@@ -23,4 +23,14 @@ export { mapUserBaseDto, mapUserDto, mapStudentScoreDto } from './lib/mappers'
 export * from './ui/UserSlot'
 export * from './ui/UserInfo'
 export { getHighestRole } from './lib/getHighestRole'
+export {
+  USER_CAPABILITIES,
+  ADMIN_PANEL_CAPABILITIES,
+  hasCapability,
+  hasAnyCapability,
+  canAccessAdminPanel,
+  getFirstAllowedSettingsRoute,
+  hasAnySettingsAccess,
+  type UserCapability
+} from './lib/capabilities'
 export { ROLES_TRANSLATIONS, ROLE_WEIGHTS } from './config/constants'

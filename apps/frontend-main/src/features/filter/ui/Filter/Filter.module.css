@@ -63,6 +63,17 @@
   color: var(--color-gray-650);
   align-self: flex-end;
   transition: color 0.2s, font-weight 0.2s;
+
+  &::after {
+    content: attr(data-text);
+    display: block;
+    font-weight: 500;
+    height: 0;
+    visibility: hidden;
+    overflow: hidden;
+    user-select: none;
+    pointer-events: none;
+  }
 }
 
 .separator {

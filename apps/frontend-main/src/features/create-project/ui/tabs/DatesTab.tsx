@@ -32,7 +32,7 @@ export const DatesTab = ({ form, stepErrors, blinkFields }: TabProps) => {
       <div className={styles.mainInfo}>
         <h3>Таймлайн проекта</h3>
         <p>
-          компетенции с входящими заявками от участников
+          Основные этапы и контрольные точки проекта
         </p>
       </div>
 

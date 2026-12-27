@@ -7,6 +7,7 @@ import clsx from 'clsx';
 import TrashIcon from '@/shared/ui/icons/trash.svg?react';
 import styles from './TargetAudienceList.module.css';
 import { AddOutlineButton } from "@/shared/ui/elements/buttons";
+import { PROJECT_LIMITS } from '../../../config/projectLimits';
 
 interface TargetAudienceListProps {
   form: CreateProjectForm;
@@ -154,8 +155,14 @@ export function TargetAudienceList({ form, stepErrors, blinkFields }: TargetAudi
               );
             })}
 
-            {segments.length < 4 && (
+            {segments.length < PROJECT_LIMITS.audience.count.max && (
               <AddOutlineButton onClick={handleAdd} text="Добавить сегмент"/>
+            )}
+
+            {segments.length > PROJECT_LIMITS.audience.count.max && !stepErrors['prdMeta.audience']?.length && (
+              <span className={styles.errorText}>
+                Максимум {PROJECT_LIMITS.audience.count.max} сегмента целевой аудитории. Удалите лишний сегмент перед отправкой проекта.
+              </span>
             )}
 
             {field.state.meta.errors.length > 0 && (

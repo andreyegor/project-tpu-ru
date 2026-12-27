@@ -21,16 +21,17 @@ const makeApplication = (status: Application['status'], year: number, applicatio
 afterEach(() => vi.useRealTimers())
 
 describe('my applications', () => {
-  it('keeps pending applications and archives only closed statuses for the current calendar year', () => {
+  it('keeps pending applications and preserves closed statuses across calendar years', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date(2026, 11, 10))
     const active = makeApplication('pending', 2025)
     const archived = (['closed', 'cancelled', 'rejected'] as const).map(status => makeApplication(status, 2026))
+    const prevYearCancelled = makeApplication('cancelled', 2025)
 
     expect(getFilteredApplications([
-      active, ...archived, makeApplication('cancelled', 2025), makeApplication('approved', 2026),
+      active, ...archived, prevYearCancelled, makeApplication('approved', 2026),
       makeApplication('pending', 2026, 'Invitation'), makeApplication('rejected', 2026, 'Invitation'),
-    ])).toEqual({ activeApplications: [active], archivedApplications: archived })
+    ])).toEqual({ activeApplications: [active], archivedApplications: [...archived, prevYearCancelled] })
   })
 })
 

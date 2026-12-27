@@ -1,0 +1,154 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Run checks or release the dev branch
+        type: choice
+        default: checks
+        options: [checks, backend, storefront, admin, infra, dev-release, dev-rebuild]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  plan:
+    name: Select checks and dev images
+    if: "!github.event.deleted"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      backend: ${{ steps.paths.outputs.backend == 'true' || steps.dev.outputs.release == 'true' || inputs.target == 'checks' || inputs.target == 'backend' }}
+      storefront: ${{ steps.paths.outputs.storefront == 'true' || steps.dev.outputs.WEB == 'build' || inputs.target == 'checks' || inputs.target == 'storefront' }}
+      admin: ${{ steps.paths.outputs.admin == 'true' || steps.dev.outputs.WEB == 'build' || inputs.target == 'checks' || inputs.target == 'admin' }}
+      infra: ${{ steps.paths.outputs.infra == 'true' || steps.dev.outputs.release == 'true' || inputs.target == 'checks' || inputs.target == 'infra' }}
+      release: ${{ steps.dev.outputs.release }}
+      backend-image: ${{ steps.dev.outputs.BACKEND }}
+      web-image: ${{ steps.dev.outputs.WEB }}
+      postgres-image: ${{ steps.dev.outputs.POSTGRES }}
+      parent: ${{ steps.dev.outputs.parent }}
+      environment: ${{ steps.dev.outputs.environment }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: ${{ github.event_name == 'pull_request' && 1 || 0 }}
+          persist-credentials: false
+      - id: paths
+        name: Select checks from the current diff
+        if: github.event_name != 'workflow_dispatch'
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          base: ${{ github.event_name == 'push' && github.ref_name || '' }}
+          filters: .github/ci-paths.yml
+      - id: dev
+        name: Compare dev with the last published release
+        if: >-
+          (github.event_name == 'push' && github.ref == 'refs/heads/dev' && github.repository == 'andreyegor/project-tpu-ru') ||
+          (github.event_name == 'workflow_dispatch' && startsWith(inputs.target, 'dev-'))
+        env:
+          HARD: ${{ inputs.target == 'dev-rebuild' || github.run_attempt > 1 }}
+        run: |
+          if [[ $GITHUB_REF != refs/heads/dev || $GITHUB_REPOSITORY != andreyegor/project-tpu-ru ]]; then
+            echo "::error::Select the dev branch of the upstream repository to release"
+            exit 1
+          fi
+          bash infra/deploy/plan.sh >> "$GITHUB_OUTPUT"
+
+  backend:
+    needs: plan
+    if: needs.plan.outputs.backend == 'true'
+    uses: ./.github/workflows/ci-backend.yml
+
+  storefront:
+    needs: plan
+    if: needs.plan.outputs.storefront == 'true'
+    uses: ./.github/workflows/ci-frontend.yml
+    with:
+      app: frontend-main
+
+  admin:
+    needs: plan
+    if: needs.plan.outputs.admin == 'true'
+    uses: ./.github/workflows/ci-frontend.yml
+    with:
+      app: frontend-admin
+
+  infra:
+    needs: plan
+    if: needs.plan.outputs.infra == 'true'
+    uses: ./.github/workflows/ci-infra.yml
+
+  release:
+    name: Dev release
+    needs: [plan, backend, storefront, admin, infra]
+    if: >-
+      !cancelled() && !failure() &&
+      github.repository == 'andreyegor/project-tpu-ru' && github.ref == 'refs/heads/dev' &&
+      github.event_name != 'pull_request' && needs.plan.outputs.release == 'true' &&
+      needs.backend.result == 'success' && needs.infra.result == 'success' &&
+      (needs.plan.outputs.web-image != 'build' ||
+      (needs.storefront.result == 'success' && needs.admin.result == 'success'))
+    permissions:
+      contents: write
+      packages: write
+    uses: ./.github/workflows/dev-release.yml
+    with:
+      backend: ${{ needs.plan.outputs.backend-image }}
+      web: ${{ needs.plan.outputs.web-image }}
+      postgres: ${{ needs.plan.outputs.postgres-image }}
+      parent: ${{ needs.plan.outputs.parent }}
+      environment: ${{ needs.plan.outputs.environment }}
+      hard: ${{ inputs.target == 'dev-rebuild' || github.run_attempt > 1 }}
+
+  update-pr:
+    name: Apply Scala and API fixes to the PR
+    needs: backend
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      needs.backend.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: pr-updates
+          path: ${{ runner.temp }}/pr-updates
+      - name: Commit and push fixes to the PR branch
+        shell: bash
+        run: |
+          ref="refs/heads/$GITHUB_HEAD_REF"
+          remote_sha=$(git ls-remote --refs origin "$ref" | cut -f1)
+          if [[ "$remote_sha" != "$(git rev-parse HEAD)" ]]; then
+            echo "PR branch changed or was deleted. Skipping outdated fixes."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          patch="$RUNNER_TEMP/pr-updates/updates.patch"
+          git apply --index --include='apps/backend/src/*.scala' "$patch"
+          if ! git diff --cached --quiet; then
+            git commit -m "ci: auto-format code"
+          fi
+          git apply --index --include=contracts/openapi.yaml --include=packages/api-client/src/schema.ts "$patch"
+          if ! git diff --cached --quiet; then
+            git commit -m "ci: generate OpenAPI and TypeScript types"
+          fi
+          git push origin "HEAD:$ref"

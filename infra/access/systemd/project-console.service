@@ -1,0 +1,21 @@
+[Unit]
+Description=Dev console behind Nginx and PAM
+After=network.target
+
+[Service]
+Type=simple
+User=tpu-terminal
+Group=www-data
+RuntimeDirectory=project-console
+RuntimeDirectoryMode=0750
+UMask=0007
+# Non-root su always requires Linux credentials. One session, no URL arguments.
+ExecStart=/usr/bin/ttyd --interface /run/project-console/ttyd.sock --base-path /deploy/terminal --auth-header X-Remote-User --check-origin --writable --max-clients 1 --once /usr/bin/timeout --kill-after=5s 900 /usr/bin/su --login ops-user
+KillMode=control-group
+Restart=always
+RestartSec=2
+TimeoutStopSec=10
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

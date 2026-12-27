@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { useLogin } from "../api/mutations";
+import { LOGOUT_SYNC_KEY, useLogin } from "../api/mutations";
 import { pkceService } from "./pkce";
 import {
   useAuthStatus,
@@ -11,9 +12,11 @@ import { ROUTES, setOnUnauthorizedHandler } from "@/shared";
 
 export const useAuthBootstrap = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const status = useAuthStore((state) => state.status);
   const isLoggedOut = useAuthStore((state) => state.isLoggedOut);
   const setStatus = useAuthStore((state) => state.setStatus);
+  const setLoggedOut = useAuthStore((state) => state.setLoggedOut);
   const loginMutation = useLogin();
   const callbackHandledRef = useRef(false);
   const [callbackParams, setCallbackParams] =
@@ -23,9 +26,25 @@ export const useAuthBootstrap = () => {
     searchParams.has("code") && searchParams.has("state");
 
   useEffect(() => {
-    setOnUnauthorizedHandler(() => setStatus("unauthenticated"));
-    return () => setOnUnauthorizedHandler(null);
-  }, [setStatus]);
+    const handleUnauthorized = () => {
+      queryClient.clear();
+      setStatus("unauthenticated");
+    };
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === LOGOUT_SYNC_KEY && event.newValue) {
+        queryClient.clear();
+        setLoggedOut(true);
+        setStatus("unauthenticated");
+      }
+    };
+
+    setOnUnauthorizedHandler(handleUnauthorized);
+    window.addEventListener("storage", handleStorage);
+    return () => {
+      setOnUnauthorizedHandler(null);
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, [queryClient, setLoggedOut, setStatus]);
 
   useEffect(() => {
     if (!hasOAuthCallback) {

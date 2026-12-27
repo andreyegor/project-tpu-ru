@@ -175,3 +175,10 @@
   font: var(--inter-12-400);
   color: var(--color-brand-violet);
 }
+
+@media (max-width: 768px) {
+  .freeBlock,
+  .fullInviteContainer {
+    gap: 16px;
+  }
+}

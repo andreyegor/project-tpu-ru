@@ -1,5 +1,7 @@
 export { useLogin, useLogout } from './api/mutations'
 export { pkceService } from './lib/pkce'
+export { getAuthErrorMessage } from './lib/getAuthErrorMessage'
 export { useAuthBootstrap } from './lib/useAuthBootstrap'
 export { useProactiveTokenRefresh } from './lib/useProactiveTokenRefresh'
 export { AuthBootstrapper } from './ui/AuthBootstrapper'
+export { AuthStatusScreen } from './ui/AuthStatusScreen'

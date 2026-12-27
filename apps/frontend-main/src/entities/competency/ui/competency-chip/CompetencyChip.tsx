@@ -17,6 +17,7 @@ export function CompetencyChip({ competency, active, onClick, className }: Compe
         type="button"
         aria-pressed={Boolean(active)}
         className={clsx(styles.competency, active && styles.active, className)}
+        data-text={competency.name}
         onClick={onClick}
       >
         {competency.name}
@@ -25,7 +26,10 @@ export function CompetencyChip({ competency, active, onClick, className }: Compe
   }
 
   return (
-    <div className={clsx(styles.competency, active && styles.active, className)}>
+    <div
+      className={clsx(styles.competency, active && styles.active, className)}
+      data-text={competency.name}
+    >
       {competency.name}
     </div>
   )

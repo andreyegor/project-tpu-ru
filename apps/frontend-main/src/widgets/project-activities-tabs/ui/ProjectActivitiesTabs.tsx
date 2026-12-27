@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom'
-import { usePreferencesStore } from '@/entities/user'
+import { useMe, usePreferencesStore } from '@/entities/user'
 import { assertNever } from '@/shared/lib'
 import { HorizontalTabs, type HorizontalTabItem } from '@/shared/ui/horizontal-tabs'
 import { ROUTES } from '@/shared/config'
@@ -13,6 +13,8 @@ export function ProjectActivitiesTabs({ className }: ProjectActivitiesTabsProps)
   const location = useLocation()
 
   const { preferredRoleType } = usePreferencesStore()
+  const { data: me } = useMe()
+  const canManageComplaints = Boolean(me?.capabilities?.includes('CanManageUserComplaints'))
 
   const roleType = ((): 'Curator' | 'Moderator' | 'Student' | null => {
     if (location.pathname.startsWith(ROUTES.MANAGE.BASE)) return 'Curator'
@@ -36,9 +38,9 @@ export function ProjectActivitiesTabs({ className }: ProjectActivitiesTabsProps)
           { label: 'Оценка участников', value: ROUTES.MANAGE.GRADES }
         ]
       case 'Moderator':
-        // Жалобы пока не реализованы — вкладку не показываем.
         return [
-          { label: 'Модерация проектов', value: ROUTES.MODERATION.PROJECTS }
+          { label: 'Модерация проектов', value: ROUTES.MODERATION.PROJECTS },
+          ...(canManageComplaints ? [{ label: 'Жалобы', value: ROUTES.MODERATION.COMPLAINTS }] : [])
         ]
       case null:
         return []

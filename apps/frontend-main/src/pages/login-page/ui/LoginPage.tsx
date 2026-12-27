@@ -1,31 +1,51 @@
-import { useEffect, useRef } from "react";
-import styles from "./LoginPage.module.css";
-import { pkceService } from "@/features/auth";
+import { useCallback, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuthStore } from "@/entities/user";
+import { AuthStatusScreen, getAuthErrorMessage, pkceService } from "@/features/auth";
+import { ROUTES } from "@/shared/config";
 
 export const LoginPage = () => {
+  const navigate = useNavigate();
   const startedRef = useRef(false);
+  const authError = useAuthStore((state) => state.authError);
+  const setAuthError = useAuthStore((state) => state.setAuthError);
 
-  // PKCE-старт — побочный эффект, ровно один раз на маунт. В теле рендера он
-  // срабатывал бы на каждый ререндер, перегенерируя code_verifier/state и
-  // повторно дёргая window.location.assign.
+  const startLogin = useCallback(() => {
+    setAuthError(null);
+    pkceService.startAuth().catch((error: unknown) => {
+      console.error("Не удалось начать авторизацию:", error);
+      setAuthError(getAuthErrorMessage(error));
+    });
+  }, [setAuthError]);
+
   useEffect(() => {
-    if (startedRef.current) {
+    if (authError || startedRef.current) {
       return;
     }
     startedRef.current = true;
+    startLogin();
+  }, [authError, startLogin]);
 
-    pkceService.startAuth().catch((error) => {
-      console.error("Не удалось начать авторизацию:", error);
-    });
-  }, []);
+  const handleRetry = () => {
+    startedRef.current = true;
+    startLogin();
+  };
 
-  return (
-    <div className={styles.mainContainer}>
-      {/*Страница входа*/}
-      {/*/!* eslint-disable-next-line @typescript-eslint/no-misused-promises *!/*/}
-      {/*<button className={styles.loginButton} onClick={handleLogin}>*/}
-      {/*  Войти*/}
-      {/*</button>*/}
-    </div>
-  );
+  const handleGoToCatalog = () => {
+    setAuthError(null);
+    void navigate(ROUTES.PROJECTS.RECRUITMENT);
+  };
+
+  if (authError) {
+    return (
+      <AuthStatusScreen
+        mode="error"
+        error={authError}
+        onRetry={handleRetry}
+        onGoToCatalog={handleGoToCatalog}
+      />
+    );
+  }
+
+  return <AuthStatusScreen mode="redirecting" />;
 };

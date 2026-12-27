@@ -20,7 +20,6 @@ export function MyApplicationsPage() {
   const checkpoints = currentCheckpoint?.checkpoints
   const firstCheckpoint = checkpoints?.[0]
 
-  const thisYear = new Date().getFullYear()
   const { activeApplications, archivedApplications } = getFilteredApplications(applications)
 
   const hasActiveApplications = activeApplications.length > 0
@@ -77,7 +76,7 @@ export function MyApplicationsPage() {
       <CompletedProjects
         title='История откликов'
         isEmpty={!isLoading && !hasArchivedApplications}
-        emptyTitle={`У вас ещё не было откликов в ${thisYear} году`}
+        emptyTitle='История откликов пока пуста'
         emptySubtitle='Выбирайте подходящие проекты из каталога. Все проекты, на которые вы подали заявки, будут храниться здесь.'
       >
         {isLoading ? (

@@ -11,5 +11,8 @@ export const queryKeys = {
   reportSnapshot: () => [...queryKeys.all, 'report-snapshot'] as const,
   allSnapshot: () => [...queryKeys.all, 'all-snapshot'] as const,
   sprints: (projectId: string) => [...queryKeys.all, 'sprints', projectId] as const,
-  timesheetSummary: (projectId: string) => [...queryKeys.all, 'timesheet-summary', projectId] as const
+  timesheetSummary: (projectId: string) => [...queryKeys.all, 'timesheet-summary', projectId] as const,
+  proposalsAll: () => [...queryKeys.all, 'proposals'] as const,
+  proposals: (params: object) => [...queryKeys.proposalsAll(), 'list', params] as const,
+  proposal: (projectId: string) => [...queryKeys.proposalsAll(), 'project', projectId] as const
 }

@@ -2,8 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import clsx from 'clsx'
 import styles from './MobileNavBar.module.css'
-import PlatformIcon from '@/shared/ui/icons/nav-platform.svg?react'
-import ResearchIcon from '@/shared/ui/icons/nav-research.svg?react'
+import { NavMyPlatformIcon, NavProjectsIcon, NavResearchFlaskIcon } from '@/shared/ui/icons'
 import { useAuthStore } from '@/entities/user'
 import { saveReturnTo, useMobileChrome } from '@/shared/lib'
 import { ROUTES } from '@/shared/config'
@@ -48,7 +47,9 @@ export function MobileNavBar() {
           className={clsx(styles.tab, isProjects && styles.active)}
           onClick={() => void navigate(ROUTES.PROJECTS.BASE)}
         >
-          <span className={clsx(styles.icon, styles.iconProjects)} />
+          <span className={styles.icon} aria-hidden="true">
+            <NavProjectsIcon />
+          </span>
           Проекты
         </button>
 
@@ -65,8 +66,8 @@ export function MobileNavBar() {
             }
           }}
         >
-          <span className={clsx(styles.icon, styles.iconPlatform)}>
-            <PlatformIcon />
+          <span className={styles.icon} aria-hidden="true">
+            <NavMyPlatformIcon />
           </span>
           Моя Платформа
         </button>
@@ -78,8 +79,8 @@ export function MobileNavBar() {
           className={styles.tab}
           disabled
         >
-          <span className={clsx(styles.icon, styles.iconResearch)}>
-            <ResearchIcon />
+          <span className={styles.icon} aria-hidden="true">
+            <NavResearchFlaskIcon />
           </span>
           Исследования
         </button>

@@ -155,7 +155,7 @@ export default function ProjectsGrid({ type = 'all', filters = false, emptyFallb
                 />
               </div>
             }
-            bodySlot={<CompetencyBadgeList competencies={competencies} />}
+            bodySlot={<CompetencyBadgeList competencies={competencies} fixedRows className={styles.competencies} />}
             footerSlot={
               project.partner ? (
                 <div className={styles.footer}>

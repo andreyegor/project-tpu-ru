@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import styles from './ProjectsList.module.css'
 import {
   ALL_PROJECT_STATUSES,
@@ -6,8 +6,10 @@ import {
   getTypeTranslation,
   ProjectSlot,
   useProjectsByName,
+  type ProjectStatus,
   type ProjectType
 } from '@/entities/project'
+import { USER_CAPABILITIES, hasCapability, useMe } from '@/entities/user'
 import {
   EmptyState,
   LoadingState,
@@ -20,9 +22,19 @@ import {
 } from '@/shared'
 
 const PROJECT_TYPES: ProjectType[] = ['Study', 'Case', 'Real']
+const PUBLIC_PROJECT_STATUSES: ProjectStatus[] = [
+  'recruiting',
+  'recruitmentcompleted',
+  'inprogress',
+  'completed'
+]
 
 const ProjectsList = () => {
   const navigate = useNavigate()
+  const location = useLocation()
+  const { data: me } = useMe()
+  const canSearchAny = hasCapability(me, USER_CAPABILITIES.CanSearchAnyProjects)
+
   const {
     page,
     setPage,
@@ -37,16 +49,23 @@ const ProjectsList = () => {
   } = useQueryFilters()
   const [localQuery, setLocalQuery] = useQuerySync(query, setQuery)
 
+  const availableStatuses = canSearchAny ? ALL_PROJECT_STATUSES : PUBLIC_PROJECT_STATUSES
+  const effectiveStatus =
+    status && (canSearchAny || PUBLIC_PROJECT_STATUSES.includes(status as ProjectStatus))
+      ? status
+      : undefined
+
   const { data, isSuccess, isLoading, isError } = useProjectsByName({
     query: query.toLowerCase(),
     offset,
     limit,
-    status: status || undefined,
+    status: effectiveStatus,
     projectType: projectType || undefined
   })
   const { projects, total } = data || { projects: [], total: 0 }
 
   const totalPages = Math.ceil(total / limit) || 1
+  const currentListUrl = `${location.pathname}${location.search}`
 
   return (
     <div className={styles.container}>
@@ -59,12 +78,12 @@ const ProjectsList = () => {
       <div className={styles.filters}>
         <select
           className={styles.select}
-          value={status}
+          value={effectiveStatus ?? ''}
           onChange={e => setStatus(e.target.value)}
           aria-label='Фильтр по статусу'
         >
           <option value=''>Все статусы</option>
-          {ALL_PROJECT_STATUSES.map(s => (
+          {availableStatuses.map(s => (
             <option key={s} value={s}>
               {getStatusTranslation(s)}
             </option>
@@ -86,7 +105,13 @@ const ProjectsList = () => {
       </div>
       <ScrollableList>
         {isLoading && <LoadingState variant='section' label='Загружаем проекты...' />}
-        {isError && <EmptyState tone='error' title='Не удалось загрузить проекты' hint='Обновите страницу или попробуйте позже' />}
+        {isError && (
+          <EmptyState
+            tone='error'
+            title='Не удалось загрузить проекты'
+            hint='Обновите страницу или попробуйте позже'
+          />
+        )}
         {isSuccess && projects.length === 0 ? (
           <EmptyState title='Проекты не найдены' hint='Измените запрос или сбросьте фильтры' />
         ) : (
@@ -96,7 +121,9 @@ const ProjectsList = () => {
               project={project}
               isClickable
               onClick={() => {
-                void navigate(projectPath(project.id))
+                void navigate(projectPath(project.id), {
+                  state: { from: currentListUrl }
+                })
               }}
             />
           ))

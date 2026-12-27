@@ -98,12 +98,12 @@ services:
       TPU_OAUTH_DOMAIN: https://oauth.tpu.ru
       TPU_OAUTH_CLIENT_ID: ${TPU_OAUTH_CLIENT_ID:?Set TPU_OAUTH_CLIENT_ID}
       TPU_OAUTH_CLIENT_SECRET: ${TPU_OAUTH_CLIENT_SECRET:?Set TPU_OAUTH_CLIENT_SECRET}
-      TPU_OAUTH_REDIRECT_URI: https://project.tpu.ru
+      TPU_OAUTH_REDIRECT_URI: https://project.red.tpu.ru
       MEILISEARCH_HOST: http://meilisearch:7700
       MEILISEARCH_API_KEY: ${MEILISEARCH_API_KEY:?Set MEILISEARCH_API_KEY}
       INFINITY_HOST: http://sentence-transformer:7997
       UPLOAD_DIR: /app/uploads
-      PUBLIC_BASE_URL: https://project.tpu.ru
+      PUBLIC_BASE_URL: https://project.red.tpu.ru
     volumes:
       - type: bind
         source: /srv/project-prod/uploads

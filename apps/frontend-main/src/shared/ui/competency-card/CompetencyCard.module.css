@@ -88,3 +88,18 @@
   min-height: 0;
   box-sizing: border-box;
 }
+
+@media (max-width: 768px) {
+  .cardBody {
+    grid-template-columns: 1fr;
+  }
+
+  .skillsBlock,
+  .requestBlock {
+    grid-column: 1 / -1;
+  }
+
+  .requestBlock {
+    height: auto;
+  }
+}

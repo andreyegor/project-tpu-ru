@@ -1,6 +1,7 @@
 import { formatDeadline, getDaysUntil, getPluralDays } from '@/shared/lib/date';
 import ClockIcon from '@/shared/ui/icons/clock.svg?react'
-import { InfoTooltip } from '@/shared/ui/info-tooltip';
+import { InfoTooltip } from '@/shared/ui/info-tooltip'
+import { TooltipsText } from '@/shared/constants';
 import type { Activity } from './model/types';
 import styles from './YourTasksWidget.module.css'
 import CheckIcon from '@/shared/ui/icons/check.svg?react';
@@ -30,7 +31,7 @@ export const YourTasksWidget = ({ data }: YourTasksWidgetProps) => {
     <div className={styles.container}>
       <div className={styles.header}>
         <h2 className={styles.title}>Ваши задачи</h2>
-        <p className={styles.description}>{'Создать единую и надёжную систему уведомлений, которая станет'}</p>
+        <p className={styles.description}>Ключевые этапы и ближайшие сроки по вашим активным проектам</p>
       </div>
       <ul className={styles.taskList}>
         {
@@ -56,20 +57,10 @@ export const YourTasksWidget = ({ data }: YourTasksWidgetProps) => {
                   <span className={styles.extra}>
                     {activity.extra === 'tooltip' && !completedStage && (
                       <InfoTooltip
-                        title="Заголовок тултипа"
-                        body={
-                          [
-                            {
-                              text: [
-                                'Дополнительная информация по задаче',
-                              ]
-                            },
-                          ]
-                        }
+                        title={TooltipsText.taskStage.title}
+                        body={TooltipsText.taskStage.body}
                         size={'small'}
                         pointer={'bottomRight'}
-                        importantText={'Важно тут!'}
-                        link={'sdfsdsdsds'}
                         className={styles.infoIconTooltip}
                         type={'help'}
                       />

@@ -155,9 +155,9 @@ test -s apps/frontend-admin/dist/index.html
   `pnpm --filter @tpu/frontend-admin run preview`. Проверяйте адрес API,
   использованный при сборке. При публикации SPA сервер должен возвращать
   `index.html` для прямых переходов вроде `/user/2` и отдельно обслуживать API.
-- [GitHub Actions](../../.github/workflows/frontend-admin.yml) выбирает проверку
+- [Фильтр админки](../../.github/ci-paths.yml) выбирает проверку
   по путям админки, общих пакетов, контрактов и файлов сборки.
-  [Общий workflow](../../.github/workflows/frontend-build.yml) проверяет типы,
+  [Общий workflow](../../.github/workflows/ci-frontend.yml) проверяет типы,
   сборку и наличие непустого `dist/index.html`. Линтер запускайте отдельно.
 
 ## Проверка в браузере

@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom'
-import { useEffect, useState } from 'react'
+import { type ComponentType, type SVGProps, useEffect, useState } from 'react'
 import clsx from 'clsx'
 import { useMediaQuery } from 'usehooks-ts'
 import { Link, NavLink, useLocation } from 'react-router-dom'
@@ -15,7 +15,20 @@ import {
   type UserSwitchableRole
 } from '@/entities/user'
 import { assertNever } from '@/shared/lib'
-import { ChevronRightIcon, QuestionIcon } from '@/shared/ui/icons'
+import {
+  ChevronRightIcon,
+  MenuAllProjectsIcon,
+  MenuComplaintsIcon,
+  MenuFavoritesIcon,
+  MenuGradingIcon,
+  MenuInProgressIcon,
+  MenuModerationIcon,
+  MenuMyApplicationsIcon,
+  MenuMyProjectsIcon,
+  MenuRecruitmentIcon,
+  MenuTeamApplicationsIcon,
+  QuestionIcon
+} from '@/shared/ui/icons'
 import { MOBILE_BREAKPOINT } from '@/shared/lib/hooks'
 import { PopupMenu } from '@/shared/ui/popup-menu'
 import { ROUTES } from '@/shared/config'
@@ -27,6 +40,7 @@ type RoleSection = {
   subSections: {
     title: string
     route: string
+    icon: ComponentType<SVGProps<SVGSVGElement>>
     notification?: {
       isActive: boolean
       count?: number
@@ -34,16 +48,19 @@ type RoleSection = {
   }[]
 }
 
-const getRoleSection = (roleType: UserSwitchableRole['type']): RoleSection => {
+const getRoleSection = (
+  roleType: UserSwitchableRole['type'],
+  canManageComplaints: boolean
+): RoleSection => {
   switch (roleType) {
     case 'Student':
       return {
         id: 'project-activities',
         title: 'Проектная деятельность',
         subSections: [
-          { title: 'Мои проекты', route: ROUTES.ACTIVITY.MY_PROJECTS },
-          { title: 'Мои отклики', route: ROUTES.ACTIVITY.MY_APPLICATIONS },
-          { title: 'Понравившиеся', route: ROUTES.ACTIVITY.FAVORITES }
+          { title: 'Мои проекты', route: ROUTES.ACTIVITY.MY_PROJECTS, icon: MenuMyProjectsIcon },
+          { title: 'Мои отклики', route: ROUTES.ACTIVITY.MY_APPLICATIONS, icon: MenuMyApplicationsIcon },
+          { title: 'Понравившиеся', route: ROUTES.ACTIVITY.FAVORITES, icon: MenuFavoritesIcon }
         ]
       }
     case 'Curator':
@@ -51,9 +68,9 @@ const getRoleSection = (roleType: UserSwitchableRole['type']): RoleSection => {
         id: 'project-management',
         title: 'Управление проектами',
         subSections: [
-          { title: 'Все проекты', route: ROUTES.MANAGE.PROJECTS },
-          { title: 'Отклики и команда', route: ROUTES.MANAGE.TEAMS },
-          { title: 'Оценка участников', route: ROUTES.MANAGE.GRADES }
+          { title: 'Все проекты', route: ROUTES.MANAGE.PROJECTS, icon: MenuAllProjectsIcon },
+          { title: 'Отклики и команда', route: ROUTES.MANAGE.TEAMS, icon: MenuTeamApplicationsIcon },
+          { title: 'Оценка участников', route: ROUTES.MANAGE.GRADES, icon: MenuGradingIcon }
         ]
       }
 
@@ -62,8 +79,10 @@ const getRoleSection = (roleType: UserSwitchableRole['type']): RoleSection => {
         id: 'moderation',
         title: 'Модерация',
         subSections: [
-          // Жалобы пока не реализованы — пункт не показываем.
-          { title: 'Модерация проектов', route: ROUTES.MODERATION.PROJECTS }
+          { title: 'Модерация проектов', route: ROUTES.MODERATION.PROJECTS, icon: MenuModerationIcon },
+          ...(canManageComplaints
+            ? [{ title: 'Жалобы', route: ROUTES.MODERATION.COMPLAINTS, icon: MenuComplaintsIcon }]
+            : [])
         ]
       }
 
@@ -79,6 +98,7 @@ export function PopUpNavigation() {
   const { mutate: logout, isPending: isLogoutPending } = useLogout()
 
   const { data: me } = useMe()
+  const canManageComplaints = Boolean(me?.capabilities?.includes('CanManageUserComplaints'))
   const switchableRoles = getSwitchableRoles(me ? me.roles : []).toReversed()
 
   const isExtended = switchableRoles.some(role => role.type !== 'Student')
@@ -120,7 +140,7 @@ export function PopUpNavigation() {
       <div className={styles.body} data-chrome-ignore='true'>
         {switchableRoles
           .reduce<{ role: UserSwitchableRole; section: RoleSection }[]>((acc, role) => {
-            const section = getRoleSection(role.type)
+            const section = getRoleSection(role.type, canManageComplaints)
             if (!acc.some(item => item.section.id === section.id)) {
               acc.push({ role, section })
             }
@@ -137,13 +157,16 @@ export function PopUpNavigation() {
                 let count = notification?.count
                 if (count && count >= 100) count = undefined
                 const isActive = location.pathname + location.hash === subSection.route
+                const SubIcon = subSection.icon
                 return (
                   <NavLink
                     to={subSection.route}
                     key={subSection.title}
                     className={clsx(styles.subSection, styles.link, isActive && styles.active)}
                   >
-                    <span className={styles.icon} />
+                    <span className={styles.icon} aria-hidden="true">
+                      <SubIcon />
+                    </span>
                     <p className={styles.title}>{subSection.title}</p>
                     {notification?.isActive && <span className={clsx(styles.notification, count && styles.numeric)}>{count}</span>}
                   </NavLink>
@@ -165,7 +188,9 @@ export function PopUpNavigation() {
               location.pathname + location.hash === ROUTES.PROJECTS.RECRUITMENT && styles.active
             )}
           >
-            <span className={styles.icon} />
+            <span className={styles.icon} aria-hidden="true">
+              <MenuRecruitmentIcon />
+            </span>
             <p className={styles.title}>Набор</p>
           </NavLink>
           <NavLink
@@ -176,7 +201,9 @@ export function PopUpNavigation() {
               location.pathname + location.hash === ROUTES.PROJECTS.IN_PROGRESS && styles.active
             )}
           >
-            <span className={styles.icon} />
+            <span className={styles.icon} aria-hidden="true">
+              <MenuInProgressIcon />
+            </span>
             <p className={styles.title}>В работе</p>
           </NavLink>
         </div>

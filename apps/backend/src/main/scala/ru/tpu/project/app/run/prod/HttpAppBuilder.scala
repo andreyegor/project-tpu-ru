@@ -5,19 +5,15 @@ import cats.syntax.all.*
 import org.http4s.*
 import org.http4s.HttpApp
 import org.http4s.headers.Origin
-import org.http4s.implicits.*
 import org.http4s.server.Router
 import org.http4s.server.middleware.CORS
 import org.http4s.server.middleware.EntityLimiter
-import org.http4s.server.middleware.ErrorAction
-import org.http4s.server.middleware.Logger as Http4sLogger
-import org.http4s.server.middleware.RequestId
-import org.http4s.server.middleware.ResponseTiming
 import org.typelevel.log4cats.Logger
 import scala.concurrent.duration.*
 
 import ru.tpu.project.app.domain.Modules
 import ru.tpu.project.core.domain.error.ErrorPayload
+import ru.tpu.project.http.middleware.RequestLogging
 
 object HttpAppBuilder:
   def build[F[_]: Async](
@@ -26,8 +22,11 @@ object HttpAppBuilder:
     L: Logger[F]
   ): F[HttpApp[F]] =
 
+    val base = java.net.URI.create(modules.publicBaseUrl)
+    require(base.getScheme == "https" && Set("project.tpu.ru", "project.red.tpu.ru").contains(base.getHost), "Invalid production PUBLIC_BASE_URL")
     val allowedOrigins = Set(
-      Origin.Host(Uri.Scheme.https, Uri.RegName("project.tpu.ru"))
+      Origin.Host(Uri.Scheme.https, Uri.RegName(base.getHost)),
+      Origin.Host(Uri.Scheme.https, Uri.RegName(s"adm.${base.getHost}"))
     )
 
     val corsMiddleware = CORS.policy
@@ -38,9 +37,7 @@ object HttpAppBuilder:
     val routes = Routes.make(modules)
     val baseApp =
       corsMiddleware(Router("/api" -> routes)).orNotFound
-    val withLogger: HttpApp[F] = makeLoggedApp(baseApp)
-
-    val limited = EntityLimiter.httpApp(withLogger, maxUploadBytes)
+    val limited = EntityLimiter.httpApp(RequestLogging(baseApp), maxUploadBytes)
     HttpApp[F] { req =>
       limited.run(req).handleErrorWith:
         case EntityLimiter.EntityTooLarge(_) =>
@@ -50,27 +47,3 @@ object HttpAppBuilder:
     }.pure[F]
 
   private val maxUploadBytes = 6L * 1024 * 1024
-
-  private def makeLoggedApp[F[_]: Async](
-    baseApp: HttpApp[F]
-  )(using
-    L: Logger[F]
-  ): HttpApp[F] =
-    // Переписать на что-то более понятное и подробное
-    // val withReqId: HttpApp[F] = RequestId.httpApp(baseApp)
-
-    val withLogger = Http4sLogger.httpApp(
-      logHeaders = false,
-      logBody = false,
-      logAction = Some((msg: String) => L.info(msg))
-    )(baseApp)
-
-    val withTiming = ResponseTiming.apply(withLogger)
-
-    ErrorAction(
-      withTiming,
-      (req: Request[F], err: Throwable) =>
-        L.error(err)(
-          s"Unhandled error for request ${req.method} ${req.uri}, reqId=${req.attributes.lookup(RequestId.requestIdAttrKey).getOrElse("none")}"
-        )
-    )

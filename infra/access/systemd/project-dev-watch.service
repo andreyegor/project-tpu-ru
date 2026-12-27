@@ -1,0 +1,8 @@
+[Unit]
+Description=Verify dev HTTPS, protected API and control plane
+After=docker.service nginx.service network-online.target
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/bin/sh /opt/project-access/systemd/watch.sh
+TimeoutStartSec=180

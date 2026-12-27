@@ -99,32 +99,10 @@
   border-radius: 6px;
 }
 
-/* ponytail: иконка «Проектов» в макете — просто скруглённый квадрат, ассет не нужен */
-.iconProjects {
-  background: currentColor;
-}
-
-.tab.active .iconPlatform {
-  background: var(--color-brand-green);
-}
-
 .icon svg {
   display: block;
-}
-
-/* домик нарисован обводкой, поэтому он всегда белый — и на тёмном фоне, и на зелёном */
-.iconPlatform svg {
-  width: 14px;
-  height: 14px;
-}
-
-.iconResearch svg {
-  width: 16px;
-  height: 16px;
-}
-
-.iconResearch svg path {
-  fill: var(--color-white);
+  width: 18px;
+  height: 18px;
 }
 
 /* Раздела «Исследования» ещё нет — таб виден, но не нажимается. */

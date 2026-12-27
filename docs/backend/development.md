@@ -6,7 +6,7 @@
 
 Запускайте команды из корня репозитория. [Сборка](../../apps/backend/build.sbt) использует
 Scala 3.7.1, [проект sbt](../../apps/backend/project/build.properties) фиксирует sbt 1.11.5.
-Используйте JDK 25, как в [Backend CI](../../.github/workflows/backend.yml).
+Используйте JDK 25, как в [Backend CI](../../.github/workflows/ci-backend.yml).
 Для проверки только Scala можно обойтись без фронтендов и Docker.
 
 ```bash

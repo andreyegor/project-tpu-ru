@@ -511,12 +511,20 @@ export function CreateProjectPage() {
   }
 
   const hasCreatePermission = canCreateProjects(me);
-  const canAccessWizard = Boolean(
-    me?.roles?.some((role) => role.type === 'Curator' || role.type === 'Mentor') || hasCreatePermission
-  );
+  const canAccessWizard = editProjectId ? Boolean(me?.id) : hasCreatePermission;
 
   if (!canAccessWizard) {
-    return null;
+    return (
+      <div className={styles.formPageWrapper}>
+        <div className={styles.mainContent}>
+          <BackLink fallback={ROUTES.MAIN} className={styles.headerLeft} />
+          <h1 className={styles.title}>Недостаточно прав</h1>
+          <p style={{ padding: '24px 16px', color: 'var(--color-gray-600)' }}>
+            У вашей учётной записи нет права на создание проектов. Если доступ нужен для работы, обратитесь к администратору.
+          </p>
+        </div>
+      </div>
+    );
   }
 
   if (editProjectId && isProjectLoading) {

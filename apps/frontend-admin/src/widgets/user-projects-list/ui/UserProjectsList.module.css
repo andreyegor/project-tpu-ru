@@ -9,6 +9,7 @@
   border-radius: var(--radius-md);
   background-color: var(--sec-color);
   border: 1px solid var(--outline-color);
+  box-sizing: border-box;
 }
 
 .title {
@@ -23,11 +24,31 @@
 }
 
 .projectSearch {
-  min-height: 0;
   min-width: 0;
-
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.errorBox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.retryBtn {
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--outline-color);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}

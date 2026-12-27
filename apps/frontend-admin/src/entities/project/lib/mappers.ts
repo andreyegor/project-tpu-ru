@@ -90,7 +90,8 @@ export const mapProjectDto = (dto: ProjectDto): Project => ({
   })),
   prdMeta: dto.prdMeta,
   isPromoted: dto.isPromoted,
-  isLikedByMe: dto.isLikedByMe
+  isLikedByMe: dto.isLikedByMe,
+  hasPendingProposal: dto.hasPendingProposal
 })
 
 export const mapProjectSprintDto = (dto: ProjectSprintDto): ProjectSprint => ({

@@ -1,13 +1,25 @@
 import type { ComponentPropsWithoutRef } from 'react'
-import { UserInfo, UserInfoSkeleton, useUserById, useUserScores, type UserRole } from '@/entities/user'
+import {
+  USER_CAPABILITIES,
+  UserInfo,
+  UserInfoSkeleton,
+  hasCapability,
+  useMe,
+  useUserById,
+  useUserScores,
+  type UserRole
+} from '@/entities/user'
 
 interface UserProfileInfoProps extends ComponentPropsWithoutRef<'div'> {
   userId: string
 }
 
 export function UserProfileInfo({ userId, ...props }: UserProfileInfoProps) {
+  const { data: me } = useMe()
   const { data: user, isLoading, isError } = useUserById(userId)
-  const scores = useUserScores(userId)
+  const canViewScores =
+    hasCapability(me, USER_CAPABILITIES.CanViewAnyUserScores) || me?.id === userId
+  const scores = useUserScores(userId, canViewScores)
 
   if (isLoading) return <UserInfoSkeleton />
   if (isError || !user) return <h2>Ошибка</h2>

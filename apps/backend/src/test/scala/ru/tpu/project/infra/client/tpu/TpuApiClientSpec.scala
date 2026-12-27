@@ -63,6 +63,8 @@ class TpuApiClientSpec extends CatsEffectSuite:
     val responseBody = if (requestUri.contains("lichnost/foto"))
       s"""{"exists":true,"url":"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQS9h4zxHYUJbMaRIyU_mZrwfEeBaGHuV-Cyw&s"}"""
     else
+      assertEquals(requestUri, "/v2/client/user/auth/info")
+      assertEquals(req.uri.params.get("suppress_response_code"), Some("0"))
       s"""{"data":{"user_id":12345,"email":"user@tpu.ru","lichnost":{"familiya":"Иванов","imya":"Иван"}}}"""
 
     val response = Response[IO](status = Status.Ok).withEntity(responseBody)
@@ -188,6 +190,18 @@ class TpuApiClientSpec extends CatsEffectSuite:
     apiClient.login("code", "verifier", Some("redirect")).value.map { result =>
       assertLeftAs[ClientError.BadRequest](result)
     }
+
+  test("login does not repeat the OAuth code or expose the request on an unknown failure"):
+    for
+      calls <- IO.ref(0)
+      client = Client[IO](req => Resource.eval(calls.update(_ + 1) >> IO.raiseError(new RuntimeException(req.uri.toString))))
+      api = TPUAPIClient.impl(mockConfig, client, mockTokenEncryptor)
+      result <- api.login("private-code", "verifier", Some("redirect")).value
+      count <- calls.get
+    yield
+      assertEquals(count, 1)
+      assertLeftAs[ClientError.UnexpectedStatus](result)
+      assert(!result.toString.contains("private-code"))
 
   test("getUserData should return error on unexpected status"):
     val config = mockConfig

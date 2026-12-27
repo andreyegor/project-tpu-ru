@@ -7,7 +7,8 @@ import { getStageCards, type StagesData } from '../model/getStageCards'
 import { ChevronRightIcon, FeedbackIcon, FolderIcon, LikeIcon } from '@/shared/ui/icons'
 import { assertNever } from '@/shared/lib'
 import { ROUTES } from '@/shared/config'
-import { isManagerRole, usePreferencesStore } from '@/entities/user'
+import { isManagerRole, useMe, usePreferencesStore } from '@/entities/user'
+import { useModerationComplaints } from '@/entities/complaint'
 import {
   useParticipatingProjects,
   useLikedProjects,
@@ -89,6 +90,8 @@ const getLink = (type: StagesData['type']) => {
 export const StagesWidget = () => {
   const navigate = useNavigate()
   const { preferredRoleType: roleType } = usePreferencesStore()
+  const { data: me } = useMe()
+  const canManageComplaints = Boolean(me?.capabilities?.includes('CanManageUserComplaints'))
 
   const isStudent = roleType === 'Student'
   const isCurator = isManagerRole(roleType)
@@ -130,9 +133,17 @@ export const StagesWidget = () => {
     }))
   })
 
+  const { data: allProjectsData } = useProjects(
+    { limit: 100 },
+    isCurator
+  )
   const { data: pendingProjectsData, isLoading: isPendingProjectsLoading } = useProjects(
     { status: ['Pending'], limit: 1 },
     isModerator
+  )
+  const { data: pendingComplaintsData, isLoading: isPendingComplaintsLoading } = useModerationComplaints(
+    { offset: 0, limit: 1 },
+    isModerator && canManageComplaints
   )
 
   if (!roleType) return null
@@ -151,6 +162,8 @@ export const StagesWidget = () => {
         return (!managedData && isManagedLoading) || applicationQueries.some(q => !q.data && q.isLoading)
       case 'moderator-projects':
         return !pendingProjectsData && isPendingProjectsLoading
+      case 'moderator-requests':
+        return !pendingComplaintsData && isPendingComplaintsLoading
       default:
         return false
     }
@@ -162,8 +175,11 @@ export const StagesWidget = () => {
     likedData,
     managedData,
     managedProjectsList,
+    allProjects: allProjectsData?.projects,
     applicationQueries,
     pendingProjectsData,
+    canManageComplaints,
+    pendingComplaintsTotal: pendingComplaintsData?.total,
   })
 
   return (

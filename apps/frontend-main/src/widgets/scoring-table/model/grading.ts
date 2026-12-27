@@ -1,8 +1,8 @@
 import type { StudentRow, WeekState } from './types'
 import { WEEKS_PER_SPRINT } from './toScoringModel'
 
-/** Неделя — 168 часов, больше выставить нельзя. */
-export const MAX_WEEK_HOURS = 168
+/** Сервер принимает от 0 до 40 часов за одну неделю. */
+export const MAX_WEEK_HOURS = 40
 
 /** Подсветка поля: серое — выставлено, жёлтое/красное — ждёт оценки, замок — ещё закрыто,
     прочерк — участника тогда в проекте не было. */
@@ -58,7 +58,7 @@ export const sprintTone = (students: StudentRow[], sprintIndex: number): SprintT
 export const draftKey = (sprintIndex: number, studentId: string, week: number) => `${sprintIndex}:${studentId}:${week}`
 
 /**
- * Ввод поля часов: только цифры, без ведущих нулей, не больше недели.
+ * Ввод поля часов: только целые числа от 0 до 40 без ведущих нулей.
  * `null` — ввод отклоняется и в поле остаётся прежнее значение.
  */
 export const parseHoursInput = (raw: string): string | null => {
@@ -66,6 +66,20 @@ export const parseHoursInput = (raw: string): string | null => {
   if (digits === '') return ''
   const hours = Number(digits)
   return hours > MAX_WEEK_HOURS ? null : String(hours)
+}
+
+/** Проверка сырой строки ввода часов (для показа ошибки пользователю). */
+export const validateHoursInput = (raw: string): string | null => {
+  const trimmed = raw.trim()
+  if (trimmed === '') return null
+  if (!/^\d+$/.test(trimmed)) {
+    return `Введите целое число от 0 до ${MAX_WEEK_HOURS}`
+  }
+  const hours = Number(trimmed)
+  if (!Number.isInteger(hours) || hours < 0 || hours > MAX_WEEK_HOURS) {
+    return `Допустимо от 0 до ${MAX_WEEK_HOURS} часов в неделю`
+  }
+  return null
 }
 
 /** Подпись дедлайна: считаем только последние 5 дней спринта. */

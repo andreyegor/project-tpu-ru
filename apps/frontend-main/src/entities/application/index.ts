@@ -3,4 +3,9 @@ export { applicationKeys, createApplication, getApplications, updateApplicationS
 export { ApplicationStatusBadge } from './ui/application-status-badge/ApplicationStatusBadge'
 export { ApplicationBlock } from './ui/application-block/ApplicationBlock'
 export { isActiveApplication, myApplicationsParams } from './lib/studentApplications'
+export {
+  collectOccupiedUserIds,
+  countActionableApplications,
+  isOpenApplicationRole,
+} from './lib/actionableApplications'
 

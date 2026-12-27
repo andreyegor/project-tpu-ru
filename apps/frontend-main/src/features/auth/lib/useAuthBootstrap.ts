@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useLogin } from "../api/mutations";
 import { pkceService } from "./pkce";
 import { clearPrivateQueries } from "./clearPrivateQueries";
+import { getAuthErrorMessage, INVALID_CALLBACK_ERROR } from "./getAuthErrorMessage";
 import {
   getAuthStatus,
   getSwitchableRoles,
@@ -21,6 +22,8 @@ export const useAuthBootstrap = () => {
   const status = useAuthStore((state) => state.status);
   const isLoggedOut = useAuthStore((state) => state.isLoggedOut);
   const setStatus = useAuthStore((state) => state.setStatus);
+  const setAuthError = useAuthStore((state) => state.setAuthError);
+  const setIsExchangingOAuth = useAuthStore((state) => state.setIsExchangingOAuth);
   const {data: userData} = useMe(status === 'authenticated')
   const setPreferredRoleType = usePreferencesStore((state) => state.setPreferredRoleType);
   const loginMutation = useLogin();
@@ -77,12 +80,14 @@ export const useAuthBootstrap = () => {
     window.addEventListener("auth:refreshed", handleRefreshed);
     window.addEventListener("auth:unauthorized", handleUnauthorized);
     window.addEventListener("storage", handleStorage);
+    window.addEventListener("focus", handleVisibilityChange);
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
       window.removeEventListener("auth:refreshed", handleRefreshed);
       window.removeEventListener("auth:unauthorized", handleUnauthorized);
       window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("focus", handleVisibilityChange);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [setStatus]);
@@ -102,13 +107,15 @@ export const useAuthBootstrap = () => {
     const parsedCallback = pkceService.parseCallback(window.location.search);
     if (!parsedCallback) {
       pkceService.clear();
+      setIsExchangingOAuth(false);
+      setAuthError(INVALID_CALLBACK_ERROR);
       setStatus("unauthenticated");
       navigate(ROUTES.LOGIN, { replace: true });
       return;
     }
 
     setCallbackParams(parsedCallback);
-  }, [hasOAuthCallback, setStatus]);
+  }, [hasOAuthCallback, navigate, setAuthError, setIsExchangingOAuth, setStatus]);
 
   const shouldCheckSession =
     !isLoggedOut &&
@@ -150,16 +157,22 @@ export const useAuthBootstrap = () => {
     }
 
     callbackHandledRef.current = true;
+    setAuthError(null);
+    setIsExchangingOAuth(true);
     setStatus("loading");
 
     loginMutation.mutate(callbackParams, {
       onSuccess: () => {
+        setIsExchangingOAuth(false);
+        setAuthError(null);
         navigate(consumeReturnTo() ?? ROUTES.MAIN, { replace: true });
       },
-      onError: () => {
+      onError: (error) => {
+        setIsExchangingOAuth(false);
+        setAuthError(getAuthErrorMessage(error));
         setStatus("unauthenticated");
         navigate(ROUTES.LOGIN, { replace: true });
       },
     });
-  }, [callbackParams, loginMutation, navigate, setStatus]);
+  }, [callbackParams, loginMutation, navigate, setAuthError, setIsExchangingOAuth, setStatus]);
 };

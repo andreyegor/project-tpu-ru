@@ -18,6 +18,7 @@ import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
 import ru.tpu.project.core.algebra.client.search.ProjectSearchResult
 import ru.tpu.project.core.algebra.repository.application.ApplicationRepository
 import ru.tpu.project.core.algebra.repository.application.FindUserApplicationsResult
+import ru.tpu.project.core.algebra.repository.application.PendingRoleApplications
 import ru.tpu.project.core.algebra.repository.like.LikeRepository
 import ru.tpu.project.core.algebra.repository.platform.PlatformRepository
 import ru.tpu.project.core.algebra.repository.project.CreateProjectPayload
@@ -77,6 +78,9 @@ import ru.tpu.project.core.domain.user.roles.student.StudentMeta
 import ru.tpu.project.core.service.common.CheckCapabilities
 
 class ProjectServiceSpec extends CatsEffectSuite, Stubs:
+  private trait TestProjectRepository extends ProjectRepository[IO]:
+    override def startOrMarkNotImplemented(id: ProjectId): EitherT[IO, RepositoryError, Unit] =
+      fail("Unexpected automatic project start")
 
   given Logger[IO] = Slf4jLogger.getLogger[IO]
 
@@ -105,8 +109,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     override def closePendingForRole(roleId: ProjectRoleId) = EitherT.pure(())
     override def findProjectIdsByApplicant(userId: UserId, offset: Int, limit: Int) = EitherT.pure((List.empty[ProjectId], 0L))
     override def findAllAppliedProjectIds(userId: UserId) = EitherT.pure(List.empty[ProjectId])
-    override def countApplicantsByRole(projectId: ProjectId) = EitherT.pure(Map.empty[ProjectRoleId, Int])
-    override def findAppliedRoleIds(userId: UserId, projectId: ProjectId) = EitherT.pure(Set.empty[ProjectRoleId])
+    override def pendingByRole(projectId: ProjectId, callerId: Option[UserId]) =
+      EitherT.pure(Map.empty[ProjectRoleId, PendingRoleApplications])
     override def isAcceptedInOtherProject(userId: UserId, excludeProjectId: ProjectId) = EitherT.pure(false)
     override def countPendingApplications(userId: UserId) = EitherT.pure(0)
 
@@ -296,7 +300,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       case other => fail(s"Expected DecodingFailure for missing customCheckpoints, got: $other")
 
   test("createProject should assemble project with Pending status, roles, and save it"):
-    val mockProjectRepo = new ProjectRepository[IO]:
+    val mockProjectRepo = new TestProjectRepository:
       override def create(p: CreateProjectPayload): EitherT[IO, RepositoryError, Unit] =
         assertEquals(p.status, ProjectStatus.Pending)
         assert(p.roles.nonEmpty, "Project must have roles created")
@@ -332,8 +336,25 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       case Left(error) =>
         fail(s"Expected Right(Project), but got Left: $error")
 
+  test("project roles distinguish incoming invitations, applications and no pending records"):
+    val pending = Map(
+      oldRoleId -> PendingRoleApplications(0, false, true),
+      keptRoleId -> PendingRoleApplications(2, true, false)
+    )
+    def flags(response: ProjectResponse, id: ProjectRoleId) =
+      val role = response.roles.find(_.roleId == id).get
+      (role.applicationsCount, role.isAppliedByMe, role.hasPendingInvitation)
+
+    val student = ProjectResponse.fromProject(existingProject, pendingByRole = pending, callerIsAuthenticated = true)
+    assertEquals(flags(student, oldRoleId), (0, Some(false), Some(true)))
+    assertEquals(flags(student, keptRoleId), (2, Some(true), Some(false)))
+    val empty = ProjectResponse.fromProject(existingProject, callerIsAuthenticated = true)
+    assertEquals(flags(empty, oldRoleId), (0, Some(false), Some(false)))
+    val guest = ProjectResponse.fromProject(existingProject, pendingByRole = pending)
+    assertEquals(flags(guest, keptRoleId), (2, None, None))
+
   test("getProject should fail with PROJECT_NOT_FOUND if missing"):
-    val mockProjectRepo = new ProjectRepository[IO]:
+    val mockProjectRepo = new TestProjectRepository:
       override def create(p: CreateProjectPayload) = ???
       override def find(id: ProjectId) = EitherT.pure(None)
       override def findTeam(id: ProjectId) = ???
@@ -414,7 +435,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
-    val repoMock = new ProjectRepository[IO]:
+    val repoMock = new TestProjectRepository:
       override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
       override def findTeam(id: ProjectId) = ???
       override def findMany(ids: List[ProjectId]) = ???
@@ -449,7 +470,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     var capturedDto: Option[DtoProjectUpdate] = None
     var occupiedCheckCalled = false
 
-    val repoMock = new ProjectRepository[IO]:
+    val repoMock = new TestProjectRepository:
       override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
       override def findTeam(id: ProjectId) = ???
       override def findMany(ids: List[ProjectId]) = ???
@@ -510,7 +531,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
   test("updateProject should delete only explicitly passed roleIdsToDelete"):
     var capturedDto: Option[DtoProjectUpdate] = None
 
-    val repoMock = new ProjectRepository[IO]:
+    val repoMock = new TestProjectRepository:
       override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
       override def findTeam(id: ProjectId) = ???
       override def findMany(ids: List[ProjectId]) = ???
@@ -581,7 +602,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       customCheckpoints = Some(List.empty)
     )
 
-    val repoMock = new ProjectRepository[IO]:
+    val repoMock = new TestProjectRepository:
       override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
       override def findTeam(id: ProjectId) = ???
       override def findMany(ids: List[ProjectId]) = ???
@@ -653,7 +674,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     var updatedStatus: Option[ProjectStatus] = None
     var updateCalled = false
 
-    val repoMock = new ProjectRepository[IO]:
+    val repoMock = new TestProjectRepository:
       override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
       override def findTeam(id: ProjectId) = ???
       override def findMany(ids: List[ProjectId]) = ???
@@ -724,7 +745,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
     val activeProject = existingProject.copy(status = ProjectStatus.InProgress)
 
-    val repoMock = new ProjectRepository[IO]:
+    val repoMock = new TestProjectRepository:
       override def find(id: ProjectId) = EitherT.pure(Some(activeProject))
       override def findTeam(id: ProjectId) = ???
       override def findMany(ids: List[ProjectId]) = ???
@@ -763,7 +784,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
     var promotedValue: Option[Boolean] = None
 
-    val repoMock = new ProjectRepository[IO]:
+    val repoMock = new TestProjectRepository:
       override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
       override def findTeam(id: ProjectId) = ???
       override def findMany(ids: List[ProjectId]) = ???
@@ -793,7 +814,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     assertEquals(promotedValue, Some(true))
 
   test("promoteProject should fail with INSUFFICIENT_PERMISSIONS when user lacks CanPromoteProject"):
-    val repoMock = new ProjectRepository[IO]:
+    val repoMock = new TestProjectRepository:
       override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
       override def findTeam(id: ProjectId) = ???
       override def findMany(ids: List[ProjectId]) = ???
@@ -874,7 +895,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       customCheckpoints = Some(List.empty)
     )
 
-    val service = ProjectService.impl[IO](new ProjectRepository[IO] {
+    val service = ProjectService.impl[IO](new TestProjectRepository {
       override def create(p: CreateProjectPayload) = ???
       override def find(id: ProjectId) = ???
       override def findTeam(id: ProjectId) = ???
@@ -954,7 +975,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
     var receivedCustomCheckpoints: List[ProjectCheckpoint] = Nil
 
-    val service = ProjectService.impl[IO](new ProjectRepository[IO] {
+    val service = ProjectService.impl[IO](new TestProjectRepository {
       override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) =
         receivedCustomCheckpoints = updateDto.customCheckpoints.getOrElse(Nil)
@@ -1037,7 +1058,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
     var receivedCustomCheckpoints: List[ProjectCheckpoint] = Nil
 
-    val service = ProjectService.impl[IO](new ProjectRepository[IO] {
+    val service = ProjectService.impl[IO](new TestProjectRepository {
       override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) =
         receivedCustomCheckpoints = updateDto.customCheckpoints.getOrElse(Nil)
@@ -1103,7 +1124,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
-    val service = ProjectService.impl[IO](new ProjectRepository[IO] {
+    val service = ProjectService.impl[IO](new TestProjectRepository {
       override def create(p: CreateProjectPayload) = ???
       override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
       override def findTeam(id: ProjectId) = ???
@@ -1173,7 +1194,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     var updatedStatus: Option[ProjectStatus] = None
     var updatedComment: Option[String] = None
 
-    val mockProjectRepo = new ProjectRepository[IO]:
+    val mockProjectRepo = new TestProjectRepository:
       override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
       override def findTeam(id: ProjectId) = ???
       override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) =

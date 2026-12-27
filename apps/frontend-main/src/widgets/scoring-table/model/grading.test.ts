@@ -9,6 +9,7 @@ import {
   parseHoursInput,
   rowStatus,
   sprintTone,
+  validateHoursInput,
 } from './grading'
 import type { StudentRow } from './types'
 
@@ -56,9 +57,22 @@ describe('grading indicators', () => {
 })
 
 describe('grading input and labels', () => {
-  it.each([['', ''], ['abc', ''], [' 008ч ', '8'], ['000', '0'], ['168', '168'], ['169', null]])(
+  it.each([['', ''], ['abc', ''], [' 008ч ', '8'], ['000', '0'], ['40', '40'], ['41', null], ['168', null]])(
     'normalizes %j to %j', (input, expected) => expect(parseHoursInput(input)).toBe(expected),
   )
+
+  it.each([
+    ['', null],
+    ['0', null],
+    ['40', null],
+    ['41', 'Допустимо от 0 до 40 часов в неделю'],
+    ['168', 'Допустимо от 0 до 40 часов в неделю'],
+    ['-1', 'Введите целое число от 0 до 40'],
+    ['1.5', 'Введите целое число от 0 до 40'],
+    ['abc', 'Введите целое число от 0 до 40'],
+  ])('validates %j as %j', (input, expected) => {
+    expect(validateHoursInput(input)).toBe(expected)
+  })
 
   it('identifies a draft by sprint, student and week', () => {
     expect(draftKey(2, 'student', 1)).toBe('2:student:1')

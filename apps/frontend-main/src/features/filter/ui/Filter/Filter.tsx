@@ -34,18 +34,21 @@ export default function Filter() {
       <div className={styles.projectContainer}>
         <h3 className={styles.title}>Тип проекта</h3>
         <div className={styles.typeProjects}>
-          {PROJECT_FORMATS.map(format => (
-            <button
-              type="button"
-              key={format}
-              aria-pressed={chosenProjectTypes.has(format)}
-              className={`${styles.project} ${chosenProjectTypes.has(format) ? styles.selected : ''}`}
-              onClick={() => toggleProjectType(format)}
-            >
-              <FolderIcon className={styles.folderIcon} />
-              <p className={styles.projectTitle}>{getProjectFormatTranslation(format)}</p>
-            </button>
-          ))}
+          {PROJECT_FORMATS.map(format => {
+            const label = getProjectFormatTranslation(format)
+            return (
+              <button
+                type="button"
+                key={format}
+                aria-pressed={chosenProjectTypes.has(format)}
+                className={`${styles.project} ${chosenProjectTypes.has(format) ? styles.selected : ''}`}
+                onClick={() => toggleProjectType(format)}
+              >
+                <FolderIcon className={styles.folderIcon} />
+                <p className={styles.projectTitle} data-text={label}>{label}</p>
+              </button>
+            )
+          })}
         </div>
       </div>
 

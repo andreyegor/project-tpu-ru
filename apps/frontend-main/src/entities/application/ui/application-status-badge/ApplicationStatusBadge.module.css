@@ -8,18 +8,18 @@
   width: 6px;
   aspect-ratio: 1;
   border-radius: 50%;
-  background-color: var(--statusColor, --color-gray-350);
+  background-color: var(--statusColor, var(--color-gray-350));
 }
 
 .icon {
   width: 14px;
   height: 14px;
-	color: var(--statusColor, --color-gray-350);
+	color: var(--statusColor, var(--color-gray-350));
 }
 
 .label {
   font: var(--inter-13-600);
-	color: var(--statusColor, --color-gray-350);
+	color: var(--statusColor, var(--color-gray-350));
 }
 
 .approved {
@@ -36,4 +36,8 @@
 
 .pending {
   --statusColor: var(--color-yellow);
+}
+
+.pending .label {
+  color: #c98200;
 }

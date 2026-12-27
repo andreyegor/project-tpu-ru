@@ -12,7 +12,7 @@ export function RemoveProjectRoleButton({ roleId }: RemoveProjectRoleButtonProps
 
   return (
     <>
-      <CloseButton onClick={() => setIsModalOpen(true)} />
+      <CloseButton aria-label={`Удалить компетенцию ${roleId}`} onClick={() => setIsModalOpen(true)} />
       <ConfirmModal
         isPending={isPending}
         isOpened={isModalOpen}

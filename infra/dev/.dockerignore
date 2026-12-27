@@ -1,2 +1,3 @@
 *
 !db.dockerfile
+!init-db.sh

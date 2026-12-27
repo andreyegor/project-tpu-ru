@@ -70,9 +70,22 @@
 }
 
 @media (max-width: 768px) {
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .badges {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
 
   .statusContainer {
-    gap: 0
+    flex-shrink: 0;
+    gap: 0;
   }
 
   .innerStatus {

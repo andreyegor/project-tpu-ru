@@ -5,7 +5,9 @@ import { mapUserDto } from '../lib/mappers'
 import { api } from '@/shared/api'
 import { ENDPOINTS } from '@/shared/config'
 
-const userClient = createUserClient(api, ENDPOINTS)
+const LOGIN_TIMEOUT_MS = 15_000
+
+const userClient = createUserClient(api, ENDPOINTS, { loginTimeoutMs: LOGIN_TIMEOUT_MS })
 export const { login, logout, getAuthStatus } = userClient
 
 export async function getMe(): Promise<User> {

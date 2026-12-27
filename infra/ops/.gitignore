@@ -1,0 +1,17 @@
+*.zip
+*.tar*
+*.sha256
+*.env
+.env*
+*.env.*
+*.dump
+*.pgdump
+*.crt
+*.bak
+*.sqlite*
+*.gz
+*.test
+build/
+releases/
+tmp/
+secrets/

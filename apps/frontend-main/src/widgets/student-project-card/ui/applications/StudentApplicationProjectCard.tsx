@@ -56,7 +56,7 @@ export function StudentApplicationProjectCard({ application, className }: Studen
   const roleName = isPseudoRole(rawRoleName) ? '' : rawRoleName
 
   const statusBadge = (
-    <ApplicationStatusBadge className={clsx(!isExtended && styles.topRight)} status={application.status} />
+    <ApplicationStatusBadge className={clsx(isExtended ? styles.headerStatus : styles.topRight)} status={application.status} />
   )
 
   return (

@@ -8,7 +8,7 @@ export function RemovePlatformButton({ platformId }: { platformId: string }) {
 
   return (
     <>
-      <CloseButton onClick={() => setOpen(true)} />
+      <CloseButton aria-label={`Удалить платформу ${platformId}`} onClick={() => setOpen(true)} />
       <ConfirmModal
         isOpened={open}
         isPending={isPending}

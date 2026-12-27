@@ -1,3 +1,4 @@
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { getBannerInfo, getBannerStatus } from './MyPlatformBanner'
 
@@ -25,6 +26,10 @@ describe('MyPlatformBanner helpers', () => {
     const info = getBannerInfo(status, checkpoints)
     expect(info.title).toBe('Набор на проекты открыт!')
     expect(info.description).toContain('сроки отдельных проектов могут отличаться')
+    const badgeMarkup = renderToStaticMarkup(info.badgeText)
+    expect(badgeMarkup).toContain('До конца набора')
+    expect(badgeMarkup).toContain('9 дней')
+    expect(badgeMarkup).not.toContain('10 февраля')
   })
 
   it('returns in-progress between first and last checkpoint deadlines', () => {

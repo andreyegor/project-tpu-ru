@@ -14,7 +14,7 @@
 
 | Задача | Что понадобится |
 | --- | --- |
-| Scala | JDK 25, как в [CI](../.github/workflows/backend.yml), и sbt. Версия sbt задана в [build.properties](../apps/backend/project/build.properties) |
+| Scala | JDK 25, как в [CI](../.github/workflows/ci-backend.yml), и sbt. Версия sbt задана в [build.properties](../apps/backend/project/build.properties) |
 | React и TypeScript | Node.js от 22.12 и pnpm версии из поля `packageManager` в [package.json](../package.json) |
 | Генерация OpenAPI и типов клиента | Оба набора инструментов |
 
@@ -50,33 +50,39 @@ pnpm --filter @tpu/frontend-admin run lint
 
 ## Проверки GitHub Actions
 
-При открытии и обновлении PR, а также при push в `dev` или `main` фильтры
-`paths` выбирают проверки по изменённым файлам. Каждую из четырёх проверок
-можно запустить вручную через **Actions → Run workflow**.
+[CI](../.github/workflows/ci.yml) — общий вход для PR и push в `dev` и `main`. Задание **Select checks and dev images** выбирает проверки по [изменённым путям](../.github/ci-paths.yml). На `dev` оно также учитывает изменения с последнего успешно опубликованного релиза. Например, после неудачной сборки витрины следующий push повторно проверит оба фронтенда, даже если изменились только документы.
 
-| Проверка | Что выполняется |
+| Событие | Проверки | Публикация приложения |
+| --- | --- | --- |
+| PR | Затронутые компоненты | Нет |
+| Push в `main` | Затронутые компоненты | Нет |
+| Push в `dev` | Затронутые компоненты, для каждого выпуска также backend и инфраструктура, для образа web оба фронтенда | [Dev release](../.github/workflows/dev-release.yml) после успешных проверок |
+| Ручной запуск | По умолчанию все четыре проверки | Только по явному выбору `dev-release` или `dev-rebuild` на `dev` |
+
+В **Actions → CI → Run workflow** выберите ветку и `target`. Значение `checks` запускает все четыре проверки ниже. Для одной проверки укажите её имя из первой колонки. Ручной запуск из интерфейса доступен после появления `ci.yml` в основной ветке.
+
+| Цель | Что выполняется |
 | --- | --- |
-| [Бэкенд](../.github/workflows/backend.yml) | Тесты Scala, проверка Compose и скриптов для [dev, prod, шлюза доступа и Komodo](new-deploy.md), автоформатирование и генерация OpenAPI и типов |
-| [Витрина](../.github/workflows/frontend-main.yml) | TypeScript, границы FSD, Vitest и проверочная сборка |
-| [Админка](../.github/workflows/frontend-admin.yml) | TypeScript и проверочная сборка |
-| [Локальный стенд](../.github/workflows/smoke.yml) | Запуск изолированного Compose, загрузка данных и smoke-тесты |
+| [backend](../.github/workflows/ci-backend.yml) | Тесты Scala, форматирование, OpenAPI и генерация типов |
+| [storefront](../.github/workflows/ci-frontend.yml) | TypeScript, границы FSD, Vitest и проверочная сборка витрины |
+| [admin](../.github/workflows/ci-frontend.yml) | TypeScript и проверочная сборка админки |
+| [infra](../.github/workflows/ci-infra.yml) | Compose, скрипты, правила выпуска, Nginx и Authentik |
 
-В PR из ветки этого репозитория workflow **Backend** запускает Scalafmt и
+Общие пакеты и контракты запускают обе веб-проверки. Для `packages/api-client/` и `contracts/` дополнительно проверяется бэкенд. При изменениях только инфраструктуры в PR проверки Scala не нужны.
+
+[CI · Smoke](../.github/workflows/ci-smoke.yml) отдельно проверяет локальный Compose и тестовые данные по собственным фильтрам. [Dev Komodo image](../.github/workflows/dev-komodo.yml) проверяет сборку Core в PR и публикует образ отдельно от приложения. Обновление панели выполняет администратор. [Инструкция по выпуску и откату](deploy.md#команды-оператора) описывает операции с dev.
+
+В PR из ветки этого репозитория проверка **Backend** запускает Scalafmt и
 Scalafix, затем `make generate-api`. Бот фиксирует форматирование Scala и
 обновление контракта с типами отдельными коммитами и отправляет их одним
 push в исходную ветку PR. Если изменений нет или ветка уже обновилась,
 бот пропускает push. Перед продолжением работы подтяните коммиты бота
 через `git pull --ff-only`.
 
-Для PR из форков, запусков от Dependabot, ручных запусков и push в `dev`
-или `main` CI только проверяет форматирование и актуальность файлов.
+В PR из форков, при запусках от Dependabot, ручных запусках и push в `dev`
+или `main` форматирование и проверка API выполняются без автокоммита.
 Если GitHub запросит подтверждение [повторных проверок после автокоммита](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#triggering-a-workflow-from-a-workflow),
 нажмите **Approve workflows to run** в PR.
-
-Оба фронтенда используют [общие шаги](../.github/workflows/frontend-build.yml).
-Изменение `packages/` запускает обе веб-проверки. Для `packages/api-client/`
-и `contracts/` дополнительно проверяется бэкенд. CI не публикует сборки
-и не развёртывает приложения.
 
 ### Синхронизация с Codelab
 

@@ -18,6 +18,7 @@ import CheckIcon from '@/shared/ui/icons/check.svg?react';
 import FeedBackIcon from '@/shared/ui/icons/feedback.svg?react';
 import StarDetailIcon from '@/shared/ui/icons/starDetail.svg?react';
 import Plus from '@/shared/ui/icons/plus.svg?react'
+import { TooltipsText } from '@/shared/constants'
 import { InfoTooltip } from "@/shared/ui/info-tooltip";
 import { ROUTES } from "@/shared/config";
 
@@ -181,7 +182,7 @@ export const FreeCompetencies = ({ roles, project }: FreeCompetenciesProps) => {
     })
   }, [roles, myOccupiedRoleIds, pendingApplications])
 
-  const isProjectNotRecruiting = !!(project && project.status !== 'Recruiting' && project.status !== 'RecruitmentCompleted')
+  const isProjectNotRecruiting = !!(project && project.status !== 'Recruiting')
 
   // Сколько компетенций можно ещё выбрать в этом отклике:
   // min(слоты в проекте, оставшийся глобальный лимит pending-заявок).
@@ -319,23 +320,19 @@ export const FreeCompetencies = ({ roles, project }: FreeCompetenciesProps) => {
                   <p className={styles.role}>
                     {role.meta.name}
                   </p>
-                  {/*{!isDimmed && (*/}
-                  {/*  <div className={styles.tooltipWrapper} onClick={(e) => e.stopPropagation()}>*/}
-                  {/*    <InfoTooltip*/}
-                  {/*      className={styles.tooltip}*/}
-                  {/*      iconClassName={styles.tooltipIcon}*/}
-                  {/*      title="Заголовок тултипа"*/}
-                  {/*      body={[*/}
-                  {/*        {*/}
-                  {/*          text: ['Бла бла']*/}
-                  {/*        }*/}
-                  {/*      ]}*/}
-                  {/*      size={'small'}*/}
-                  {/*      pointer={'topRight'}*/}
-                  {/*      type={'help'}*/}
-                  {/*    />*/}
-                  {/*  </div>*/}
-                  {/*)}*/}
+                  {!isDimmed && (
+                    <div className={styles.tooltipWrapper} onClick={(e) => e.stopPropagation()}>
+                      <InfoTooltip
+                        className={styles.tooltip}
+                        iconClassName={styles.tooltipIcon}
+                        title={TooltipsText.competencySelection.title}
+                        body={TooltipsText.competencySelection.body}
+                        size={'small'}
+                        pointer={'topRight'}
+                        type={'help'}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {role.skills.length !== 0 ? (

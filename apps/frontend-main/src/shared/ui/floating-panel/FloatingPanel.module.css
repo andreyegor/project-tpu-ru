@@ -109,8 +109,15 @@
   height: 16px;
 }
 
-.heartSolid path {
+.round .heartIcon path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.round .heartSolid path {
   fill: var(--color-white);
+  stroke: none;
 }
 
 /* ── Центр: действие ────────────────────────────────────────────────── */

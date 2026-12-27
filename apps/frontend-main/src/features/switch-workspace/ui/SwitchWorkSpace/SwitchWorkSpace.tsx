@@ -1,48 +1,54 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useCallback, useLayoutEffect, useEffect } from 'react';
 import styles from './SwitchWorkSpace.module.css';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ROUTES } from '@/shared/config';
 import { saveReturnTo } from '@/shared/lib';
 import { useAuthStore } from "@/entities/user";
 import type { AuthStatus } from "@/entities/user";
+import { NavMyPlatformIcon, NavProjectsIcon, NavResearchFlaskIcon } from '@/shared/ui/icons';
+
+type Tab = 'projects' | 'mySpace' | null;
+
+const getActiveTab = (path: string): Tab => {
+  if (path.startsWith(ROUTES.PROFILE.BASE)) {
+    return null;
+  }
+  if (path.startsWith(ROUTES.PROJECTS.BASE) && !path.startsWith(ROUTES.PROJECTS.CREATE)) {
+    return 'projects';
+  }
+  if (
+    path === ROUTES.MAIN ||
+    path.startsWith(ROUTES.ACTIVITY.BASE) ||
+    path.startsWith(ROUTES.MANAGE.BASE) ||
+    path.startsWith(ROUTES.MODERATION.BASE) ||
+    path.startsWith(ROUTES.PROJECTS.CREATE)
+  ) {
+    return 'mySpace';
+  }
+  return null;
+};
 
 export default function SwitchWorkSpace() {
-  type Tab = 'projects' | 'mySpace' | null;
-  const [active, setActive] = useState<Tab>(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const status = useAuthStore(state => state.status);
+
+  const [clickedTab, setClickedTab] = useState<Tab | undefined>(undefined);
   const [selectorStyle, setSelectorStyle] = useState({ left: 0, width: 0, opacity: 0 });
 
-  const navigate = useNavigate();
-  const location = useLocation();
-  const status = useAuthStore(state => state.status)
+  const navRef = useRef<HTMLElement>(null);
+  const projectsRef = useRef<HTMLButtonElement>(null);
+  const mySpaceRef = useRef<HTMLButtonElement>(null);
 
-  const refs = {
-    projects: useRef<HTMLButtonElement>(null),
-    mySpace: useRef<HTMLButtonElement>(null),
-  };
-
-  const path = location.pathname;
+  const pathTab = getActiveTab(location.pathname);
+  const active = clickedTab !== undefined ? clickedTab : pathTab;
 
   useEffect(() => {
-    let currentActive: Tab = null;
-    
-    if (path.startsWith(ROUTES.PROFILE.BASE)) {
-      currentActive = null;
-    } else if (path.startsWith(ROUTES.PROJECTS.BASE) && !path.startsWith(ROUTES.PROJECTS.CREATE)) {
-      currentActive = 'projects';
-    } else if (
-      path === ROUTES.MAIN || 
-      path.startsWith(ROUTES.ACTIVITY.BASE) ||
-      path.startsWith(ROUTES.MANAGE.BASE) ||
-      path.startsWith(ROUTES.MODERATION.BASE) ||
-      path.startsWith(ROUTES.PROJECTS.CREATE)
-    ) {
-      currentActive = 'mySpace';
-    }
-    
-    setActive(currentActive);
+    setClickedTab(undefined);
+  }, [location.pathname]);
 
-    const el = currentActive ? refs[currentActive].current : null;
-
+  const measure = useCallback(() => {
+    const el = active === 'projects' ? projectsRef.current : active === 'mySpace' ? mySpaceRef.current : null;
     if (el) {
       setSelectorStyle({
         left: el.offsetLeft,
@@ -52,55 +58,78 @@ export default function SwitchWorkSpace() {
     } else {
       setSelectorStyle(prev => ({ ...prev, opacity: 0 }));
     }
-  }, [path]);
+  }, [active]);
 
+  useLayoutEffect(() => {
+    measure();
 
-  const square = (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <rect width="16" height="16" rx="4" />
-    </svg>
-  );
+    const el = active === 'projects' ? projectsRef.current : active === 'mySpace' ? mySpaceRef.current : null;
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => measure()) : null;
+
+    if (observer) {
+      if (navRef.current) observer.observe(navRef.current);
+      if (el) observer.observe(el);
+    }
+
+    let cancelled = false;
+    if (document.fonts?.ready) {
+      void document.fonts.ready.then(() => {
+        if (!cancelled) measure();
+      });
+    }
+
+    window.addEventListener('resize', measure);
+
+    return () => {
+      cancelled = true;
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [active, measure]);
 
   const handleClick = (nextActive: Tab, route: string, authStatus: AuthStatus, requireAuth: boolean) => {
-    setActive(nextActive)
-    if (requireAuth && authStatus !== 'authenticated') {
-      saveReturnTo(route)
-      navigate(ROUTES.LOGIN)
+    setClickedTab(nextActive);
+    if (requireAuth && authStatus === 'unauthenticated') {
+      saveReturnTo(route);
+      navigate(ROUTES.LOGIN);
     } else {
-      navigate(route)
+      navigate(route);
     }
-  }
+  };
 
   return (
-    <nav className={styles.body} aria-label="Основная навигация">
+    <nav ref={navRef} className={styles.body} aria-label="Основная навигация">
       <div
-          className={styles.selector}
-          style={{ left: selectorStyle.left, width: selectorStyle.width, opacity: selectorStyle.opacity }}
+        className={styles.selector}
+        style={{ left: selectorStyle.left, width: selectorStyle.width, opacity: selectorStyle.opacity }}
       />
       <button
         type="button"
         className={`${styles.button} ${styles.catalog} ${active === 'projects' ? styles.active : ''}`}
-        ref={refs.projects}
+        ref={projectsRef}
         aria-current={active === 'projects' ? 'page' : undefined}
         onClick={() => handleClick('projects', ROUTES.PROJECTS.RECRUITMENT, status, false)}
       >
-        {square}Проекты
+        <NavProjectsIcon className={styles.icon} aria-hidden="true" />
+        Проекты
       </button>
       <button
         type="button"
         className={`${styles.button} ${styles.mySpace} ${active === 'mySpace' ? styles.active : ''}`}
-        ref={refs.mySpace}
+        ref={mySpaceRef}
         aria-current={active === 'mySpace' ? 'page' : undefined}
         onClick={() => handleClick('mySpace', ROUTES.MAIN, status, true)}
       >
-        {square}Моя Платформа
+        <NavMyPlatformIcon className={styles.icon} aria-hidden="true" />
+        Моя Платформа
       </button>
       <button
         type="button"
         disabled
         className={`${styles.button} ${styles.research}`}
       >
-        {square}Исследования
+        <NavResearchFlaskIcon className={styles.icon} aria-hidden="true" />
+        Исследования
       </button>
     </nav>
   );

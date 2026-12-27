@@ -1,4 +1,4 @@
-import type { Application } from '@/entities/application'
+import { countActionableApplications, type Application } from '@/entities/application'
 import { hasFreePlaces, isActiveParticipatingProject, type GetProjectsResponse, type ProjectCardData } from '@/entities/project'
 import type { UserSwitchableRole } from '@/entities/user'
 
@@ -22,6 +22,9 @@ interface StagesCounts {
   curatorApplicationsSnippet: string
   pending: number
   moderatorSnippet: string
+  canManageComplaints?: boolean
+  pendingComplaints?: number
+  complaintsSnippet?: string
 }
 
 const pluralizeWord = (count: number, one: string, few: string, many: string): string => {
@@ -74,13 +77,21 @@ const getStagesData = (roleType: UserSwitchableRole['type'], counts: StagesCount
         }
       ]
     case 'Moderator':
-      // Жалобы пока не реализованы — карточку moderator-requests не показываем.
       return [
         {
           type: 'moderator-projects',
           count: counts.pending,
           snippet: counts.moderatorSnippet
-        }
+        },
+        ...(counts.canManageComplaints
+          ? [
+              {
+                type: 'moderator-requests' as const,
+                count: counts.pendingComplaints ?? 0,
+                snippet: counts.complaintsSnippet ?? 'все разобраны'
+              }
+            ]
+          : [])
       ]
     default:
       return []
@@ -93,8 +104,11 @@ interface StagesInput {
   likedData?: GetProjectsResponse
   managedData?: GetProjectsResponse
   managedProjectsList: ProjectCardData[]
+  allProjects?: ProjectCardData[]
   applicationQueries: { data?: { applications: Application[] } }[]
   pendingProjectsData?: GetProjectsResponse
+  canManageComplaints?: boolean
+  pendingComplaintsTotal?: number
 }
 
 export const getStageCards = (roleType: UserSwitchableRole['type'], {
@@ -103,8 +117,11 @@ export const getStageCards = (roleType: UserSwitchableRole['type'], {
   likedData,
   managedData,
   managedProjectsList,
+  allProjects,
   applicationQueries,
   pendingProjectsData,
+  canManageComplaints,
+  pendingComplaintsTotal,
 }: StagesInput): StagesData[] => {
   // Student metrics & snippets
   // total с API может включать архив — для «есть активный» смотрим только живые.
@@ -178,18 +195,25 @@ export const getStageCards = (roleType: UserSwitchableRole['type'], {
     managedSnippet = 'все завершены'
   }
 
-  // Заявки только с активных проектов (applicationQueries уже только по ним).
-  const curatorApplicationsCount = applicationQueries.reduce((sum, query) => {
-    const activeApps = (query.data?.applications ?? []).filter(
-      app => app.status === 'pending'
-    )
-    return sum + activeApps.length
+  // Заявки только с проектов на этапе набора и только те, что видны в панели откликов.
+  const occupyingProjects = allProjects ?? managedProjectsList
+  const curatorApplicationsCount = managedProjectsList.reduce((sum, project, index) => {
+    if (project.status !== 'Recruiting' && project.status !== 'RecruitmentCompleted') {
+      return sum
+    }
+    return sum + countActionableApplications({
+      roles: project.roles,
+      applications: applicationQueries[index]?.data?.applications,
+      projects: occupyingProjects,
+    })
   }, 0)
   const curatorApplicationsSnippet = curatorApplicationsCount === 0 ? 'нет заявок' : 'ждут рассмотрения'
 
   // Moderator metrics & snippets
   const pendingCount = pendingProjectsData?.total ?? pendingProjectsData?.projects?.length ?? 0
   const moderatorSnippet = pendingCount === 0 ? 'все проверены' : 'ожидают проверки'
+  const pendingComplaints = pendingComplaintsTotal ?? 0
+  const complaintsSnippet = pendingComplaints === 0 ? 'все разобраны' : 'ожидают разбора'
 
   return getStagesData(roleType, {
     participating: participatingCount,
@@ -203,6 +227,9 @@ export const getStageCards = (roleType: UserSwitchableRole['type'], {
     curatorApplications: curatorApplicationsCount,
     curatorApplicationsSnippet,
     pending: pendingCount,
-    moderatorSnippet
+    moderatorSnippet,
+    canManageComplaints,
+    pendingComplaints,
+    complaintsSnippet
   })
 }

@@ -1354,6 +1354,7 @@ export interface components {
             /** Format: int32 */
             applicationsCount: number;
             isAppliedByMe?: boolean;
+            hasPendingInvitation?: boolean;
             /** Format: double */
             relevance: number;
         };

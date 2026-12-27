@@ -1,0 +1,77 @@
+name: Backend
+
+on:
+  workflow_call:
+    outputs:
+      changed:
+        description: Whether the PR needs formatting or regenerated API files
+        value: ${{ jobs.format-and-api.outputs.changed }}
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Scala tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - &java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: sbt
+      - uses: sbt/setup-sbt@9491e4c02f17d1c7117b88ca1d882a6eb61c1895 # v1
+      - run: make test-backend
+
+  format-and-api:
+    name: Formatting and API
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      AUTO_COMMIT: >-
+        ${{ github.event_name == 'pull_request' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            github.actor != 'dependabot[bot]' }}
+    outputs:
+      changed: ${{ steps.patch.outputs.changed }}
+    steps:
+      # Generate fixes on the PR head. Backend tests above still use the merge commit.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.AUTO_COMMIT == 'true' && github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - *java
+      - uses: sbt/setup-sbt@9491e4c02f17d1c7117b88ca1d882a6eb61c1895 # v1
+      - uses: ./.github/actions/install-workspace
+      - name: Format Scala and organize imports
+        working-directory: apps/backend
+        run: sbt "scalafmtAll; compile; Test/compile; scalafixAll"
+      - name: Check formatting and generated API
+        if: env.AUTO_COMMIT != 'true'
+        run: |
+          git diff --exit-code -- apps/backend/src
+          make check-api
+      - name: Generate OpenAPI and TypeScript types and collect changes
+        if: env.AUTO_COMMIT == 'true'
+        id: patch
+        run: |
+          make generate-api
+          git add -N -- contracts/openapi.yaml packages/api-client/src/schema.ts
+          git diff --binary --no-renames HEAD -- 'apps/backend/src/*.scala' \
+            contracts/openapi.yaml packages/api-client/src/schema.ts > "$RUNNER_TEMP/updates.patch"
+          if [[ -s "$RUNNER_TEMP/updates.patch" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: steps.patch.outputs.changed == 'true'
+        with:
+          name: pr-updates
+          path: ${{ runner.temp }}/updates.patch
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true

@@ -8,7 +8,7 @@ export function RemoveSkillButton({ skillId }: { skillId: string }) {
 
   return (
     <>
-      <CloseButton onClick={() => setOpen(true)} />
+      <CloseButton aria-label={`Удалить навык ${skillId}`} onClick={() => setOpen(true)} />
       <ConfirmModal
         isOpened={open}
         isPending={isPending}

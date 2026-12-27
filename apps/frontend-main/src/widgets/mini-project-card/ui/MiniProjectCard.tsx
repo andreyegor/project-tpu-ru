@@ -1,7 +1,8 @@
+import { useMemo } from 'react';
 import clsx from 'clsx';
 import styles from './MiniProjectCard.module.css';
-import { ProjectCardHeader, type ProjectCardData, ProjectCardTeam, useProjectTeam } from '@/entities/project';
-import { useApplications } from "@/entities/application";
+import { ProjectCardHeader, type ProjectCardData, ProjectCardTeam, useProjects, useProjectTeam } from '@/entities/project';
+import { countActionableApplications, useApplications } from "@/entities/application";
 
 export type MiniProjectCardType = 'applications' | 'rating' | 'moderation'
 
@@ -19,13 +20,22 @@ export const MiniProjectCard = ({project, type, headerSlot, className}: MiniProj
   const { data: applications } = useApplications({
     mode: 'AsOwner',
     projectId: project.id,
-    type: 'Application',
-    status: 'pending',
     offset: 0,
-    limit: 1,
+    limit: 100,
   }, isApplications)
 
+  const { data: allProjectsData } = useProjects({ limit: 100 }, isApplications)
   const { data: team } = useProjectTeam(project.id)
+
+  const actionableApplicationsCount = useMemo(
+    () => countActionableApplications({
+      roles: project.roles,
+      teamUserIds: team?.map(member => member.userId),
+      applications: applications?.applications,
+      projects: allProjectsData?.projects,
+    }),
+    [project.roles, team, applications?.applications, allProjectsData?.projects]
+  )
 
   return (
     <div className={clsx(styles.container, className)}>
@@ -43,7 +53,7 @@ export const MiniProjectCard = ({project, type, headerSlot, className}: MiniProj
           <div className={styles.labels}>
             {applications && type === 'applications' && (
               <p className={styles.totalApplications}>
-                Всего откликов: {applications.total}
+                Всего откликов: {actionableApplicationsCount}
               </p>
             )}
           </div>

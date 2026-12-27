@@ -10,13 +10,14 @@ import {
   getPublicProjectStatus,
   useProjectTeam,
   useProjectGrading,
+  useProjects,
   useSetProjectStatus,
   useProjectReview
 } from "@/entities/project";
 import { PartnerRow } from "@/entities/partner";
 import { TagBadgeList } from "@/entities/tag";
 import { PlatformBadgeSmall } from "@/entities/platforms";
-import { ApplicationBlock, useApplications } from "@/entities/application";
+import { ApplicationBlock, countActionableApplications, useApplications } from "@/entities/application";
 import { GradingStatus } from "@/entities/project";
 import { ArchiveButton, FilledButton } from "@/shared/ui/elements/buttons";
 import { useModalStore } from "@/shared/model";
@@ -33,17 +34,18 @@ export const CuratorProjectCard = ({ project }: CuratorProjectCardProps) => {
   const partner = project?.partner
 
   const isProjectInProgress = project?.status === 'InProgress';
+  const publicStatus = getPublicProjectStatus(project);
+  const showApplications = project.status === 'Recruiting' || publicStatus === 'Recruiting' || publicStatus === 'RecruitmentCompleted';
   const grading = useProjectGrading(project?.id, isProjectInProgress);
 
   const { data: team } = useProjectTeam(project.id)
   const { data: applicationsData } = useApplications({
     mode: 'AsOwner',
     projectId: project.id,
-    type: 'Application',
-    status: 'pending',
     offset: 0,
-    limit: 1
-  })
+    limit: 100
+  }, showApplications)
+  const { data: allProjectsData } = useProjects({ limit: 100 }, showApplications)
 
   const { data: projectReview = '' } = useProjectReview(project.id, project.status === 'Rejected')
 
@@ -67,7 +69,15 @@ export const CuratorProjectCard = ({ project }: CuratorProjectCardProps) => {
     });
   };
 
-  const applicationCount = applicationsData?.total ?? 0
+  const applicationCount = useMemo(
+    () => countActionableApplications({
+      roles: project.roles,
+      teamUserIds: team?.map(member => member.userId),
+      applications: applicationsData?.applications,
+      projects: allProjectsData?.projects,
+    }),
+    [project.roles, team, applicationsData?.applications, allProjectsData?.projects]
+  )
 
   const freeCompetencies = useMemo(() => {
     return (project.roles ?? [])
@@ -90,8 +100,6 @@ export const CuratorProjectCard = ({ project }: CuratorProjectCardProps) => {
     ...(project.taskTracker || []),
     ...(project.otherPlatforms || project.designEnvironment || [])
   ], [project.repository, project.taskTracker, project.otherPlatforms, project.designEnvironment]);
-
-  const publicStatus = getPublicProjectStatus(project);
 
   return (
     <ProjectCardHorizontal
@@ -210,7 +218,7 @@ export const CuratorProjectCard = ({ project }: CuratorProjectCardProps) => {
               </>
             )}
             {
-              (project.status === 'Recruiting' || publicStatus === 'Recruiting' || publicStatus === 'RecruitmentCompleted') && <ApplicationBlock
+              showApplications && <ApplicationBlock
                 applicationCount={applicationCount}
                 notification={applicationCount > 0}
                 onClick={(e) => {

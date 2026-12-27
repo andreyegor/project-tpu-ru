@@ -35,6 +35,16 @@
     background: linear-gradient(to top, transparent, var(--color-white));
   }
 
+  &.fixedRows {
+    max-height: 54px;
+    padding-bottom: 0;
+
+    & .list {
+      max-height: 54px;
+      align-content: flex-start;
+    }
+  }
+
   &.row {
     max-height: none;
 

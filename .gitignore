@@ -122,3 +122,22 @@ __pycache__/
 
 node_modules/
 .pnpm-store/
+
+# Local metadata and credentials
+._*
+.DS_Store
+.ssh/
+credentials.txt
+/infra/**/site.json
+/infra/**/registration.json
+/infra/**/panel-operators.json
+/infra/**/host-api.env
+/infra/**/id_ed25519*
+/infra/**/id_rsa*
+/infra/**/known_hosts*
+*.pyz
+*.age
+*.p12
+*.pfx
+*.key
+*.pem

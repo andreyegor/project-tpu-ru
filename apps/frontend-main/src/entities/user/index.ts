@@ -2,7 +2,7 @@ export { queryKeys as userKeys } from './api/queryKeys'
 export { getAuthStatus, login, logout, getUsers, getMyScores } from './api/requests'
 export { useAuthStatus, useMe, useUserById, useSearchUsers, useMyScores, useUpdateProfileMeta } from './api/queries'
 export { type AuthStatusResponse, type OAuthExchangeParams, type GetUsersRequest, type GetUsersResponse } from './api/types'
-export { useAuthStore, type AuthStatus } from './model/store/useAuthStore'
+export { useAuthStore, type AuthStatus, type AuthErrorInfo } from './model/store/useAuthStore'
 export { usePreferencesStore } from './model/store/usePreferencesStore'
 export type {
   CompetenceDto,

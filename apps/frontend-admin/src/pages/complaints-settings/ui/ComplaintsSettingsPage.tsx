@@ -1,8 +1,11 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import styles from './ComplaintsSettingsPage.module.css'
 import { useResolveComplaint } from '@/features/manage-complaints'
 import { useComplaints, type ComplaintStatus } from '@/entities/complaint'
-import { EmptyState, LoadingState, userPath } from '@/shared'
+import { ConfirmModal, EmptyState, LoadingState, Pagination, userPath } from '@/shared'
+
+const PAGE_LIMIT = 20
 
 const STATUS_LABEL: Record<ComplaintStatus, string> = {
   Pending: 'Ожидает',
@@ -11,9 +14,32 @@ const STATUS_LABEL: Record<ComplaintStatus, string> = {
 }
 
 export function ComplaintsSettingsPage() {
-  const { data, isLoading, isError, isSuccess } = useComplaints({ offset: 0, limit: 50 })
+  const [page, setPage] = useState(1)
+  const [pendingDecision, setPendingDecision] = useState<{
+    id: string
+    status: 'Resolved' | 'Dismissed'
+  } | null>(null)
+
+  const { data, isLoading, isError, isSuccess } = useComplaints({
+    offset: (page - 1) * PAGE_LIMIT,
+    limit: PAGE_LIMIT
+  })
   const resolve = useResolveComplaint()
   const items = data?.items ?? []
+  const total = data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT))
+
+  const handleConfirm = () => {
+    if (!pendingDecision) return
+    resolve.mutate(pendingDecision, {
+      onSuccess: () => {
+        if (items.length === 1 && page > 1) {
+          setPage(prev => prev - 1)
+        }
+        setPendingDecision(null)
+      }
+    })
+  }
 
   return (
     <div className={styles.container}>
@@ -26,7 +52,13 @@ export function ComplaintsSettingsPage() {
       </div>
       <div className={styles.list}>
         {isLoading && <LoadingState variant='section' label='Загружаем жалобы...' />}
-        {isError && <EmptyState tone='error' title='Не удалось загрузить жалобы' hint='Обновите страницу или попробуйте позже' />}
+        {isError && (
+          <EmptyState
+            tone='error'
+            title='Не удалось загрузить жалобы'
+            hint='Обновите страницу или попробуйте позже'
+          />
+        )}
         {isSuccess && items.length === 0 ? (
           <EmptyState title='Жалоб нет' hint='Новые обращения появятся здесь автоматически' />
         ) : (
@@ -57,7 +89,7 @@ export function ComplaintsSettingsPage() {
                       type='button'
                       className={styles.button}
                       disabled={resolve.isPending}
-                      onClick={() => resolve.mutate({ id: item.id, status: 'Resolved' })}
+                      onClick={() => setPendingDecision({ id: item.id, status: 'Resolved' })}
                     >
                       Принять
                     </button>
@@ -65,7 +97,7 @@ export function ComplaintsSettingsPage() {
                       type='button'
                       className={`${styles.button} ${styles.danger}`}
                       disabled={resolve.isPending}
-                      onClick={() => resolve.mutate({ id: item.id, status: 'Dismissed' })}
+                      onClick={() => setPendingDecision({ id: item.id, status: 'Dismissed' })}
                     >
                       Отклонить
                     </button>
@@ -78,6 +110,24 @@ export function ComplaintsSettingsPage() {
           ))
         )}
       </div>
+
+      {totalPages > 1 && (
+        <Pagination currentPage={page} totalPages={totalPages} onPageSelect={setPage} />
+      )}
+
+      <ConfirmModal
+        isOpened={Boolean(pendingDecision)}
+        isPending={resolve.isPending}
+        text={
+          pendingDecision?.status === 'Resolved'
+            ? `Принять жалобу #${pendingDecision.id}?`
+            : pendingDecision?.status === 'Dismissed'
+              ? `Отклонить жалобу #${pendingDecision.id}?`
+              : undefined
+        }
+        onReject={() => setPendingDecision(null)}
+        onSubmit={handleConfirm}
+      />
     </div>
   )
 }
