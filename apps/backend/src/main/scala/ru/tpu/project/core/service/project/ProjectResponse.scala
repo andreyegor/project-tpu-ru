@@ -7,6 +7,7 @@ import io.circe.generic.semiauto.deriveDecoder
 import io.circe.generic.semiauto.deriveEncoder
 import sttp.tapir.Schema
 
+import ru.tpu.project.core.algebra.repository.application.PendingRoleApplications
 import ru.tpu.project.core.domain.partner.ProjectPartner
 import ru.tpu.project.core.domain.project.CasePrdMeta
 import ru.tpu.project.core.domain.project.CaseProject
@@ -123,17 +124,18 @@ object ProjectResponse:
   def fromProject(
     p: Project,
     isLikedByMe: Option[Boolean] = None,
-    applicationCountsByRole: Map[ProjectRoleId, Int] = Map.empty,
-    appliedRoleIds: Set[ProjectRoleId] = Set.empty,
+    pendingByRole: Map[ProjectRoleId, PendingRoleApplications] = Map.empty,
     callerIsAuthenticated: Boolean = false,
     roleRelevance: Map[ProjectRoleId, Double] = Map.empty,
     hasPendingProposal: Option[Boolean] = None
   ): ProjectResponse =
     def toView(role: ru.tpu.project.core.domain.project.role.ProjectRole) =
+      val pending = pendingByRole.get(role.roleId)
       ProjectRoleView.fromRole(
         role,
-        count = applicationCountsByRole.getOrElse(role.roleId, 0),
-        isApplied = if callerIsAuthenticated then Some(appliedRoleIds.contains(role.roleId)) else None,
+        count = pending.fold(0)(_.count),
+        isApplied = Option.when(callerIsAuthenticated)(pending.exists(_.isAppliedByMe)),
+        hasPendingInvitation = Option.when(callerIsAuthenticated)(pending.exists(_.hasPendingInvitation)),
         relevance = roleRelevance.getOrElse(role.roleId, 0.0)
       )
     p match

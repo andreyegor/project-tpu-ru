@@ -134,10 +134,7 @@ object ProjectService:
             case Some(uid) =>
               likeRepo.likedProjectIds(uid, List(projectId)).leftWiden[AppError]
                 .map(liked => Some(liked.contains(projectId)))
-          applicationCountsByRole <- applicationRepo.countApplicantsByRole(projectId).leftWiden[AppError]
-          appliedRoleIds <- callerId match
-            case None => EitherT.pure[F, AppError](Set.empty[ProjectRoleId])
-            case Some(uid) => applicationRepo.findAppliedRoleIds(uid, projectId).leftWiden[AppError]
+          pendingByRole <- applicationRepo.pendingByRole(projectId, callerId).leftWiden[AppError]
           hasPendingProposal <- callerId match
             case None => EitherT.pure[F, AppError](None: Option[Boolean])
             case Some(uid) =>
@@ -146,7 +143,7 @@ object ProjectService:
                 if canSee then proposalService.hasPendingProposal(projectId).map(Some(_))
                 else EitherT.pure[F, AppError](None: Option[Boolean])
               }
-        } yield ProjectResponse.fromProject(project, isLikedByMe, applicationCountsByRole, appliedRoleIds, callerId.isDefined, hasPendingProposal = hasPendingProposal)
+        } yield ProjectResponse.fromProject(project, isLikedByMe, pendingByRole, callerId.isDefined, hasPendingProposal = hasPendingProposal)
 
       override def updateProject(userId: UserId, projectId: ProjectId, req: UpdateProjectRequest): EitherT[F, AppError, ProjectResponse] =
         for {

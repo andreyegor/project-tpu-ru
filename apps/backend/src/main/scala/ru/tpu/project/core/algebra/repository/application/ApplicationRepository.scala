@@ -11,6 +11,8 @@ import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicatio
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationType
 import ru.tpu.project.core.domain.user.UserId
 
+case class PendingRoleApplications(count: Int, isAppliedByMe: Boolean, hasPendingInvitation: Boolean)
+
 trait ApplicationRepository[F[_]]:
   def create(application: ProjectRoleApplication): EitherT[F, RepositoryError, Unit]
 
@@ -53,9 +55,10 @@ trait ApplicationRepository[F[_]]:
 
   def findAllAppliedProjectIds(userId: UserId): EitherT[F, RepositoryError, List[ProjectId]]
 
-  def countApplicantsByRole(projectId: ProjectId): EitherT[F, RepositoryError, Map[ProjectRoleId, Int]]
-
-  def findAppliedRoleIds(userId: UserId, projectId: ProjectId): EitherT[F, RepositoryError, Set[ProjectRoleId]]
+  def pendingByRole(
+    projectId: ProjectId,
+    callerId: Option[UserId]
+  ): EitherT[F, RepositoryError, Map[ProjectRoleId, PendingRoleApplications]]
 
   def isAcceptedInOtherProject(userId: UserId, excludeProjectId: ProjectId): EitherT[F, RepositoryError, Boolean]
 

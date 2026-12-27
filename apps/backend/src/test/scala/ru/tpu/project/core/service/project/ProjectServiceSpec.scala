@@ -18,6 +18,7 @@ import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
 import ru.tpu.project.core.algebra.client.search.ProjectSearchResult
 import ru.tpu.project.core.algebra.repository.application.ApplicationRepository
 import ru.tpu.project.core.algebra.repository.application.FindUserApplicationsResult
+import ru.tpu.project.core.algebra.repository.application.PendingRoleApplications
 import ru.tpu.project.core.algebra.repository.like.LikeRepository
 import ru.tpu.project.core.algebra.repository.platform.PlatformRepository
 import ru.tpu.project.core.algebra.repository.project.CreateProjectPayload
@@ -105,8 +106,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     override def closePendingForRole(roleId: ProjectRoleId) = EitherT.pure(())
     override def findProjectIdsByApplicant(userId: UserId, offset: Int, limit: Int) = EitherT.pure((List.empty[ProjectId], 0L))
     override def findAllAppliedProjectIds(userId: UserId) = EitherT.pure(List.empty[ProjectId])
-    override def countApplicantsByRole(projectId: ProjectId) = EitherT.pure(Map.empty[ProjectRoleId, Int])
-    override def findAppliedRoleIds(userId: UserId, projectId: ProjectId) = EitherT.pure(Set.empty[ProjectRoleId])
+    override def pendingByRole(projectId: ProjectId, callerId: Option[UserId]) =
+      EitherT.pure(Map.empty[ProjectRoleId, PendingRoleApplications])
     override def isAcceptedInOtherProject(userId: UserId, excludeProjectId: ProjectId) = EitherT.pure(false)
     override def countPendingApplications(userId: UserId) = EitherT.pure(0)
 
@@ -331,6 +332,23 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
         assert(true)
       case Left(error) =>
         fail(s"Expected Right(Project), but got Left: $error")
+
+  test("project roles distinguish incoming invitations, applications and no pending records"):
+    val pending = Map(
+      oldRoleId -> PendingRoleApplications(0, false, true),
+      keptRoleId -> PendingRoleApplications(2, true, false)
+    )
+    def flags(response: ProjectResponse, id: ProjectRoleId) =
+      val role = response.roles.find(_.roleId == id).get
+      (role.applicationsCount, role.isAppliedByMe, role.hasPendingInvitation)
+
+    val student = ProjectResponse.fromProject(existingProject, pendingByRole = pending, callerIsAuthenticated = true)
+    assertEquals(flags(student, oldRoleId), (0, Some(false), Some(true)))
+    assertEquals(flags(student, keptRoleId), (2, Some(true), Some(false)))
+    val empty = ProjectResponse.fromProject(existingProject, callerIsAuthenticated = true)
+    assertEquals(flags(empty, oldRoleId), (0, Some(false), Some(false)))
+    val guest = ProjectResponse.fromProject(existingProject, pendingByRole = pending)
+    assertEquals(flags(guest, keptRoleId), (2, None, None))
 
   test("getProject should fail with PROJECT_NOT_FOUND if missing"):
     val mockProjectRepo = new ProjectRepository[IO]:

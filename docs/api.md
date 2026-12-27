@@ -97,6 +97,12 @@ curl -q -fsSG "$API/projects" \
 | `POST /projects/{projectId}/like` | Добавить в избранное | Сессия | — | `204` |
 | `DELETE /projects/{projectId}/like` | Убрать из избранного | Сессия | — | `204` |
 
+В карточке `GET /projects/{projectId}` поле `roles[].applicationsCount` считает только
+отклики типа `Application` в статусе `Pending`. Для пользователя с сессией
+`isAppliedByMe` показывает его ожидающий отклик на эту роль, а
+`hasPendingInvitation` — ожидающее приглашение на неё. История доступна
+через `GET /applications`.
+
 Поиск принимает текст `q`, списки `projectType`, `status`, `tagId`,
 `roleTypeId`, `userId`, `managerId` и сортировку `sort` (`relevance`,
 `created_asc`, `created_desc`). Начальная страница — `offset=0&limit=20`,
