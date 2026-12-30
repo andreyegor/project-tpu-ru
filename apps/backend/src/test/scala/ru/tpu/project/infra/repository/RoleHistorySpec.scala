@@ -7,10 +7,10 @@ import doobie.*
 import doobie.implicits.*
 import doobie.util.transactor.Strategy
 import munit.FunSuite
+import scala.util.Using
 
 import java.sql.DriverManager
 import java.time.Instant
-import scala.util.Using
 
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.project.ProjectId
