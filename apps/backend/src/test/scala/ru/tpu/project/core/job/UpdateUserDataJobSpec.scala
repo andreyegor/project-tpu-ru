@@ -22,7 +22,6 @@ import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.error.ClientError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.uniapi.ApiStudentData
-import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.uniapi.ApiUserData
 import ru.tpu.project.core.domain.uniapi.oauth.EncryptedOAuthRefreshToken
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthAccessToken
@@ -35,6 +34,7 @@ import ru.tpu.project.core.domain.user.roles.RoleObject
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.roles.student.Course
 import ru.tpu.project.core.domain.user.roles.student.School
+import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
 class UpdateUserDataJobSpec extends CatsEffectSuite, Stubs:

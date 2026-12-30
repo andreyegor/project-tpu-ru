@@ -5,10 +5,10 @@ import cats.effect.Resource
 import doobie.Transactor
 import doobie.implicits.*
 import munit.CatsEffectSuite
-
-import java.sql.DriverManager
 import scala.io.Source
 import scala.util.Using
+
+import java.sql.DriverManager
 
 import ru.tpu.project.core.algebra.repository.user.RoleChange
 import ru.tpu.project.core.domain.user.UserId
