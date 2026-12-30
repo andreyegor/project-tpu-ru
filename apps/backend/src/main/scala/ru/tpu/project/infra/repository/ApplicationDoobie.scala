@@ -77,16 +77,28 @@ object ApplicationDoobie:
         id: ProjectRoleApplicationId,
         status: ProjectRoleApplicationStatus
       ): EitherT[F, RepositoryError, Unit] =
-        val query =
-          sql"""
-            UPDATE project_role_applications
-            SET application_status_id = (
+        runDoobie(setStatus(id, status))
+
+      private def setStatus(
+        id: ProjectRoleApplicationId,
+        status: ProjectRoleApplicationStatus
+      ): ConnectionIO[Unit] =
+        sql"""
+          UPDATE project_role_applications
+          SET application_status_id = (
+            SELECT application_status_id FROM project_role_applications_statuses_catalog
+            WHERE application_status_name = ${status.name}
+          ),
+          decided_at = CASE
+            WHEN ${status.name} = ${ProjectRoleApplicationStatus.Pending.name} THEN NULL
+            WHEN application_status_id = (
               SELECT application_status_id FROM project_role_applications_statuses_catalog
-              WHERE application_status_name = ${status.name}
-            )
-            WHERE application_id = $id
-          """.update.run.void
-        runDoobie(query)
+              WHERE application_status_name = ${ProjectRoleApplicationStatus.Pending.name}
+            ) THEN statement_timestamp()
+            ELSE decided_at
+          END
+          WHERE application_id = $id
+        """.update.run.void
 
       override def approve(
         applicationId: ProjectRoleApplicationId,
@@ -108,15 +120,7 @@ object ApplicationDoobie:
             if !hasSpots then FC.pure((approved = false, hasFreeSpots = false))
             else
               for {
-                _ <-
-                  sql"""
-                    UPDATE project_role_applications
-                    SET application_status_id = (
-                      SELECT application_status_id FROM project_role_applications_statuses_catalog
-                      WHERE application_status_name = ${ProjectRoleApplicationStatus.Approved.name}
-                    )
-                    WHERE application_id = $applicationId
-                  """.update.run.void
+                _ <- setStatus(applicationId, ProjectRoleApplicationStatus.Approved)
                 _ <-
                   sql"""
                     INSERT INTO project_role_places (role_id, user_id, joined_at)
@@ -143,7 +147,7 @@ object ApplicationDoobie:
             SET application_status_id = (
               SELECT application_status_id FROM project_role_applications_statuses_catalog
               WHERE application_status_name = ${ProjectRoleApplicationStatus.Closed.name}
-            )
+            ), decided_at = statement_timestamp()
             WHERE role_id = $roleId
               AND application_status_id = (
                 SELECT application_status_id FROM project_role_applications_statuses_catalog

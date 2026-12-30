@@ -801,7 +801,7 @@ object ProjectDoobie:
             SET application_status_id = (
               SELECT application_status_id FROM project_role_applications_statuses_catalog
               WHERE application_status_name = ${ProjectRoleApplicationStatus.Closed.name}
-            )
+            ), decided_at = statement_timestamp()
             FROM project_roles r
             WHERE r.project_id = ${id.value} AND a.role_id = r.role_id
               AND a.application_status_id = (

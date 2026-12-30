@@ -58,15 +58,15 @@ class AdvanceProjectStatusJobSpec extends CatsEffectSuite, Stubs:
         INSERT INTO project_role_places VALUES (2,1);
         CREATE TEMP TABLE project_role_applications_statuses_catalog (application_status_id int, application_status_name text);
         INSERT INTO project_role_applications_statuses_catalog VALUES (1,'Pending'), (2,'Closed'), (3,'Rejected'), (4,'Approved');
-        CREATE TEMP TABLE project_role_applications (role_id int, application_status_id int);
-        INSERT INTO project_role_applications VALUES (1,1), (1,3), (2,4), (3,1)
+        CREATE TEMP TABLE project_role_applications (role_id int, application_status_id int, decided_at timestamptz);
+        INSERT INTO project_role_applications VALUES (1,1), (1,1), (1,3), (2,4), (3,1)
       """.update.run
       for
         _ <- setup.transact(xa)
         _ <- AdvanceProjectStatusJob.run(ProjectDoobie.impl(xa))
         projects <- sql"SELECT project_id, status_id FROM projects".query[(String, Int)].to[List].transact(xa)
-        applications <- sql"SELECT role_id, application_status_id FROM project_role_applications ORDER BY 1, 2"
-          .query[(Int, Int)].to[List].transact(xa)
+        applications <- sql"SELECT role_id, application_status_id, decided_at IS NOT NULL FROM project_role_applications ORDER BY 1, 2"
+          .query[(Int, Int, Boolean)].to[List].transact(xa)
       yield
         assertEquals(projects.toMap, Map("empty001" -> 3, "pending1" -> 3, "full0001" -> 2, "future01" -> 1))
-        assertEquals(applications, List((1, 2), (1, 3), (2, 4), (3, 1)))
+        assertEquals(applications, List((1, 2, true), (1, 2, true), (1, 3, false), (2, 4, false), (3, 1, false)))
