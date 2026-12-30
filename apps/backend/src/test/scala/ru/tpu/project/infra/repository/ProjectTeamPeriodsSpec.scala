@@ -6,12 +6,12 @@ import doobie.Transactor
 import doobie.implicits.*
 import doobie.postgres.implicits.*
 import munit.CatsEffectSuite
+import scala.io.Source
+import scala.util.Using
 
 import java.sql.DriverManager
 import java.time.Instant
 import java.util.UUID
-import scala.io.Source
-import scala.util.Using
 
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
@@ -23,13 +23,12 @@ class ProjectTeamPeriodsSpec extends CatsEffectSuite:
     val url = sys.env.get("TEST_POSTGRES_URL")
     assume(url.isDefined, "Set TEST_POSTGRES_URL to a local PostgreSQL JDBC URL")
     val schema = "team_" + UUID.randomUUID().toString.replace("-", "")
-    val database = for
-      connection <- Resource.fromAutoCloseable(IO.blocking(DriverManager.getConnection(url.get)))
-      statement <- Resource.fromAutoCloseable(IO.blocking(connection.createStatement()))
-      _ <- Resource.make(IO.blocking(statement.execute(s"CREATE SCHEMA $schema")))(
-        _ => IO.blocking(statement.execute(s"DROP SCHEMA $schema CASCADE")).void
-      )
-    yield (connection, statement)
+    val database =
+      for
+        connection <- Resource.fromAutoCloseable(IO.blocking(DriverManager.getConnection(url.get)))
+        statement <- Resource.fromAutoCloseable(IO.blocking(connection.createStatement()))
+        _ <- Resource.make(IO.blocking(statement.execute(s"CREATE SCHEMA $schema")))(_ => IO.blocking(statement.execute(s"DROP SCHEMA $schema CASCADE")).void)
+      yield (connection, statement)
 
     database.use: (connection, statement) =>
       val xa = Transactor.fromConnection[IO](connection, None)
