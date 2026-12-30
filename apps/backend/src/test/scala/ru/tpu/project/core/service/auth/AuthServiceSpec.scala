@@ -17,6 +17,7 @@ import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.algebra.repository.oauthSession.OauthSessionRepository
 import ru.tpu.project.core.algebra.repository.session.SessionRepository
 import ru.tpu.project.core.algebra.repository.user.FindUserPayload
+import ru.tpu.project.core.algebra.repository.user.RoleChange
 import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
@@ -138,13 +139,10 @@ class AuthServiceSpec extends CatsEffectSuite:
     ): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)
 
-    override def createOrUpdateRole[R <: ru.tpu.project.core.domain.user.roles.Role](role: ru.tpu.project.core.domain.user.roles.Role): EitherT[IO, RepositoryError, Int] =
+    override def createOrUpdateRole(role: ru.tpu.project.core.domain.user.roles.Role, change: RoleChange): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)
 
-    override def deleteRole(r: ru.tpu.project.core.domain.user.roles.Role): EitherT[IO, RepositoryError, Int] =
-      EitherT.pure(0)
-
-    override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[IO, RepositoryError, Int] = EitherT.pure(0)
+    override def deleteRole(userId: UserId, roleObject: RoleObject, change: RoleChange): EitherT[IO, RepositoryError, Int] = EitherT.pure(0)
 
     override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]): EitherT[IO, RepositoryError, Int] =
       EitherT.pure(1)

@@ -25,6 +25,7 @@ import ru.tpu.project.core.algebra.repository.project.CreateProjectPayload
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.algebra.repository.skills.SkillsRepository
 import ru.tpu.project.core.algebra.repository.user.FindUserPayload
+import ru.tpu.project.core.algebra.repository.user.RoleChange
 import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.common.lists.LimitedList
 import ru.tpu.project.core.domain.common.strings.Email
@@ -163,9 +164,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     override def setCustomProfilePicture(userId: UserId, profilePicture: Option[LimitedString[0, 2047]]) = ???
     override def find(u: UserId) = EitherT.pure(None)
     override def find(query: String, offset: Int, limit: Int) = EitherT.pure(FindUserPayload(List.empty, 0, offset, limit))
-    override def createOrUpdateRole[R <: Role](r: Role) = ???
-    override def deleteRole(r: Role) = ???
-    override def deleteRole(userId: UserId, roleObject: RoleObject) = ???
+    override def createOrUpdateRole(r: Role, change: RoleChange) = ???
+    override def deleteRole(userId: UserId, roleObject: RoleObject, change: RoleChange) = ???
     override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
     override def findCapabilities(u: UserId) = EitherT.pure(Set.empty)
     override def findMany(ids: List[UserId]) = EitherT.pure(List.empty)
@@ -280,9 +280,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
     override def setCustomProfilePicture(userId: UserId, profilePicture: Option[LimitedString[0, 2047]]) = ???
     override def find(query: String, offset: Int, limit: Int) = ???
-    override def createOrUpdateRole[R <: Role](r: Role) = ???
-    override def deleteRole(r: Role) = ???
-    override def deleteRole(userId: UserId, roleObject: RoleObject) = ???
+    override def createOrUpdateRole(r: Role, change: RoleChange) = ???
+    override def deleteRole(userId: UserId, roleObject: RoleObject, change: RoleChange) = ???
     override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
     override def findCapabilities(u: UserId) = ???
     override def findMany(ids: List[UserId]) = ???
@@ -425,9 +424,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
       override def setCustomProfilePicture(userId: UserId, profilePicture: Option[LimitedString[0, 2047]]) = ???
       override def find(query: String, offset: Int, limit: Int) = ???
-      override def createOrUpdateRole[R <: Role](r: Role) = ???
-      override def deleteRole(r: Role) = ???
-      override def deleteRole(userId: UserId, roleObject: RoleObject) = ???
+      override def createOrUpdateRole(r: Role, change: RoleChange) = ???
+      override def deleteRole(userId: UserId, roleObject: RoleObject, change: RoleChange) = ???
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
       override def findCapabilities(u: UserId) = ???
       override def findMany(ids: List[UserId]) = ???
@@ -661,9 +659,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
       override def setCustomProfilePicture(userId: UserId, profilePicture: Option[LimitedString[0, 2047]]) = ???
       override def find(query: String, offset: Int, limit: Int) = ???
-      override def createOrUpdateRole[R <: Role](r: Role) = ???
-      override def deleteRole(r: Role) = ???
-      override def deleteRole(userId: UserId, roleObject: RoleObject) = ???
+      override def createOrUpdateRole(r: Role, change: RoleChange) = ???
+      override def deleteRole(userId: UserId, roleObject: RoleObject, change: RoleChange) = ???
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
       override def findCapabilities(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanUpdateProjectStatus, UserCapability.CanReviewProjects) else Set.empty)
       override def findMany(ids: List[UserId]) = ???
@@ -733,9 +730,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
       override def setCustomProfilePicture(userId: UserId, profilePicture: Option[LimitedString[0, 2047]]) = ???
       override def find(query: String, offset: Int, limit: Int) = ???
-      override def createOrUpdateRole[R <: Role](r: Role) = ???
-      override def deleteRole(r: Role) = ???
-      override def deleteRole(userId: UserId, roleObject: RoleObject) = ???
+      override def createOrUpdateRole(r: Role, change: RoleChange) = ???
+      override def deleteRole(userId: UserId, roleObject: RoleObject, change: RoleChange) = ???
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
       override def findCapabilities(u: UserId) = EitherT.pure(if u == adminId then Set(UserCapability.CanUpdateProjectStatus) else Set.empty)
       override def findMany(ids: List[UserId]) = ???
@@ -866,9 +862,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
       override def setCustomProfilePicture(userId: UserId, profilePicture: Option[LimitedString[0, 2047]]) = ???
       override def find(query: String, offset: Int, limit: Int) = ???
-      override def createOrUpdateRole[R <: Role](r: Role) = ???
-      override def deleteRole(r: Role) = ???
-      override def deleteRole(userId: UserId, roleObject: RoleObject) = ???
+      override def createOrUpdateRole(r: Role, change: RoleChange) = ???
+      override def deleteRole(userId: UserId, roleObject: RoleObject, change: RoleChange) = ???
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
       override def findCapabilities(u: UserId) = ???
       override def findMany(ids: List[UserId]) = ???
@@ -946,9 +941,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
       override def setCustomProfilePicture(userId: UserId, profilePicture: Option[LimitedString[0, 2047]]) = ???
       override def find(query: String, offset: Int, limit: Int) = ???
-      override def createOrUpdateRole[R <: Role](r: Role) = ???
-      override def deleteRole(r: Role) = ???
-      override def deleteRole(userId: UserId, roleObject: RoleObject) = ???
+      override def createOrUpdateRole(r: Role, change: RoleChange) = ???
+      override def deleteRole(userId: UserId, roleObject: RoleObject, change: RoleChange) = ???
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
       override def findCapabilities(u: UserId) = ???
       override def findMany(ids: List[UserId]) = ???
@@ -1026,9 +1020,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
       override def setCustomProfilePicture(userId: UserId, profilePicture: Option[LimitedString[0, 2047]]) = ???
       override def find(query: String, offset: Int, limit: Int) = ???
-      override def createOrUpdateRole[R <: Role](r: Role) = ???
-      override def deleteRole(r: Role) = ???
-      override def deleteRole(userId: UserId, roleObject: RoleObject) = ???
+      override def createOrUpdateRole(r: Role, change: RoleChange) = ???
+      override def deleteRole(userId: UserId, roleObject: RoleObject, change: RoleChange) = ???
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
       override def findCapabilities(u: UserId) = ???
       override def findMany(ids: List[UserId]) = ???
@@ -1114,9 +1107,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
       override def setCustomProfilePicture(userId: UserId, profilePicture: Option[LimitedString[0, 2047]]) = ???
       override def find(query: String, offset: Int, limit: Int) = ???
-      override def createOrUpdateRole[R <: Role](r: Role) = ???
-      override def deleteRole(r: Role) = ???
-      override def deleteRole(userId: UserId, roleObject: RoleObject) = ???
+      override def createOrUpdateRole(r: Role, change: RoleChange) = ???
+      override def deleteRole(userId: UserId, roleObject: RoleObject, change: RoleChange) = ???
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
       override def findCapabilities(u: UserId) = EitherT.pure(if u == moderatorId then Set(UserCapability.CanUpdateProjectStatus, UserCapability.CanReviewProjects) else Set.empty)
       override def findMany(ids: List[UserId]) = ???
@@ -1181,9 +1173,8 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def createOrUpdate(u: ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate) = ???
       override def setCustomProfilePicture(userId: UserId, profilePicture: Option[LimitedString[0, 2047]]) = ???
       override def find(query: String, offset: Int, limit: Int) = ???
-      override def createOrUpdateRole[R <: Role](r: Role) = ???
-      override def deleteRole(r: Role) = ???
-      override def deleteRole(userId: UserId, roleObject: RoleObject) = ???
+      override def createOrUpdateRole(r: Role, change: RoleChange) = ???
+      override def deleteRole(userId: UserId, roleObject: RoleObject, change: RoleChange) = ???
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]) = ???
       override def findCapabilities(u: UserId) = EitherT.pure(if u == moderatorId then Set(UserCapability.CanUpdateProjectStatus, UserCapability.CanReviewProjects) else Set.empty)
       override def findMany(ids: List[UserId]) = ???

@@ -15,12 +15,14 @@ import ru.tpu.project.core.algebra.crypto.TokenEncryptor
 import ru.tpu.project.core.algebra.repository.oauthSession.OauthSessionRepository
 import ru.tpu.project.core.algebra.repository.session.SessionRepository
 import ru.tpu.project.core.algebra.repository.user.FindUserPayload
+import ru.tpu.project.core.algebra.repository.user.RoleChange
 import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.error.ClientError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.uniapi.ApiStudentData
+import ru.tpu.project.core.domain.user.roles.student.Student
 import ru.tpu.project.core.domain.uniapi.ApiUserData
 import ru.tpu.project.core.domain.uniapi.oauth.EncryptedOAuthRefreshToken
 import ru.tpu.project.core.domain.uniapi.oauth.OAuthAccessToken
@@ -76,12 +78,8 @@ class UpdateUserDataJobSpec extends CatsEffectSuite, Stubs:
     override def find(query: String, offset: Int, limit: Int): EitherT[IO, RepositoryError, FindUserPayload] =
       repoOk(FindUserPayload(Nil, 0, offset, limit))
 
-    override def createOrUpdateRole[R <: Role](r: Role): EitherT[IO, RepositoryError, Int] =
-      createOrUpdateRoleCalled = true
-      repoOk(1)
-
-    override def deleteRole(r: Role): EitherT[IO, RepositoryError, Int] =
-      deleteRoleCalled = true
+    override def createOrUpdateRole(r: Role, change: RoleChange): EitherT[IO, RepositoryError, Int] =
+      createOrUpdateRoleCalled = change == RoleChange.ProfileSync
       repoOk(1)
 
     override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]): EitherT[IO, RepositoryError, Int] =
@@ -90,8 +88,9 @@ class UpdateUserDataJobSpec extends CatsEffectSuite, Stubs:
     override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] =
       repoOk(Set(UserCapability.CanUpdateProfileDescription))
 
-    override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[IO, RepositoryError, Int] =
-      repoOk(0)
+    override def deleteRole(userId: UserId, roleObject: RoleObject, change: RoleChange): EitherT[IO, RepositoryError, Int] =
+      deleteRoleCalled = change == RoleChange.ProfileSync && roleObject == Student
+      repoOk(1)
 
     override def findMany(ids: List[UserId]): EitherT[IO, RepositoryError, List[ru.tpu.project.core.domain.user.User]] =
       repoOk(List.empty)

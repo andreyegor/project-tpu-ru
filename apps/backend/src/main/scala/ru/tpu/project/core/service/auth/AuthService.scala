@@ -11,6 +11,7 @@ import ru.tpu.project.core.algebra.crypto.TokenEncryptor
 import ru.tpu.project.core.algebra.crypto.TokensBuilder
 import ru.tpu.project.core.algebra.repository.oauthSession.OauthSessionRepository
 import ru.tpu.project.core.algebra.repository.session.SessionRepository
+import ru.tpu.project.core.algebra.repository.user.RoleChange
 import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.SecurityError.NotValid
@@ -66,22 +67,24 @@ object AuthService:
               (if !studentData.isEmpty then
                  userRepo
                    .createOrUpdateRole(
-                     Student.fromApiStudentData(u.userId, studentData.get)
+                     Student.fromApiStudentData(u.userId, studentData.get),
+                     RoleChange.Login(userData.userId)
                    )
                    .leftMap(identity)
                else if u.roles.exists(_.isInstanceOf[Student])
-               then userRepo.deleteRole(u.roles.find(_.isInstanceOf[Student]).get).leftMap(identity)
+               then userRepo.deleteRole(u.userId, Student, RoleChange.Login(u.userId)).leftMap(identity)
                else EitherT.pure(0))
           case None =>
             userRepo
               .createOrUpdate(DtoUserUpdate.fromApiUserData(userData))
               .leftMap(identity) >>
-              userRepo.createOrUpdateRole(Default(userData.userId)) >>
+              userRepo.createOrUpdateRole(Default(userData.userId), RoleChange.Login(userData.userId)) >>
               (if !studentData.isEmpty then
                  userRepo
                    .createOrUpdateRole(
                      Student
-                       .fromApiStudentData(userData.userId, studentData.get)
+                       .fromApiStudentData(userData.userId, studentData.get),
+                     RoleChange.Login(userData.userId)
                    )
                    .leftMap(identity)
                else EitherT.pure(0))

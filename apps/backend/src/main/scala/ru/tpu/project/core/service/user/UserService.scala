@@ -4,6 +4,7 @@ import cats.data.EitherT
 import cats.effect.Sync
 import cats.implicits.toBifunctorOps
 
+import ru.tpu.project.core.algebra.repository.user.RoleChange
 import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.common.strings.LimitedString
 import ru.tpu.project.core.domain.common.strings.Link
@@ -110,7 +111,7 @@ object UserService:
           )
           _ <- checkCapabilities.subsetOrError(adminId, Set(UserCapability.CanManageRoles))
           _ <- ensureUserExists(role.userId)
-          _ <- userRepo.createOrUpdateRole(role).leftWiden[AppError]
+          _ <- userRepo.createOrUpdateRole(role, RoleChange.Manual(adminId)).leftWiden[AppError]
         } yield ()
 
       override def revokeRole(adminId: UserId, targetId: UserId, role: RoleObject): EitherT[F, AppError, Unit] =
@@ -128,6 +129,6 @@ object UserService:
             ValidationError.Invalid("ADMIN_SUICIDE", "You cannot revoke your own administrator capabilities"): AppError
           )
 
-          _ <- userRepo.deleteRole(targetId, role).leftWiden[AppError]
+          _ <- userRepo.deleteRole(targetId, role, RoleChange.Manual(adminId)).leftWiden[AppError]
 
         } yield ()

@@ -8,6 +8,7 @@ import org.scalamock.stubs.Stubs
 import ru.tpu.project.core.algebra.repository.application.ApplicationRepository
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.algebra.repository.user.FindUserPayload
+import ru.tpu.project.core.algebra.repository.user.RoleChange
 import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
@@ -79,11 +80,10 @@ class ApplicationServiceSpec extends CatsEffectSuite, Stubs:
       override def find(query: String, offset: Int, limit: Int): EitherT[IO, RepositoryError, FindUserPayload] = ???
       override def createOrUpdate(u: DtoUserUpdate): EitherT[IO, RepositoryError, Int] = ???
       override def setCustomProfilePicture(userId: UserId, profilePicture: Option[LimitedString[0, 2047]]): EitherT[IO, RepositoryError, Int] = ???
-      override def createOrUpdateRole[R <: Role](r: Role): EitherT[IO, RepositoryError, Int] = ???
-      override def deleteRole(r: Role): EitherT[IO, RepositoryError, Int] = ???
+      override def createOrUpdateRole(r: Role, change: RoleChange): EitherT[IO, RepositoryError, Int] = ???
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]): EitherT[IO, RepositoryError, Int] = ???
       override def findCapabilities(u: UserId): EitherT[IO, RepositoryError, Set[UserCapability]] = ???
-      override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[IO, RepositoryError, Int] = ???
+      override def deleteRole(userId: UserId, roleObject: RoleObject, change: RoleChange): EitherT[IO, RepositoryError, Int] = ???
       override def findMany(ids: List[UserId]): EitherT[IO, RepositoryError, List[User]] = ???
       override def findVectors(userIds: List[UserId]): EitherT[IO, RepositoryError, List[(userId: UserId, tagsVector: Option[Array[Double]], textVector: Option[Array[Double]])]] = ???
       override def findOutdatedIds(limit: Int): EitherT[IO, RepositoryError, List[UserId]] = ???

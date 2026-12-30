@@ -57,6 +57,7 @@ erDiagram
 | --- | --- |
 | `users` | Целочисленный `user_id`, данные профиля, ссылки, контакты, исключённые полномочия и векторы поиска. Идентификатор пользователя приходит извне. |
 | `user_roles_catalog`, `user_roles` | Список системных ролей и уникальные пары пользователя с ролью. Набор полномочий определяется [в Scala](../../apps/backend/src/main/scala/ru/tpu/project/core/domain/user/roles). |
+| `user_role_periods` | История системных ролей. Период начинается в `granted_at` и заканчивается перед `revoked_at`. У действующей роли конец пуст. Для назначений до [V15](../../apps/backend/src/main/resources/db/migration/V15__user_role_periods.sql) начало неизвестно (`NULL`, источник `legacy`). |
 | `user_roles_schools`, `user_roles_projects` | Уточняющие связи для назначенной роли. Обе таблицы ссылаются на пару `user_id` и `role_id`. Внешнего ключа с `user_roles_projects.project_id` на `projects` в V2 нет. |
 | `courses_catalog`, `schools_catalog`, `user_student_details` | Курс и учебная группа хранятся в записи студента. Школа связана с ролью через `user_roles_schools`. |
 | `project_role_types_catalog`, `skills`, `user_skills` | Типы проектных ролей, их навыки и тройки пользователь–тип–навык. Для поиска по имени и ID навыка предусмотрен индекс GIN. |
@@ -66,6 +67,11 @@ erDiagram
 При неожиданном отказе проверьте одновременно роли и `excluded_capabilities`.
 Для диагностики сессии достаточно срока, факта отзыва и агрегированных
 счётчиков. Не выгружайте токены или их хеши в логи.
+
+Триггер на `user_roles` записывает источники выдачи и снятия в `grant_source`
+и `revoke_source`. Для ручной операции (`manual`) в `granted_by` или `revoked_by`
+попадает ID администратора, для входа (`login`) — ID вошедшего пользователя.
+У фоновой синхронизации (`profile_sync`) и прямой записи в БД (`sql`) инициатор пуст.
 
 ## Проекты и команды
 
@@ -154,6 +160,7 @@ erDiagram
 | [V12](../../apps/backend/src/main/resources/db/migration/V12__remove_checkpoint_name.sql) | Удаление поля `name` у набора контрольных точек |
 | [V13](../../apps/backend/src/main/resources/db/migration/V13__project_custom_checkpoints.sql) | Индивидуальные этапы проекта |
 | [V14](../../apps/backend/src/main/resources/db/migration/V14__project_update_proposals.sql) | Предложения правок и уникальность ожидающей правки |
+| [V15](../../apps/backend/src/main/resources/db/migration/V15__user_role_periods.sql) | История назначений системных ролей |
 
 V2 регистрирует в `pg_cron` две задачи с расписанием `0 3 * * *`. Для отозванных
 и прочих сессий пороги после `expires_at` составляют соответственно 15 и 30 дней
