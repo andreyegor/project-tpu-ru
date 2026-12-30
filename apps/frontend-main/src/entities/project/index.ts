@@ -1,3 +1,4 @@
+export { customerIds, customerKey } from './model/customer'
 export { typeProjectsLabel } from './ui/project-format-badge/typeProjectsLabel'
 export {
   CompletedProjects,

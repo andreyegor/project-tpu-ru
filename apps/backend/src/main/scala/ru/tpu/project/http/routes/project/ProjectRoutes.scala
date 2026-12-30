@@ -87,14 +87,14 @@ object ProjectRoutes:
   // POST /api/projects
   private val createProjectEndpoint = endpoint.post
     .in("projects")
-    .in(jsonBody[CreateProjectRequest].description("Данные для создания проекта"))
+    .in(jsonBody[CreateProjectRequest].description("Данные для создания проекта. Укажите ровно одно поле — partnerId организации или userPartnerId пользователя."))
     .out(jsonBody[CreateProjectResponse].description("Id созданного проекта"))
     .errorOut(createProjectErrorOutput)
 
   // PATCH /api/projects/{projectId}
   private val updateProjectEndpoint = endpoint.patch
     .in("projects" / path[ProjectId]("projectId"))
-    .in(jsonBody[UpdateProjectRequest].description("Данные для обновления проекта"))
+    .in(jsonBody[UpdateProjectRequest].description("Данные для обновления проекта. Для смены заказчика укажите только partnerId или userPartnerId. Без них заказчик не изменится."))
     .out(jsonBody[ProjectResponse].description("Обновленный проект"))
     .errorOut(createProjectErrorOutput)
 

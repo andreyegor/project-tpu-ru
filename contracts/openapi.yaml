@@ -516,7 +516,8 @@ paths:
         schema:
           type: string
       requestBody:
-        description: Данные для обновления проекта
+        description: Данные для обновления проекта. Для смены заказчика укажите только
+          partnerId или userPartnerId. Без них заказчик не изменится.
         content:
           application/json:
             schema:
@@ -701,7 +702,8 @@ paths:
         schema:
           type: string
       requestBody:
-        description: Данные для создания проекта
+        description: Данные для создания проекта. Укажите ровно одно поле — partnerId
+          организации или userPartnerId пользователя.
         content:
           application/json:
             schema:
@@ -4333,7 +4335,6 @@ components:
       title: Case
       type: object
       required:
-      - partnerId
       - meta
       - checkpoints
       - prdMeta
@@ -4345,6 +4346,9 @@ components:
             "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
           type: string
           format: nanoid
+        userPartnerId:
+          type: integer
+          format: int32
         meta:
           $ref: '#/components/schemas/ProjectMeta'
         roles:
@@ -4391,6 +4395,14 @@ components:
       required:
       - type
       properties:
+        partnerId:
+          description: 'Уникальный идентификатор партнера (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
+        userPartnerId:
+          type: integer
+          format: int32
         title:
           type: string
         description:
@@ -4477,7 +4489,7 @@ components:
           type: integer
           format: int32
         partner:
-          $ref: '#/components/schemas/ProjectPartner'
+          $ref: '#/components/schemas/ProjectCustomer'
         status:
           $ref: '#/components/schemas/ProjectStatus'
         meta:
@@ -5047,6 +5059,26 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProjectCheckpoint'
+    ProjectCustomer:
+      title: ProjectCustomer
+      description: 'Заполнен ровно один ID: projectPartnerId организации или userPartnerId
+        пользователя'
+      type: object
+      required:
+      - name
+      properties:
+        projectPartnerId:
+          description: 'Уникальный идентификатор партнера (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
+        userPartnerId:
+          type: integer
+          format: int32
+        name:
+          type: string
+        profilePicture:
+          type: string
     ProjectDraftResponse:
       title: ProjectDraftResponse
       type: object
@@ -5068,22 +5100,6 @@ components:
         title:
           type: string
         description:
-          type: string
-    ProjectPartner:
-      title: ProjectPartner
-      type: object
-      required:
-      - projectPartnerId
-      - name
-      properties:
-        projectPartnerId:
-          description: 'Уникальный идентификатор партнера (NanoId, 8 символов, алфавит:
-            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
-          type: string
-          format: nanoid
-        name:
-          type: string
-        profilePicture:
           type: string
     ProjectPlatformLink:
       title: ProjectPlatformLink
@@ -5348,7 +5364,6 @@ components:
       title: Real
       type: object
       required:
-      - partnerId
       - meta
       - checkpoints
       - prdMeta
@@ -5360,6 +5375,9 @@ components:
             "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
           type: string
           format: nanoid
+        userPartnerId:
+          type: integer
+          format: int32
         meta:
           $ref: '#/components/schemas/ProjectMeta'
         roles:
@@ -5406,6 +5424,14 @@ components:
       required:
       - type
       properties:
+        partnerId:
+          description: 'Уникальный идентификатор партнера (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
+        userPartnerId:
+          type: integer
+          format: int32
         title:
           type: string
         description:
@@ -5504,7 +5530,7 @@ components:
           type: integer
           format: int32
         partner:
-          $ref: '#/components/schemas/ProjectPartner'
+          $ref: '#/components/schemas/ProjectCustomer'
         status:
           $ref: '#/components/schemas/ProjectStatus'
         meta:
@@ -5766,7 +5792,6 @@ components:
       title: Study
       type: object
       required:
-      - partnerId
       - meta
       - checkpoints
       - prdMeta
@@ -5778,6 +5803,9 @@ components:
             "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
           type: string
           format: nanoid
+        userPartnerId:
+          type: integer
+          format: int32
         meta:
           $ref: '#/components/schemas/ProjectMeta'
         roles:
@@ -5824,6 +5852,14 @@ components:
       required:
       - type
       properties:
+        partnerId:
+          description: 'Уникальный идентификатор партнера (NanoId, 8 символов, алфавит:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")'
+          type: string
+          format: nanoid
+        userPartnerId:
+          type: integer
+          format: int32
         title:
           type: string
         description:
@@ -5903,7 +5939,7 @@ components:
           type: integer
           format: int32
         partner:
-          $ref: '#/components/schemas/ProjectPartner'
+          $ref: '#/components/schemas/ProjectCustomer'
         status:
           $ref: '#/components/schemas/ProjectStatus'
         meta:

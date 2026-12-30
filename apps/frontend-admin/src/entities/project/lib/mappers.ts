@@ -48,7 +48,8 @@ export const mapProjectDto = (dto: ProjectDto): Project => ({
   id: dto.id,
   ownerId: dto.ownerId.toString(),
   partner: {
-    id: dto.partner?.projectPartnerId ?? '',
+    id: dto.partner?.projectPartnerId ?? String(dto.partner?.userPartnerId ?? ''),
+    userPartnerId: dto.partner?.userPartnerId,
     name: dto.partner?.name ?? '—',
     avatarUrl: dto.partner?.profilePicture
   },

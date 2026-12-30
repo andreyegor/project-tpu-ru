@@ -12,6 +12,8 @@ import sttp.tapir.SchemaType
 
 import java.time.Instant
 
+import ru.tpu.project.core.domain.partner.CustomerRef
+
 import ru.tpu.project.core.algebra.repository.project.*
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
@@ -30,7 +32,8 @@ import ru.tpu.project.core.domain.user.UserId
 import CreateProjectRequest.given_Configuration
 
 sealed trait CreateProjectRequest:
-  def partnerId: ProjectPartnerId
+  def partnerId: Option[ProjectPartnerId]
+  def userPartnerId: Option[UserId]
   def meta: ProjectMeta
   def roles: Set[CreateProjectRolePayload]
   def checkpoints: ProjectCheckpointId
@@ -53,17 +56,19 @@ sealed trait CreateProjectRequest:
       )
     }.map(_.toSet)
 
-    domainRolesEither.map { validRoles =>
-      toCreateSpecificProjectPayload(ownerId, validRoles)
-    }
+    for
+      customer <- CustomerRef.fromIds(partnerId, userPartnerId)
+      validRoles <- domainRolesEither
+    yield toCreateSpecificProjectPayload(ownerId, customer, validRoles)
 
-  protected def toCreateSpecificProjectPayload(ownerId: UserId, validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload
+  protected def toCreateSpecificProjectPayload(ownerId: UserId, customer: CustomerRef, validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload
 
 object CreateProjectRequest:
   given given_Configuration: Configuration = Configuration.default.withDiscriminator("type")
 
   case class Study(
-    partnerId: ProjectPartnerId,
+    partnerId: Option[ProjectPartnerId] = None,
+    userPartnerId: Option[UserId] = None,
     meta: ProjectMeta,
     roles: Set[CreateProjectRolePayload],
     checkpoints: ProjectCheckpointId,
@@ -76,11 +81,12 @@ object CreateProjectRequest:
     otherPlatforms: List[ProjectPlatformLink]
   ) extends CreateProjectRequest:
 
-    override protected def toCreateSpecificProjectPayload(ownerId: UserId, validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload =
+    override protected def toCreateSpecificProjectPayload(ownerId: UserId, customer: CustomerRef, validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload =
       this.into[CreateStudyProjectPayload]
         .withFieldRenamed(_.tagIds, _.tags)
         .withFieldConst(_.id, ProjectId.random)
         .withFieldConst(_.ownerId, ownerId)
+        .withFieldConst(_.customer, customer)
         .withFieldConst(_.status, ProjectStatus.Pending)
         .withFieldConst(_.roles, validRoles)
         .withFieldConst(_.createdAt, now)
@@ -89,7 +95,8 @@ object CreateProjectRequest:
         .transform
 
   case class Case(
-    partnerId: ProjectPartnerId,
+    partnerId: Option[ProjectPartnerId] = None,
+    userPartnerId: Option[UserId] = None,
     meta: ProjectMeta,
     roles: Set[CreateProjectRolePayload],
     checkpoints: ProjectCheckpointId,
@@ -102,11 +109,12 @@ object CreateProjectRequest:
     otherPlatforms: List[ProjectPlatformLink]
   ) extends CreateProjectRequest:
 
-    override protected def toCreateSpecificProjectPayload(ownerId: UserId, validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload =
+    override protected def toCreateSpecificProjectPayload(ownerId: UserId, customer: CustomerRef, validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload =
       this.into[CreateCaseProjectPayload]
         .withFieldRenamed(_.tagIds, _.tags)
         .withFieldConst(_.id, ProjectId.random)
         .withFieldConst(_.ownerId, ownerId)
+        .withFieldConst(_.customer, customer)
         .withFieldConst(_.status, ProjectStatus.Pending)
         .withFieldConst(_.roles, validRoles)
         .withFieldConst(_.createdAt, now)
@@ -115,7 +123,8 @@ object CreateProjectRequest:
         .transform
 
   case class Real(
-    partnerId: ProjectPartnerId,
+    partnerId: Option[ProjectPartnerId] = None,
+    userPartnerId: Option[UserId] = None,
     meta: ProjectMeta,
     roles: Set[CreateProjectRolePayload],
     checkpoints: ProjectCheckpointId,
@@ -128,11 +137,12 @@ object CreateProjectRequest:
     otherPlatforms: List[ProjectPlatformLink]
   ) extends CreateProjectRequest:
 
-    override protected def toCreateSpecificProjectPayload(ownerId: UserId, validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload =
+    override protected def toCreateSpecificProjectPayload(ownerId: UserId, customer: CustomerRef, validRoles: Set[ProjectRole])(using now: Instant): CreateProjectPayload =
       this.into[CreateRealProjectPayload]
         .withFieldRenamed(_.tagIds, _.tags)
         .withFieldConst(_.id, ProjectId.random)
         .withFieldConst(_.ownerId, ownerId)
+        .withFieldConst(_.customer, customer)
         .withFieldConst(_.status, ProjectStatus.Pending)
         .withFieldConst(_.roles, validRoles)
         .withFieldConst(_.createdAt, now)

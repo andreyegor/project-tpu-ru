@@ -44,6 +44,15 @@ function buildDiffEntries(proposal: ProposalResponse, project?: Project): DiffEn
       after: patch.description
     })
   }
+  if (typeof patch.partnerId === 'string' || typeof patch.userPartnerId === 'number') {
+    entries.push({
+      label: 'Заказчик',
+      before: project?.partner.name ?? '—',
+      after: typeof patch.userPartnerId === 'number'
+        ? `Пользователь №${patch.userPartnerId}`
+        : `Организация №${formatValue(patch.partnerId)}`
+    })
+  }
   if (typeof patch.primaryTagId === 'string') {
     entries.push({
       label: 'Основной тег (ID)',

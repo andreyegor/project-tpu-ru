@@ -1,5 +1,6 @@
 package ru.tpu.project.core.algebra.repository.project
 
+import ru.tpu.project.core.domain.partner.CustomerRef
 import cats.data.EitherT
 import cats.data.NonEmptyList
 
@@ -14,6 +15,8 @@ import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
 import ru.tpu.project.core.domain.user.UserId
 
 trait ProjectRepository[F[_]]:
+  def customerExists(customer: CustomerRef): EitherT[F, RepositoryError, Boolean]
+
   def create(project: CreateProjectPayload): EitherT[F, RepositoryError, Unit]
 
   def find(id: ProjectId): EitherT[F, RepositoryError, Option[Project]]

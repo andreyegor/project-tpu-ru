@@ -31,7 +31,7 @@ export const DraftProjectCard = ({ draft, className, onContinue }: DraftProjectC
     return getDraftProgress(draft)
   }, [draft])
 
-  const partnerId = draftProject?.partner?.id || ''
+  const partnerId = draftProject?.partner?.userPartnerId == null ? draftProject?.partner?.id || '' : ''
   const { data: fetchedPartner, isLoading: isPartnerLoading } = usePartnerById(partnerId, Boolean(partnerId))
   const partner = fetchedPartner || (draftProject?.partner?.name ? draftProject.partner : undefined)
 

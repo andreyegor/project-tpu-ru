@@ -26,9 +26,14 @@ import ru.tpu.project.core.domain.project.usecase.dto.DtoUpdateCasePrdMeta
 import ru.tpu.project.core.domain.project.usecase.dto.DtoUpdateRealPrdMeta
 import ru.tpu.project.core.domain.project.usecase.dto.DtoUpdateStudyPrdMeta
 
+import ru.tpu.project.core.domain.partner.ProjectPartnerId
+import ru.tpu.project.core.domain.user.UserId
+
 // Каждый подтип несёт опциональную prdMeta.
 // toDetailsUpdate возвращает None, если ни один обязательный контент не пришёл.
 sealed trait UpdateProjectRequest:
+  def partnerId: Option[ProjectPartnerId]
+  def userPartnerId: Option[UserId]
   def title: Option[SafeString[35, 100]]
   def description: Option[SafeString[100, 500]]
   def roles: Option[List[RoleUpdateDto]]
@@ -47,6 +52,8 @@ object UpdateProjectRequest:
   given given_Configuration: Configuration = Configuration.default.withDiscriminator("type")
 
   case class Study(
+    partnerId: Option[ProjectPartnerId] = None,
+    userPartnerId: Option[UserId] = None,
     title: Option[SafeString[35, 100]] = None,
     description: Option[SafeString[100, 500]] = None,
     roles: Option[List[RoleUpdateDto]] = None,
@@ -64,6 +71,8 @@ object UpdateProjectRequest:
       prdMeta.map(prd => DtoProjectDetailsUpdate.Study(prd.into[DtoUpdateStudyPrdMeta].transform))
 
   case class Case(
+    partnerId: Option[ProjectPartnerId] = None,
+    userPartnerId: Option[UserId] = None,
     title: Option[SafeString[35, 100]] = None,
     description: Option[SafeString[100, 500]] = None,
     roles: Option[List[RoleUpdateDto]] = None,
@@ -81,6 +90,8 @@ object UpdateProjectRequest:
       prdMeta.map(prd => DtoProjectDetailsUpdate.Case(prd.into[DtoUpdateCasePrdMeta].transform))
 
   case class Real(
+    partnerId: Option[ProjectPartnerId] = None,
+    userPartnerId: Option[UserId] = None,
     title: Option[SafeString[35, 100]] = None,
     description: Option[SafeString[100, 500]] = None,
     roles: Option[List[RoleUpdateDto]] = None,

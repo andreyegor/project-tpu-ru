@@ -19,7 +19,7 @@ export function PartnerRow({ partner, className, children, onClick, ...props }: 
       )}
       <div className={styles.info}>
         <span className={styles.name}>{partner.name}</span>
-        <span className={styles.sub}>публикационная активность</span> {/* TODO заменить или убрать */}
+        <span className={styles.sub}>{partner.userPartnerId != null ? 'Внутренний заказчик' : 'Организация'}</span>
       </div>
       {children}
     </div>

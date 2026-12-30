@@ -2,7 +2,7 @@ package ru.tpu.project.core.algebra.repository.project
 
 import java.time.Instant
 
-import ru.tpu.project.core.domain.partner.ProjectPartnerId
+import ru.tpu.project.core.domain.partner.CustomerRef
 import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpointId
@@ -14,7 +14,7 @@ import ru.tpu.project.core.domain.user.UserId
 trait CreateProjectPayload:
   def id: ProjectId
   def ownerId: UserId
-  def partnerId: ProjectPartnerId
+  def customer: CustomerRef
   def status: ProjectStatus
   def checkpoints: ProjectCheckpointId
   def customCheckpoints: List[ProjectCheckpoint]
@@ -33,7 +33,7 @@ trait CreateProjectPayload:
 case class CreateStudyProjectPayload(
   id: ProjectId,
   ownerId: UserId,
-  partnerId: ProjectPartnerId,
+  customer: CustomerRef,
   status: ProjectStatus,
   checkpoints: ProjectCheckpointId,
   customCheckpoints: List[ProjectCheckpoint],
@@ -53,7 +53,7 @@ case class CreateStudyProjectPayload(
 case class CreateCaseProjectPayload(
   id: ProjectId,
   ownerId: UserId,
-  partnerId: ProjectPartnerId,
+  customer: CustomerRef,
   status: ProjectStatus,
   checkpoints: ProjectCheckpointId,
   customCheckpoints: List[ProjectCheckpoint],
@@ -73,7 +73,7 @@ case class CreateCaseProjectPayload(
 case class CreateRealProjectPayload(
   id: ProjectId,
   ownerId: UserId,
-  partnerId: ProjectPartnerId,
+  customer: CustomerRef,
   status: ProjectStatus,
   checkpoints: ProjectCheckpointId,
   customCheckpoints: List[ProjectCheckpoint],

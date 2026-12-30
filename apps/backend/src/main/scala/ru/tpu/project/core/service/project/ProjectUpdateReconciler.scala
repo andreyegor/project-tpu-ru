@@ -1,5 +1,6 @@
 package ru.tpu.project.core.service.project
 
+import ru.tpu.project.core.domain.partner.CustomerRef
 import cats.data.EitherT
 import cats.data.NonEmptyList
 import cats.effect.Async
@@ -17,6 +18,11 @@ import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
 import ru.tpu.project.core.domain.project.usecase.dto.RoleUpdateData
 
 object ProjectUpdateReconciler:
+
+  def validateCustomer[F[_]: Async](repo: ProjectRepository[F], customer: CustomerRef): EitherT[F, AppError, Unit] =
+    repo.customerExists(customer).leftWiden[AppError].ensure(
+      ValidationError.Invalid("UNKNOWN_CUSTOMER", "Заказчик не найден")
+    )(identity).void
 
   def validatePlatformLinks[F[_]: Async](
     platformRepo: PlatformRepository[F],
@@ -91,6 +97,11 @@ object ProjectUpdateReconciler:
     val effectiveOtherPlatforms = if anyPlatformDefined then Some(req.otherPlatforms.getOrElse(existingProject.otherPlatforms)) else None
 
     for
+      customer <- if req.partnerId.isEmpty && req.userPartnerId.isEmpty then
+        EitherT.pure[F, AppError](Option.empty[CustomerRef])
+      else
+        EitherT.fromEither[F](CustomerRef.fromIds(req.partnerId, req.userPartnerId))
+          .flatTap(validateCustomer(projectRepo, _)).map(Option(_))
       // Валидация платформ — только если хотя бы одно поле пришло
       _ <- if anyPlatformDefined then
         validatePlatformLinks(
@@ -163,6 +174,7 @@ object ProjectUpdateReconciler:
         roleIdsToDelete = roleIdsToDelete,
         rolesToInsert = rolesToInsert,
         rolesToUpdate = rolesToUpdate,
+        customer = customer,
         primaryTagId = req.primaryTagId,
         tagsToInsert = tagsToInsert,
         tagsToDelete = tagsToDelete,

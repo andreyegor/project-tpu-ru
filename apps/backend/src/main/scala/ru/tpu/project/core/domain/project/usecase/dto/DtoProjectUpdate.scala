@@ -1,5 +1,6 @@
 package ru.tpu.project.core.domain.project.usecase.dto
 
+import ru.tpu.project.core.domain.partner.CustomerRef
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
 import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
@@ -10,6 +11,7 @@ import ru.tpu.project.core.domain.project.tag.ProjectTagId
 // None = не трогать соответствующий аспект проекта.
 // title и description независимы от prdMeta — обновляются по отдельности.
 case class DtoProjectUpdate(
+  customer: Option[CustomerRef],
   title: Option[SafeString[35, 100]],
   description: Option[SafeString[100, 500]],
   prdMeta: Option[DtoProjectDetailsUpdate],

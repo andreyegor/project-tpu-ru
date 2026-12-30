@@ -212,7 +212,7 @@ export function ProjectPage() {
               </div>
               <div className={styles.kv}>
                 <dt>Партнёр</dt>
-                <dd>{project.partner?.name || '—'}</dd>
+                <dd>{project.partner?.userPartnerId != null && 'Внутренний заказчик · '}{project.partner?.name || '—'}</dd>
               </div>
               <div className={styles.kv}>
                 <dt>Основной тег</dt>
