@@ -46,8 +46,9 @@ class AdvanceProjectStatusJobSpec extends CatsEffectSuite, Stubs:
       val setup = sql"""
         CREATE TEMP TABLE project_statuses_catalog (status_id int, status_name text);
         INSERT INTO project_statuses_catalog VALUES (1,'RecruitmentCompleted'), (2,'InProgress'), (3,'NotImplemented');
-        CREATE TEMP TABLE projects (project_id text, status_id int, checkpoint_id text, approved_at timestamptz, moderator_comment text);
-        INSERT INTO projects VALUES ('empty001',1,'now'), ('pending1',1,'now'), ('full0001',1,'now'), ('future01',1,'later');
+        CREATE TEMP TABLE projects (project_id text, status_id int, checkpoint_id text, approved_at timestamptz, moderator_comment text, deleted_at timestamptz);
+        CREATE TEMP VIEW active_projects AS SELECT * FROM projects WHERE deleted_at IS NULL;
+        INSERT INTO projects VALUES ('empty001',1,'now'), ('pending1',1,'now'), ('full0001',1,'now'), ('future01',1,'later'), ('deleted1',1,'now');
         CREATE TEMP TABLE checkpoint_items (checkpoints_id text, title text, deadline date);
         SET TIME ZONE 'UTC';
         INSERT INTO checkpoint_items VALUES ('now','A',current_date-1), ('now','B',current_date),
@@ -63,10 +64,18 @@ class AdvanceProjectStatusJobSpec extends CatsEffectSuite, Stubs:
       """.update.run
       for
         _ <- setup.transact(xa)
-        _ <- AdvanceProjectStatusJob.run(ProjectDoobie.impl(xa))
+        repo = ProjectDoobie.impl(xa)
+        deleted = ProjectId.unsafe("deleted1")
+        result <- repo.delete(deleted).value
+        repeated <- repo.delete(deleted).value
+        active <- repo.findAllIds().value
+        _ <- AdvanceProjectStatusJob.run(repo)
         projects <- sql"SELECT project_id, status_id FROM projects".query[(String, Int)].to[List].transact(xa)
         applications <- sql"SELECT role_id, application_status_id FROM project_role_applications ORDER BY 1, 2"
           .query[(Int, Int)].to[List].transact(xa)
       yield
-        assertEquals(projects.toMap, Map("empty001" -> 3, "pending1" -> 3, "full0001" -> 2, "future01" -> 1))
+        assertEquals(result, Right(()))
+        assertEquals(repeated.left.map(_.code), Left("PROJECT_NOT_FOUND"))
+        assert(active.exists(ids => ids.size == 4 && !ids.contains(deleted)))
+        assertEquals(projects.toMap, Map("empty001" -> 3, "pending1" -> 3, "full0001" -> 2, "future01" -> 1, "deleted1" -> 1))
         assertEquals(applications, List((1, 2), (1, 3), (2, 4), (3, 1)))

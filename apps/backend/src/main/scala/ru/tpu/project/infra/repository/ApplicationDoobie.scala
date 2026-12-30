@@ -51,7 +51,7 @@ object ApplicationDoobie:
           sql"""
             SELECT a.application_id, a.role_id, pr.project_id, a.user_id,
                    s.application_status_name, a.created_at, t.application_type_name
-            FROM project_role_applications a
+            FROM active_project_applications a
             JOIN project_role_applications_statuses_catalog s
               ON a.application_status_id = s.application_status_id
             JOIN project_role_application_types_catalog t
@@ -200,7 +200,7 @@ object ApplicationDoobie:
         val query: ConnectionIO[FindUserApplicationsResult] = for {
           total <- (fr"""
             SELECT COUNT(*)
-            FROM project_role_applications a
+            FROM active_project_applications a
             JOIN project_role_applications_statuses_catalog s
               ON a.application_status_id = s.application_status_id
             JOIN project_role_application_types_catalog t
@@ -211,7 +211,7 @@ object ApplicationDoobie:
           applications <- (fr"""
             SELECT a.application_id, a.role_id, pr.project_id, a.user_id,
                    s.application_status_name, a.created_at, t.application_type_name
-            FROM project_role_applications a
+            FROM active_project_applications a
             JOIN project_role_applications_statuses_catalog s
               ON a.application_status_id = s.application_status_id
             JOIN project_role_application_types_catalog t
@@ -230,13 +230,13 @@ object ApplicationDoobie:
         val query: ConnectionIO[(List[ProjectId], Long)] = for {
           total <- sql"""
             SELECT COUNT(DISTINCT pr.project_id)
-            FROM project_role_applications a
+            FROM active_project_applications a
             JOIN project_roles pr ON a.role_id = pr.role_id
             WHERE a.user_id = ${userId.value}
           """.query[Long].unique
           ids <- sql"""
             SELECT pr.project_id
-            FROM project_role_applications a
+            FROM active_project_applications a
             JOIN project_roles pr ON a.role_id = pr.role_id
             WHERE a.user_id = ${userId.value}
             GROUP BY pr.project_id
@@ -252,7 +252,7 @@ object ApplicationDoobie:
             SELECT EXISTS (
               SELECT 1 FROM project_role_places prp
               JOIN project_roles pr ON prp.role_id = pr.role_id
-              JOIN projects p ON pr.project_id = p.project_id
+              JOIN active_projects p ON pr.project_id = p.project_id
               JOIN project_statuses_catalog sc ON p.status_id = sc.status_id
               WHERE prp.user_id = $userId
                 AND pr.project_id != $excludeProjectId
@@ -265,7 +265,7 @@ object ApplicationDoobie:
         val query =
           sql"""
             SELECT COUNT(*)
-            FROM project_role_applications a
+            FROM active_project_applications a
             JOIN project_role_applications_statuses_catalog s
               ON a.application_status_id = s.application_status_id
             WHERE a.user_id = $userId
@@ -280,7 +280,7 @@ object ApplicationDoobie:
       override def findAllAppliedProjectIds(userId: UserId): EitherT[F, RepositoryError, List[ProjectId]] =
         val query = sql"""
           SELECT pr.project_id
-          FROM project_role_applications a
+          FROM active_project_applications a
           JOIN project_roles pr ON a.role_id = pr.role_id
           WHERE a.user_id = ${userId.value}
           GROUP BY pr.project_id
@@ -298,7 +298,7 @@ object ApplicationDoobie:
                  COUNT(*) FILTER (WHERE t.application_type_name = $application),
                  COUNT(*) FILTER (WHERE t.application_type_name = $application AND a.user_id = $callerId) > 0,
                  COUNT(*) FILTER (WHERE t.application_type_name = $invitation AND a.user_id = $callerId) > 0
-          FROM project_role_applications a
+          FROM active_project_applications a
           JOIN project_roles pr ON a.role_id = pr.role_id
           JOIN project_role_applications_statuses_catalog s ON s.application_status_id = a.application_status_id
           JOIN project_role_application_types_catalog t ON t.application_type_id = a.application_type_id
@@ -324,26 +324,26 @@ object ApplicationDoobie:
         val query: ConnectionIO[FindUserApplicationsResult] = for {
           total <- (fr"""
             SELECT COUNT(*)
-            FROM project_role_applications a
+            FROM active_project_applications a
             JOIN project_role_applications_statuses_catalog s
               ON a.application_status_id = s.application_status_id
             JOIN project_role_application_types_catalog t
               ON a.application_type_id = t.application_type_id
             JOIN project_roles pr ON a.role_id = pr.role_id
-            JOIN projects p ON pr.project_id = p.project_id
+            JOIN active_projects p ON pr.project_id = p.project_id
             WHERE p.owner_id = $ownerId
           """ ++ tf ++ sf ++ pf).query[Long].unique
 
           applications <- (fr"""
             SELECT a.application_id, a.role_id, pr.project_id, a.user_id,
                    s.application_status_name, a.created_at, t.application_type_name
-            FROM project_role_applications a
+            FROM active_project_applications a
             JOIN project_role_applications_statuses_catalog s
               ON a.application_status_id = s.application_status_id
             JOIN project_role_application_types_catalog t
               ON a.application_type_id = t.application_type_id
             JOIN project_roles pr ON a.role_id = pr.role_id
-            JOIN projects p ON pr.project_id = p.project_id
+            JOIN active_projects p ON pr.project_id = p.project_id
             WHERE p.owner_id = $ownerId
           """ ++ tf ++ sf ++ pf ++ fr"ORDER BY a.created_at DESC LIMIT $limit OFFSET $offset")
             .query[(ProjectRoleApplicationId, ProjectRoleId, ProjectId, UserId, ProjectRoleApplicationStatus, Instant, ProjectRoleApplicationType)]

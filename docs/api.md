@@ -91,7 +91,7 @@ curl -q -fsSG "$API/projects" \
 | `GET /projects/{projectId}` | Получить карточку | Открыт | — | `200 ProjectResponse` |
 | `POST /projects` | Отправить новый проект на проверку | `CanCreateProjects` | `CreateProjectRequest` | `200 CreateProjectResponse` |
 | `PATCH /projects/{projectId}` | Обновить карточку или создать предложение | Владелец с `CanManageOwnProjects` | `UpdateProjectRequest` | `200 ProjectResponse` |
-| `DELETE /projects/{projectId}` | Удалить проект | `CanManageOwnProjects` | — | `204` |
+| `DELETE /projects/{projectId}` | [Удалить проект](domain.md#удаление-проекта) | Владелец с `CanManageOwnProjects` | — | `204` |
 | `GET /projects/{projectId}/team` | Получить участников | Открыт | — | `200 UserCard[]` |
 | `DELETE /projects/{projectId}/team/{userId}` | Исключить участника во время набора | `CanManageAnyProjectTeams` | — | `204` |
 | `POST /projects/{projectId}/like` | Добавить в избранное | Сессия | — | `204` |
