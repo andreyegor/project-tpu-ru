@@ -13,7 +13,7 @@ PostgreSQL хранит профили, проекты, состав коман�
 На схемах подпись линии указывает внешний ключ в дочерней таблице.
 Две черты означают ровно одну запись, кружок с развилкой — от нуля до
 нескольких записей, кружок с чертой — ноль или одну запись.
-Ниже перечислены все 45 прикладных таблиц из [миграций](../../apps/backend/src/main/resources/db/migration).
+Ниже перечислены все 46 прикладных таблиц из [миграций](../../apps/backend/src/main/resources/db/migration).
 Техническую таблицу `flyway_schema_history` создаёт Flyway.
 
 ### Владение проектом и календарь
@@ -80,7 +80,8 @@ erDiagram
 | `tags`, `tag_groups`, `project_tags` | Группы и теги для фильтров. Список тегов связан с проектом через пары идентификаторов. Основной тег также задан в `projects.primary_tag_id`. |
 | `platforms`, `project_platform_links` | Справочник уникальных пар названия и категории. У проекта есть максимум одна ссылка на конкретную площадку. |
 | `project_roles`, `project_role_skills` | План мест на конкретную роль, минимальный набор и необходимые навыки. Несколько проектов могут использовать один тип роли. |
-| `project_role_places` | Фактическое участие. Первичный ключ — пара роли проекта и пользователя, `joined_at` влияет на расчёт задолженности. |
+| `project_team_periods` | Периоды участия. Триггер открывает период при занятии места и закрывает при освобождении. Идентификаторы проекта, роли и студента сохраняются при удалении исходных записей. |
+| `project_role_places` | Текущий состав. Первичный ключ — пара роли проекта и пользователя, `joined_at` влияет на расчёт задолженности. |
 | `project_role_applications`, `project_role_applications_statuses_catalog`, `project_role_application_types_catalog` | Все заявки и приглашения с типом и статусом. Для определения проекта соедините запись с `project_roles` по `role_id`. |
 | `project_likes`, `project_drafts` | Один лайк пользователя на проект и один JSONB-черновик на пользователя. У черновика нет собственного ID проекта. |
 | `project_update_proposals` | JSONB-правка, автор, решение, проверяющий и комментарий. Частичный уникальный индекс разрешает только одну запись `Pending` для проекта. |
@@ -154,6 +155,7 @@ erDiagram
 | [V12](../../apps/backend/src/main/resources/db/migration/V12__remove_checkpoint_name.sql) | Удаление поля `name` у набора контрольных точек |
 | [V13](../../apps/backend/src/main/resources/db/migration/V13__project_custom_checkpoints.sql) | Индивидуальные этапы проекта |
 | [V14](../../apps/backend/src/main/resources/db/migration/V14__project_update_proposals.sql) | Предложения правок и уникальность ожидающей правки |
+| [V15](../../apps/backend/src/main/resources/db/migration/V15__project_team_periods.sql) | История участия и перенос дат вступления действующих участников |
 
 V2 регистрирует в `pg_cron` две задачи с расписанием `0 3 * * *`. Для отозванных
 и прочих сессий пороги после `expires_at` составляют соответственно 15 и 30 дней
@@ -207,6 +209,18 @@ LEFT JOIN project_role_places p USING (role_id)
 WHERE r.project_id = 'XnOVKCvP'
 GROUP BY r.role_id, t.name, r.places_count
 ORDER BY r.role_id;
+```
+
+Чтобы восстановить состав на заданный момент, включайте начало периода
+и исключайте его конец. V15 переносит исходное время вступления с занятых мест.
+Периоды, завершившиеся до миграции, восстановить по этой таблице нельзя.
+
+```sql
+SELECT user_id, role_id
+FROM project_team_periods
+WHERE project_id = 'XnOVKCvP'
+  AND joined_at <= TIMESTAMPTZ '2026-09-05 12:00:00+07'
+  AND (left_at IS NULL OR left_at > TIMESTAMPTZ '2026-09-05 12:00:00+07');
 ```
 
 Если часы сохранились, а итоговый балл вызывает вопросы, сверьте по отдельности

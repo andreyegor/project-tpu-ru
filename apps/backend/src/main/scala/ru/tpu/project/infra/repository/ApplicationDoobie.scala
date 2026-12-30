@@ -120,7 +120,7 @@ object ApplicationDoobie:
                 _ <-
                   sql"""
                     INSERT INTO project_role_places (role_id, user_id, joined_at)
-                    VALUES ($roleId, $studentId, NOW())
+                    VALUES ($roleId, $studentId, clock_timestamp())
                   """.update.run.void
                 hasFreeSpots <-
                   sql"""
