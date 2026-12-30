@@ -1,11 +1,14 @@
 package ru.tpu.project.core.domain.partner
 
-import io.circe.{Decoder, Encoder}
-import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}
+import io.circe.Decoder
+import io.circe.Encoder
+import io.circe.generic.semiauto.deriveDecoder
+import io.circe.generic.semiauto.deriveEncoder
 import sttp.tapir.Schema
 
 import ru.tpu.project.core.domain.common.strings.Link
-import ru.tpu.project.core.domain.error.{AppError, ValidationError}
+import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.error.ValidationError
 import ru.tpu.project.core.domain.user.UserId
 
 enum CustomerRef:

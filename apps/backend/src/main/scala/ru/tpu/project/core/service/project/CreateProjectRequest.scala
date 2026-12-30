@@ -12,11 +12,10 @@ import sttp.tapir.SchemaType
 
 import java.time.Instant
 
-import ru.tpu.project.core.domain.partner.CustomerRef
-
 import ru.tpu.project.core.algebra.repository.project.*
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.domain.partner.CustomerRef
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint

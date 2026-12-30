@@ -1,11 +1,11 @@
 package ru.tpu.project.core.algebra.repository.project
 
-import ru.tpu.project.core.domain.partner.CustomerRef
 import cats.data.EitherT
 import cats.data.NonEmptyList
 
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.partner.CustomerRef
 import ru.tpu.project.core.domain.project.Project
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.ProjectStatus

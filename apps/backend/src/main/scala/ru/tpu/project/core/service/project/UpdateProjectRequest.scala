@@ -15,6 +15,7 @@ import sttp.tapir.SchemaType
 
 import ru.tpu.project.core.domain.common.lists.LimitedList
 import ru.tpu.project.core.domain.common.strings.SafeString
+import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
 import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink
 import ru.tpu.project.core.domain.project.role.ProjectRoleId
@@ -25,8 +26,6 @@ import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectDetailsUpdate
 import ru.tpu.project.core.domain.project.usecase.dto.DtoUpdateCasePrdMeta
 import ru.tpu.project.core.domain.project.usecase.dto.DtoUpdateRealPrdMeta
 import ru.tpu.project.core.domain.project.usecase.dto.DtoUpdateStudyPrdMeta
-
-import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.user.UserId
 
 // Каждый подтип несёт опциональную prdMeta.

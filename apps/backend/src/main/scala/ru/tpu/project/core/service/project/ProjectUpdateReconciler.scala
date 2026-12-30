@@ -1,6 +1,5 @@
 package ru.tpu.project.core.service.project
 
-import ru.tpu.project.core.domain.partner.CustomerRef
 import cats.data.EitherT
 import cats.data.NonEmptyList
 import cats.effect.Async
@@ -10,6 +9,7 @@ import ru.tpu.project.core.algebra.repository.platform.PlatformRepository
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.ValidationError
+import ru.tpu.project.core.domain.partner.CustomerRef
 import ru.tpu.project.core.domain.project.Project
 import ru.tpu.project.core.domain.project.platform.PlatformCategory
 import ru.tpu.project.core.domain.project.platform.ProjectPlatformLink

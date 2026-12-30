@@ -35,7 +35,8 @@ import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.error.ValidationError
-import ru.tpu.project.core.domain.partner.{CustomerRef, ProjectCustomer}
+import ru.tpu.project.core.domain.partner.CustomerRef
+import ru.tpu.project.core.domain.partner.ProjectCustomer
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
