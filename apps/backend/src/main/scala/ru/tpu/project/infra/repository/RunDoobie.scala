@@ -51,4 +51,6 @@ private[repository] object RunDoobie:
               case Left(other) =>
                 M.raiseError(other)
             .transact(xa)
+            // Surface domain conflicts only after the transaction has rolled back.
+            .recover { case error: RepositoryError => Left(error) }
         EitherT(handeled)
