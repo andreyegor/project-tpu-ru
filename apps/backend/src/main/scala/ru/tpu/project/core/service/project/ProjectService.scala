@@ -241,7 +241,7 @@ object ProjectService:
             else
               for {
                 userVector <-
-                  if effectiveQuery.sort == SearchSort.Relevance then
+                  if effectiveQuery.usePersonalization then
                     callerId match
                       case None => EitherT.pure[F, AppError](None)
                       case Some(uid) =>
@@ -249,8 +249,16 @@ object ProjectService:
                           rows.headOption.flatMap(row => combineVectors(row.tagsVector, row.textVector))
                         }
                   else EitherT.pure[F, AppError](None)
-                r <- searchClient.search(effectiveQuery, userVector, appliedProjectIds).leftWiden[AppError]
-              } yield r
+                matches <- searchClient.search(effectiveQuery, userVector, appliedProjectIds).leftWiden[AppError]
+                result <- effectiveQuery.exactIdCandidate(appliedProjectIds) match
+                  case Some(id) if matches.total == 0 =>
+                    // Keep all visibility and catalog filters. Meilisearch string filters ignore case.
+                    searchClient.search(effectiveQuery.copy(q = "", offset = 0, limit = 1), None, List(id)).leftWiden[AppError].map { hits =>
+                      val exact = hits.ids.filter(_ == id)
+                      ProjectSearchResult(exact.drop(effectiveQuery.offset), exact.size.toLong)
+                    }
+                  case _ => EitherT.pure[F, AppError](matches)
+              } yield result
           projects <- projectRepo.findMany(result.ids).leftWiden[AppError]
           userSkills <- (callerId, effectiveQuery.sort) match
             case (Some(uid), SearchSort.Relevance) =>

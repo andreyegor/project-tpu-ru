@@ -53,7 +53,11 @@ case class ProjectSearchQuery(
   offset: Int,
   limit: Int,
   onlyApplied: Boolean
-)
+):
+  def usePersonalization: Boolean = sort == SearchSort.Relevance && q.isBlank
+
+  def exactIdCandidate(appliedProjectIds: List[ProjectId]): Option[ProjectId] =
+    ProjectId.fromString(q.trim).filter(id => !onlyApplied || appliedProjectIds.contains(id))
 
 case class ProjectSearchResult(
   ids: List[ProjectId],

@@ -35,13 +35,15 @@ export function ProjectsHeader() {
   })
   const { total } = data || { total: null }
 
+  const hasSearchText = query.trim().length > 0
+  const relevanceLabel = hasSearchText ? 'По релевантности' : 'Персональный подбор'
   const currentSort = SORT_OPTIONS.find(o => o.key === sort)
 
   return (
     <header className={styles.projectsHeader}>
       <div className={styles.topPart}>
         <div className={styles.titleBlock}>
-          <h1 className={styles.title}>{isInProgress ? 'Проекты в работе' : 'Набор на проекты'}</h1>
+          <h1 className={styles.title}>{hasSearchText ? 'Результаты поиска' : isInProgress ? 'Проекты в работе' : 'Набор на проекты'}</h1>
           {total ? <h2 className={styles.subTitle}>{getProjectPlural(total)}</h2> : ''}
 
         </div>
@@ -51,7 +53,7 @@ export function ProjectsHeader() {
               status === 'authenticated' ? (
                 isSkillsFilled ?
                   <>
-                    <MagicToggle />
+                    <MagicToggle ariaLabel={relevanceLabel} />
                   </> :
                   <InfoTooltip
                     title='Заполните ключевые навыки'
@@ -65,7 +67,7 @@ export function ProjectsHeader() {
                     greenButtonText={'Перейти к заполнению'}
                     onClickGreenButtonText={() => { navigate(ROUTES.PROFILE.BASE) }}
                   >
-                    <MagicToggle disabled={true} />
+                    <MagicToggle disabled ariaLabel={relevanceLabel} />
                   </InfoTooltip>
               )
                 :
@@ -80,12 +82,12 @@ export function ProjectsHeader() {
                   greenButtonText={'Войти в аккаунт'}
                   onClickGreenButtonText={() => { navigate(ROUTES.LOGIN) }}
                 >
-                  <MagicToggle disabled={true} />
+                  <MagicToggle disabled ariaLabel={relevanceLabel} />
                 </InfoTooltip>
 
             }
 
-            Наиболее подходящие
+            {relevanceLabel}
           </div>
           <div className={clsx(styles.navEl, styles.separator)}>|</div>
           <div className={`${styles.navEl} ${isRelevanceSort ? styles.disabled : ''}`}>

@@ -23,7 +23,7 @@ export function UserProjectsList({ userId }: UserProjectsListProps) {
   const query = useDebounce(localQuery, 300)
 
   const { data, isSuccess, isLoading, isError, refetch } = useUserProjects(userId, {
-    query: query.toLowerCase(),
+    query,
     offset: (page - 1) * limit,
     limit
   })
