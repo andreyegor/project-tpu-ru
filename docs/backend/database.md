@@ -88,6 +88,8 @@ erDiagram
 | `project_roles`, `project_role_skills` | План мест на конкретную роль, минимальный набор и необходимые навыки. Несколько проектов могут использовать один тип роли. |
 | `project_role_history` | Тип роли, минимум и план мест за каждый период. Идентификаторы сохраняются и после удаления роли или проекта. |
 | `project_role_places` | Фактическое участие. Первичный ключ — пара роли проекта и пользователя, `joined_at` влияет на расчёт задолженности. |
+| `project_team_periods` | Периоды участия. Триггер открывает период при занятии места и закрывает при освобождении. Идентификаторы проекта, роли и студента сохраняются при удалении исходных записей. |
+| `project_role_places` | Текущий состав. Первичный ключ — пара роли проекта и пользователя, `joined_at` влияет на расчёт задолженности. |
 | `project_role_applications`, `project_role_applications_statuses_catalog`, `project_role_application_types_catalog` | Все заявки и приглашения с типом и статусом. Для определения проекта соедините запись с `project_roles` по `role_id`. |
 | `project_likes`, `project_drafts` | Один лайк пользователя на проект и один JSONB-черновик на пользователя. У черновика нет собственного ID проекта. |
 | `project_update_proposals` | JSONB-правка, автор, решение, проверяющий и комментарий. Частичный уникальный индекс разрешает только одну запись `Pending` для проекта. |
@@ -186,6 +188,7 @@ SELECT * FROM score_transactions WHERE project_id = :'pid';
 | [V15](../../apps/backend/src/main/resources/db/migration/V15__user_role_periods.sql) | История назначений системных ролей |
 | [V15](../../apps/backend/src/main/resources/db/migration/V15__project_role_history.sql) | История плана проектных ролей и выборка на заданный момент |
 | [V15](../../apps/backend/src/main/resources/db/migration/V15__soft_delete_projects.sql) | Время удаления проекта и защита связанных данных |
+| [V15](../../apps/backend/src/main/resources/db/migration/V15__project_team_periods.sql) | История участия и перенос дат вступления действующих участников |
 
 V2 регистрирует в `pg_cron` две задачи с расписанием `0 3 * * *`. Для отозванных
 и прочих сессий пороги после `expires_at` составляют соответственно 15 и 30 дней
@@ -260,6 +263,18 @@ SELECT * FROM project_role_plan_at('XnOVKCvP', now()) ORDER BY role_id;
 можно запустить через `psql -v ON_ERROR_STOP=1 -f apps/backend/src/test/sql/project_role_history.sql`
 из корня с подключением к локальной базе после V3. Тест применяет V15
 в отдельной схеме и откатывает транзакцию.
+
+Чтобы восстановить состав на заданный момент, включайте начало периода
+и исключайте его конец. V15 переносит исходное время вступления с занятых мест.
+Периоды, завершившиеся до миграции, восстановить по этой таблице нельзя.
+
+```sql
+SELECT user_id, role_id
+FROM project_team_periods
+WHERE project_id = 'XnOVKCvP'
+  AND joined_at <= TIMESTAMPTZ '2026-09-05 12:00:00+07'
+  AND (left_at IS NULL OR left_at > TIMESTAMPTZ '2026-09-05 12:00:00+07');
+```
 
 Если часы сохранились, а итоговый балл вызывает вопросы, сверьте по отдельности
 недельные значения и кошелёк. Пример использует ID локального студента.
