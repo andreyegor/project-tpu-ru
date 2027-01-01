@@ -29,7 +29,7 @@ export function MyApplicationsSheet({ project, applications }: MyApplicationsShe
             <li key={application.applicationID} className={styles.row}>
               <div className={styles.info}>
                 <p className={styles.role}>{role?.meta.name ?? 'Роль'}</p>
-                <p className={styles.status}>{application.status === 'approved' ? 'Заявка одобрена' : 'На рассмотрении'}</p>
+                <p className={styles.status}>На рассмотрении</p>
               </div>
               <button type='button' className={styles.cancel} onClick={() => cancel.mutate(application.applicationID)} disabled={pending}>
                 {pending ? 'Отменяем…' : 'Отменить'}

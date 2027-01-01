@@ -42,9 +42,8 @@ describe('actionable applications', () => {
     expect(collectOccupiedUserIds({
       roles,
       teamUserIds: [105],
-      applications: [app(108, 'open', 'approved')],
       projects,
-    })).toEqual(new Set([101, 102, 103, 104, 105, 108]))
+    })).toEqual(new Set([101, 102, 103, 104, 105]))
 
     expect(countActionableApplications({
       roles,
@@ -67,6 +66,6 @@ describe('actionable applications', () => {
         app(11, 'open', 'cancelled'),
         app(12, 'open', 'closed'),
       ],
-    })).toBe(3)
+    })).toBe(4)
   })
 })
