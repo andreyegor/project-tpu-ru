@@ -59,6 +59,8 @@ jobs:
           TEST_POSTGRES_URL=$("${compose[@]}" exec -T postgres sh -c \
             'printf "jdbc:postgresql://postgres:5432/%s?user=%s&password=%s" "$POSTGRES_DB" "$POSTGRES_USER" "$POSTGRES_PASSWORD"')
           export TEST_POSTGRES_URL
-          "${compose[@]}" run --rm --no-deps -T -e TEST_POSTGRES_URL backend sbt test
+          # LocalStandSpec reads ../../infra/local/compose.yml from /app.
+          "${compose[@]}" run --rm --no-deps -T -e TEST_POSTGRES_URL \
+            -v "$PWD/infra/local/compose.yml:/infra/local/compose.yml:ro" backend sbt test
       - if: always()
         run: make down
