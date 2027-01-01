@@ -2,7 +2,7 @@ import type { Application, GetApplicationsQueryParams } from '../model/types'
 
 export const isActiveApplication = (application: Application): boolean =>
   application.applicationType === 'Application' &&
-  (application.status === 'pending' || application.status === 'approved')
+  application.status === 'pending'
 
 export const myApplicationsParams = (projectId: string): GetApplicationsQueryParams => ({
   mode: 'AsStudent',

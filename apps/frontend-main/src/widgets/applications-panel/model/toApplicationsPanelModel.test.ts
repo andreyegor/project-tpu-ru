@@ -37,6 +37,19 @@ describe('applications panel model', () => {
     expect(model.teamUserIds).toEqual([2, 3, 4])
   })
 
+  it('shows a new application after removal even when another student still occupies a place', () => {
+    const pending = application(3)
+    const model = toApplicationsPanelModel({
+      roles: [{ ...role('open', [4]), placesCount: 2 }],
+      applications: [application(3, 'approved'), application(5, 'approved', 'Invitation'), pending],
+    })
+
+    expect(model.occupiedUserIds).toEqual(new Set([4]))
+    expect(model.openRoles).toHaveLength(1)
+    expect(model.applicationsByRole.get('open')).toContain(pending)
+    expect(getInvitationAction(5, 'open', model.applicationsByRole.get('open') ?? [], false)).toEqual({ type: 'Invite' })
+  })
+
   it('hides occupied students’ applications but keeps invitations and students from finished projects', () => {
     const visible = [application(2, 'pending', 'Invitation'), application(6), application(7)]
     const model = toApplicationsPanelModel({
@@ -49,7 +62,7 @@ describe('applications panel model', () => {
       ],
     })
 
-    expect(model.occupiedUserIds).toEqual(new Set([2, 3, 4]))
+    expect(model.occupiedUserIds).toEqual(new Set([2, 4]))
     expect(model.applicationsByRole.get('open')).toEqual(visible)
   })
 })

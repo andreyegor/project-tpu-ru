@@ -56,14 +56,11 @@ export function ProjectActionPanel({
   const courseRestrictionText = getCourseRestrictionText(project?.type)
 
   const { data: applications } = useApplications(myApplicationsParams(project.id), status === 'authenticated')
-  const myActive = (applications?.applications ?? []).filter(isActiveApplication)
-  const hasPending = myActive.some(a => a.status === 'pending')
+  const hasPending = applications?.applications.some(isActiveApplication) ?? false
 
   const isOwner = Boolean(me && project.ownerId === Number(me.id))
   const isTeamMember = Boolean(
-    me &&
-      (project.roles.some(role => role.placeUserIds?.includes(Number(me.id))) ||
-        myActive.some(a => a.status === 'approved'))
+    me && project.roles.some(role => role.placeUserIds?.includes(Number(me.id)))
   )
 
   const crossProjectMatters = !isGuest && isRecruitmentPhase && !isOwner
@@ -158,7 +155,7 @@ export function ProjectActionPanel({
     )
   })()
 
-  const canFavorite = isRecruitmentPhase && !isTeamMember && !isOwner && myActive.length === 0
+  const canFavorite = isRecruitmentPhase && !isTeamMember && !isOwner && !hasPending
 
   return (
     <FloatingPanel transform={panelTransform} animate={panelAnimate} hidden={panelHidden}>

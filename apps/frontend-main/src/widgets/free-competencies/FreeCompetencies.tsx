@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { FeedBackButton } from "@/features/feedback-button";
 import { useIsProfileFilled, useAuthStore, useMe } from "@/entities/user";
-import { useApplications, updateApplicationStatus, createApplication, applicationKeys, type ApplicationStatus } from "@/entities/application";
+import { isActiveApplication, useApplications, updateApplicationStatus, createApplication, applicationKeys, type ApplicationStatus } from "@/entities/application";
 import {
   projectQueryKeys,
   useProjectTeam,
@@ -96,30 +96,18 @@ export const FreeCompetencies = ({ roles, project }: FreeCompetenciesProps) => {
 
   const { data: teamMembers } = useProjectTeam(project?.id ?? '', !!project?.id)
 
-  const currentApplications = useMemo(() => {
-    if (!myApplications?.applications) return [];
-    const roleIds = roles.map(r => r.roleId);
-    return myApplications.applications.filter(
-      app => app.applicationType === 'Application' && roleIds.includes(app.roleID) && (app.status === 'pending' || app.status === 'approved')
-    );
-  }, [myApplications, roles]);
-
   const MAX_PROJECT_SELECTIONS = 2;
   const MAX_GLOBAL_APPLICATIONS = 5;
 
-  // Активные (не рассмотренные) заявки в текущем проекте
+  const allActiveApplications = useMemo(
+    () => (myApplications?.applications ?? []).filter(isActiveApplication),
+    [myApplications]
+  )
   const pendingApplications = useMemo(() => {
-    return currentApplications.filter(app => app.status === 'pending')
-  }, [currentApplications])
-
-  const isAppliedToProject = pendingApplications.length > 0;
-
-  // Все активные (не рассмотренные) заявки студента во всех проектах
-  const allActiveApplications = useMemo(() => {
-    return (myApplications?.applications ?? []).filter(
-      app => app.applicationType === 'Application' && app.status === 'pending'
-    )
-  }, [myApplications])
+    const roleIds = new Set(roles.map(role => role.roleId))
+    return allActiveApplications.filter(app => roleIds.has(app.roleID))
+  }, [allActiveApplications, roles])
+  const isAppliedToProject = pendingApplications.length > 0
 
   const totalActiveApplicationsCount = allActiveApplications.length
   const remainingGlobalApplications = Math.max(
@@ -130,9 +118,6 @@ export const FreeCompetencies = ({ roles, project }: FreeCompetenciesProps) => {
 
   // Компетенции, которые уже заняты пользователем
   const myOccupiedRoleIds = useMemo(() => {
-    const fromApps = currentApplications
-      .filter(app => app.status === 'approved')
-      .map(app => app.roleID)
     const fromPlaces = myUserId
       ? roles.filter(r => r.placeUserIds?.includes(myUserId)).map(r => r.roleId)
       : []
@@ -140,8 +125,8 @@ export const FreeCompetencies = ({ roles, project }: FreeCompetenciesProps) => {
     const fromTeamRoles = myTeamMember?.roles
       ? roles.filter(r => myTeamMember.roles?.includes(r.meta.name)).map(r => r.roleId)
       : []
-    return Array.from(new Set([...fromApps, ...fromPlaces, ...fromTeamRoles]))
-  }, [currentApplications, myUserId, roles, teamMembers])
+    return Array.from(new Set([...fromPlaces, ...fromTeamRoles]))
+  }, [myUserId, roles, teamMembers])
 
   // Уже приняли в *активный* проект: NotImplemented/Completed/Archived/Rejected
   // место «активного» участия не занимают — иначе нельзя откликнуться снова.

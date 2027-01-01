@@ -1,4 +1,4 @@
-import { collectOccupiedUserIds, type Application } from '@/entities/application'
+import { collectOccupiedUserIds, isOpenApplicationRole, type Application } from '@/entities/application'
 import type { ProjectCardData } from '@/entities/project'
 import type { UserCard } from '@/entities/user'
 
@@ -14,11 +14,11 @@ interface ApplicationsPanelSources {
 export const toApplicationsPanelModel = ({ roles, team = [], applications = [], projects = [] }: ApplicationsPanelSources) => {
   const teamById = new Map(team.map(member => [member.userId, member]))
   const teamUserIds = [...new Set([...teamById.keys(), ...roles.flatMap(role => role.placeUserIds ?? [])])]
-  const occupiedUserIds = collectOccupiedUserIds({ roles, teamUserIds, applications, projects })
+  const occupiedUserIds = collectOccupiedUserIds({ roles, teamUserIds, projects })
 
   const applicationsByRole = new Map<string, Application[]>()
   for (const application of applications) {
-    if (application.applicationType === 'Application' && occupiedUserIds.has(application.studentID)) continue
+    if (application.applicationType === 'Application' && (application.status !== 'pending' || occupiedUserIds.has(application.studentID))) continue
     const roleApplications = applicationsByRole.get(application.roleID) ?? []
     roleApplications.push(application)
     applicationsByRole.set(application.roleID, roleApplications)
@@ -46,9 +46,8 @@ export const toApplicationsPanelModel = ({ roles, team = [], applications = [], 
       // Старый формат мог сообщать число занятых мест без ID участников.
       const user = team.find(member => member.roles?.includes(role.meta.name))
       if (user) occupiedRoleItems.push({ role, user })
-    } else {
-      openRoles.push(role)
     }
+    if (isOpenApplicationRole(role)) openRoles.push(role)
   }
 
   const assignedUserIds = new Set(occupiedRoleItems.map(({ user }) => user.userId))

@@ -468,19 +468,6 @@ object ProjectDoobie:
             WHERE user_id = ${userId.value}
               AND role_id IN (SELECT role_id FROM project_roles WHERE project_id = ${projectId.value})
           """.update.run
-          _ <- sql"""
-            UPDATE project_role_applications
-            SET application_status_id = (
-              SELECT application_status_id FROM project_role_applications_statuses_catalog
-              WHERE application_status_name = ${ProjectRoleApplicationStatus.Rejected.name}
-            )
-            WHERE user_id = ${userId.value}
-              AND role_id IN (SELECT role_id FROM project_roles WHERE project_id = ${projectId.value})
-              AND application_status_id = (
-                SELECT application_status_id FROM project_role_applications_statuses_catalog
-                WHERE application_status_name = ${ProjectRoleApplicationStatus.Approved.name}
-              )
-          """.update.run
         } yield deletedPlaces
 
         runDoobie(transaction)
