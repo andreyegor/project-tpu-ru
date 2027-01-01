@@ -26,6 +26,17 @@ export async function getUserById(uid: number): Promise<User> {
   return mapUserDto(data)
 }
 
+// Для выбора заказчика достаточно карточек из поиска. Полные профили не загружаем.
+export async function searchUserNames(query: string, offset: number) {
+  const { users = [], total } = await userClient.getUsers({ query, limit: 20, offset })
+  const names = users.map(({ userId, meta }) => ({
+    userId,
+    name: [meta.firstName, meta.lastName].filter(Boolean).join(' ').trim() || 'Без имени'
+  }))
+  const next = offset + names.length
+  return { names, nextOffset: names.length && next < total ? next : undefined }
+}
+
 export async function getUsers(params?: GetUsersRequest): Promise<{ users: User[]; total: number }> {
   const data = await userClient.getUsers({
     query: params?.query,

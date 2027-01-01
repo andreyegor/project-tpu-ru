@@ -54,7 +54,11 @@ export function buildUpdateProjectPayload(
     payload.type = nextDto.type
   }
 
-  if (nextDto.partnerId !== originalProject.partner.id) {
+  if (nextDto.userPartnerId != null) {
+    if (nextDto.userPartnerId !== originalProject.partner.userPartnerId) {
+      payload.userPartnerId = nextDto.userPartnerId
+    }
+  } else if (originalProject.partner.userPartnerId != null || nextDto.partnerId !== originalProject.partner.id) {
     payload.partnerId = nextDto.partnerId
   }
 

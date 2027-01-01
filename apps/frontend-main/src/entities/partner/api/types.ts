@@ -1,10 +1,5 @@
-export interface PartnerDto {
-  id: string;
-  name: string;
-  profilePicture?: string
-}
+import type { components } from '@tpu/api-client'
 
-export interface GetPartnersResponse {
-  partners: PartnerDto[];
-}
+export type PartnerDto = components['schemas']['PartnerResponse']
+export type GetPartnersResponse = components['schemas']['PartnerListResponse']
 

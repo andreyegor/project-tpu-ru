@@ -27,10 +27,8 @@ const findCompetenceId = (project: ProjectCardData, studentId: string): string =
   return project.roles[0]?.roleTypeId || project.roles[0]?.roleId || ''
 }
 
-const getProjectGrade = (studyStartYear: number, openingDate: Date): number => {
-  const isAutumnHalf = openingDate.getMonth() > 6
-  return openingDate.getFullYear() - studyStartYear + (isAutumnHalf ? 1 : 0)
-}
+const getAcademicYear = (date: Date): number =>
+  date.getFullYear() - (date.getMonth() <= 6 ? 1 : 0)
 
 export const getFilteredProjects = (
   projects: ProjectCardData[],
@@ -42,9 +40,7 @@ export const getFilteredProjects = (
   const archivedProjects: ProjectInfo[] = []
   let hasUndatedArchived = false
 
-  const now = new Date()
-  const isAutumnHalf = now.getMonth() > 6
-  const studyStartYear = student.grade ? now.getFullYear() - student.grade + (isAutumnHalf ? 1 : 2) : null
+  const currentYear = getAcademicYear(new Date())
   const upperGrade = maxGrade ?? student.grade ?? 6
 
   projects.forEach(project => {
@@ -56,7 +52,9 @@ export const getFilteredProjects = (
     }
 
     const { opening } = getProjectDates(project.checkpoints.checkpoints)
-    const projectGrade = studyStartYear && opening ? getProjectGrade(studyStartYear, opening) : null
+    const projectGrade = student.grade && opening
+      ? student.grade + getAcademicYear(opening) - currentYear
+      : null
     const hasValidGrade = projectGrade !== null && projectGrade >= 1 && projectGrade <= upperGrade
 
     if (!hasValidGrade) {

@@ -6,9 +6,16 @@
 [Правила предметной области](../../docs/domain.md)
 описывают путь от заявки в команду до начисления баллов.
 
+При создании проекта и смене статуса сервер сохраняет [историю переходов](../../docs/backend/database.md)
+вместе с проектом. Для ручных действий в истории указан ID пользователя из сессии.
+При исключении студента сервер сохраняет инициатора, время и причину,
+если она указана. [История исключений](../../docs/backend/database.md)
+связывает все освобождённые места с одним событием.
+
 При автоматическом старте проекта сервер проверяет занятые места в команде.
 Если участников нет, проект получает статус `NotImplemented`, а ожидающие
 заявки и приглашения закрываются в той же транзакции.
+Время решения записывается вместе со статусом заявки в `decided_at`.
 
 Быстрый поиск и список пользователей в админке вызывают `GET /api/users`.
 Если `query` совпадает с ID пользователя, его карточка идёт первой.
@@ -17,6 +24,10 @@
 `make seed` запросите `/api/users?query=2&limit=5` и `/api/users?query=2&limit=20`.
 В обоих ответах первым должен быть студент с `userId=2`, даже если у другого
 пользователя в почте есть цифра 2.
+
+При удалении свободной роли ожидающие заявки и приглашения получают статус
+`Closed`. При исключении участника освобождаются его места. В обоих случаях
+история решений сохраняется.
 
 ## Документация бэкенда
 
@@ -54,14 +65,19 @@ curl -fsS "http://127.0.0.1:${BACKEND_PORT:-8080}/api/sprints/current"
 | Только [ProjectServiceSpec](src/test/scala/ru/tpu/project/core/service/project/ProjectServiceSpec.scala) | `(cd apps/backend && sbt "testOnly *ProjectServiceSpec")` |
 | После правок HTTP-контракта | `make generate-api` и [проверка обоих клиентов](../../docs/development.md#изменение-api) |
 
-Для проверки автоматического старта на PostgreSQL передайте в `make test-backend`
-переменную окружения `TEST_POSTGRES_URL` с JDBC-адресом локальной тестовой базы.
-[AdvanceProjectStatusJobSpec](src/test/scala/ru/tpu/project/core/job/AdvanceProjectStatusJobSpec.scala)
-создаёт временные таблицы в одном соединении. Без адреса пропускается только
-этот интеграционный тест.
-
 Генерация требует установленных зависимостей pnpm (`make install`). Она обновляет
 [OpenAPI](../../contracts/openapi.yaml) и [типы TypeScript](../../packages/api-client/src/schema.ts).
+
+### Проверки с PostgreSQL
+
+Для интеграционных тестов задайте `TEST_POSTGRES_URL` с JDBC-адресом
+отдельной локальной PostgreSQL после `make seed` и выполните `make test-backend`.
+Без переменной тесты базы пропускаются. `RoleHistorySpec` использует данные
+стенда и откатывает транзакцию после каждого сценария.
+[AdvanceProjectStatusJobSpec](src/test/scala/ru/tpu/project/core/job/AdvanceProjectStatusJobSpec.scala)
+проверяет переходы статусов во временных таблицах. [CI Smoke](../../.github/workflows/ci-smoke.yml)
+дополнительно проверяет [историю плана ролей](src/test/sql/project_role_history.sql)
+и [отчёт о выбытии проектов](../../docs/analytics/README.md).
 
 ## Как проходит запрос
 
@@ -77,6 +93,10 @@ curl -fsS "http://127.0.0.1:${BACKEND_PORT:-8080}/api/sprints/current"
 3. [Фоновые задачи](src/main/scala/ru/tpu/project/core/job) синхронизируют индекс
    и рассчитывают векторы через Infinity. При расхождениях проверьте фильтр
    по статусу и журналы `SyncProjectSearchJob` и `UpdateVectorsJob`.
+
+После удаления проекта API исключает его из выдачи при загрузке из PostgreSQL.
+[Исторические выборки](../../docs/backend/database.md#история-удалённого-проекта)
+сохраняют связь начислений с проектом и спринтом.
 
 ## Окружения
 

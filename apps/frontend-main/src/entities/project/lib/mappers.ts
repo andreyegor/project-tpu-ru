@@ -11,7 +11,8 @@ export const mapProjectDtoToEntity = (dto: ProjectDto): ProjectCardData => {
 
     ownerId: dto.ownerId,
     partner: {
-      id: dto.partner.projectPartnerId,
+      id: dto.partner.projectPartnerId ?? String(dto.partner.userPartnerId ?? ''),
+      userPartnerId: dto.partner.userPartnerId,
       name: dto.partner.name,
       profilePicture: dto.partner.profilePicture ?? ''
     },

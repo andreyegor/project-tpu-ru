@@ -6,7 +6,7 @@ const filledFields: ProjectDraftValues = {
   meta: { title: 'Project', description: 'Project description' },
   primaryTag: 'web',
   tags: ['react'],
-  partnerId: 'partner',
+  partnerId: 'partner1',
   roles: [{ roleTypeId: 'developer', meta: { name: 'Developer' }, placesCount: 1 }],
   links: [{ link: 'https://example.com/code' }, { link: 'https://example.com/tasks' }],
 }

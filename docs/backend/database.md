@@ -13,7 +13,7 @@ PostgreSQL хранит профили, проекты, состав коман�
 На схемах подпись линии указывает внешний ключ в дочерней таблице.
 Две черты означают ровно одну запись, кружок с развилкой — от нуля до
 нескольких записей, кружок с чертой — ноль или одну запись.
-Ниже перечислены все 45 прикладных таблиц из [миграций](../../apps/backend/src/main/resources/db/migration).
+Ниже перечислены все 50 прикладных таблиц из [миграций](../../apps/backend/src/main/resources/db/migration).
 Техническую таблицу `flyway_schema_history` создаёт Flyway.
 
 ### Владение проектом и календарь
@@ -24,6 +24,7 @@ erDiagram
     users ||--o{ projects : owner_id
     checkpoints ||--o{ projects : checkpoint_id
     checkpoints ||--o{ checkpoint_items : checkpoints_id
+    users |o--o{ project_status_history : actor_id
     projects ||--o{ project_update_proposals : project_id
     projects ||--o{ project_custom_checkpoints : project_id
 ```
@@ -38,6 +39,7 @@ erDiagram
     project_roles ||--o{ project_role_places : role_id
     project_role_applications }o--|| users : user_id
     project_role_places }o--|| users : user_id
+    project_team_events |o--o{ project_team_periods : exit_event_id
 ```
 
 ### Учёт часов и начисление баллов
@@ -57,6 +59,7 @@ erDiagram
 | --- | --- |
 | `users` | Целочисленный `user_id`, данные профиля, ссылки, контакты, исключённые полномочия и векторы поиска. Идентификатор пользователя приходит извне. |
 | `user_roles_catalog`, `user_roles` | Список системных ролей и уникальные пары пользователя с ролью. Набор полномочий определяется [в Scala](../../apps/backend/src/main/scala/ru/tpu/project/core/domain/user/roles). |
+| `user_role_periods` | [История выдачи и снятия ролей](#история-системных-ролей). У одного назначения может быть несколько последовательных периодов. |
 | `user_roles_schools`, `user_roles_projects` | Уточняющие связи для назначенной роли. Обе таблицы ссылаются на пару `user_id` и `role_id`. Внешнего ключа с `user_roles_projects.project_id` на `projects` в V2 нет. |
 | `courses_catalog`, `schools_catalog`, `user_student_details` | Курс и учебная группа хранятся в записи студента. Школа связана с ролью через `user_roles_schools`. |
 | `project_role_types_catalog`, `skills`, `user_skills` | Типы проектных ролей, их навыки и тройки пользователь–тип–навык. Для поиска по имени и ID навыка предусмотрен индекс GIN. |
@@ -66,6 +69,34 @@ erDiagram
 При неожиданном отказе проверьте одновременно роли и `excluded_capabilities`.
 Для диагностики сессии достаточно срока, факта отзыва и агрегированных
 счётчиков. Не выгружайте токены или их хеши в логи.
+
+### История системных ролей
+
+[Миграция V16](../../apps/backend/src/main/resources/db/migration/V16__user_role_periods.sql)
+сохраняет историю каждой системной роли в `user_role_periods`. Права доступа
+определяет `user_roles`. Интервал действия роли включает `granted_at` и
+заканчивается перед `revoked_at`. У действующей роли конец пуст. У назначений,
+которые уже существовали при переходе на V16, начало неизвестно
+(`granted_at IS NULL`, источник `legacy`).
+
+Триггер записывает источники выдачи и снятия в `grant_source` и `revoke_source`.
+Для ручной операции (`manual`) в `granted_by` или `revoked_by` попадает ID
+администратора, для входа (`login`) — ID вошедшего пользователя. У фоновой
+синхронизации (`profile_sync`) и прямой записи в БД (`sql`) инициатор пуст.
+
+Для подсчёта новых наставников представление `mentor_first_grants` выбирает
+самый ранний сохранённый период `Mentor` каждого пользователя по `period_id`.
+Проекты для этого не нужны. Снятие и повторная выдача роли не увеличивают
+приток. Если первое назначение перенесено без даты, оно остаётся в представлении
+с `NULL` и не входит в выборки за конкретный месяц. Например, запрос за сентябрь
+2026 года по томскому времени выглядит так.
+
+```sql
+SELECT user_id, granted_at
+FROM mentor_first_grants
+WHERE granted_at >= TIMESTAMPTZ '2026-09-01 00:00:00+07'
+  AND granted_at <  TIMESTAMPTZ '2026-10-01 00:00:00+07';
+```
 
 ## Проекты и команды
 
@@ -80,29 +111,64 @@ erDiagram
 | `tags`, `tag_groups`, `project_tags` | Группы и теги для фильтров. Список тегов связан с проектом через пары идентификаторов. Основной тег также задан в `projects.primary_tag_id`. |
 | `platforms`, `project_platform_links` | Справочник уникальных пар названия и категории. У проекта есть максимум одна ссылка на конкретную площадку. |
 | `project_roles`, `project_role_skills` | План мест на конкретную роль, минимальный набор и необходимые навыки. Несколько проектов могут использовать один тип роли. |
-| `project_role_places` | Фактическое участие. Первичный ключ — пара роли проекта и пользователя, `joined_at` влияет на расчёт задолженности. |
+| `project_role_history` | Тип роли, минимум и план мест за каждый период. Идентификаторы сохраняются и после удаления роли или проекта. |
+| `project_role_places` | Занятые места по парам роли и пользователя. Для текущего состава соедините с `active_projects` через `project_roles`. Дата `joined_at` влияет на расчёт задолженности. |
+| `project_team_periods` | Периоды участия от `joined_at` до `left_at`. Освобождение места или архивирование проекта закрывает период. При повторном вступлении начинается новый период. |
+| `project_team_events` | Одно событие `Excluded` на исключение студента из проекта. Содержит время, ID инициатора и необязательную причину. Все закрытые этим действием периоды ссылаются на него через `exit_event_id`. |
 | `project_role_applications`, `project_role_applications_statuses_catalog`, `project_role_application_types_catalog` | Все заявки и приглашения с типом и статусом. Для определения проекта соедините запись с `project_roles` по `role_id`. |
 | `project_likes`, `project_drafts` | Один лайк пользователя на проект и один JSONB-черновик на пользователя. У черновика нет собственного ID проекта. |
+| `project_status_history` | Начальный статус и все переходы в порядке `event_id`. Параметр транзакции `app.project_status_actor` задаёт ID пользователя для `manual` или значение `job` для фоновой задачи. Без параметра источник равен `sql`. |
 | `project_update_proposals` | JSONB-правка, автор, решение, проверяющий и комментарий. Частичный уникальный индекс разрешает только одну запись `Pending` для проекта. |
 
-**Выбор партнёра.** В БД допустима ссылка на пользователя, но
 [ProjectDoobie.findMany](../../apps/backend/src/main/scala/ru/tpu/project/infra/repository/ProjectDoobie.scala)
-собирает объект партнёра по `real_partner_id` из `project_partners`.
-Если заполнен только `user_partner_id`, чтение завершится ошибкой
-`Project … has no partner!`. Учитывайте это при подготовке тестовых данных.
+читает заказчика из `project_partners` или `users`. Для выборки по типу заказчика
+проверяйте `projects.real_partner_id IS NOT NULL` для организаций и
+`projects.user_partner_id IS NOT NULL` для внутренних заказчиков.
+
+В `project_role_applications.decided_at` записывается первый выход из `Pending`.
+Для старых решений с неизвестной датой и ожидающих записей поле пустое.
+Удаление свободной роли заполняет `project_roles.deleted_at`, закрывает только
+ожидающие записи и сохраняет решения по прежним откликам и приглашениям.
+Исключение из команды оставляет прежнее одобрение в силе как факт зачисления.
 
 Для выбора текущего календаря [CheckpointDoobie](../../apps/backend/src/main/scala/ru/tpu/project/infra/repository/CheckpointDoobie.scala)
 сначала ищет набор, в интервал которого попадает сегодняшняя дата. Если таких
 наборов несколько, побеждает более ранняя начальная дата. Если активных
 наборов нет, выбирается ближайший набор с предстоящей контрольной точкой.
 
+### История удалённого проекта
+
+`DELETE /projects/{projectId}` однократно заполняет `projects.deleted_at`.
+Для каталога, фоновых задач и набора используются представления
+`active_projects`, `active_project_applications` и `active_project_proposals`.
+Пока Meilisearch обрабатывает удаление, его счётчик может отставать от выдачи.
+В момент удаления закрываются периоды участия и план ролей. Исключений
+студентов или переходов статуса при этом не возникает. [Отчёт о выбытии](../analytics/README.md)
+учитывает сохранённый статус и у удалённых проектов.
+
+Для исторической выборки нужен доступ на чтение исходных таблиц PostgreSQL.
+В примере для psql замените ID на нужный. Выборки разделены, чтобы несколько
+заявок или начислений не умножали число строк с часами.
+
+```sql
+\set pid 'XnOVKCvP'
+SELECT project_id, owner_id, deleted_at FROM projects WHERE project_id = :'pid';
+SELECT * FROM project_status_history WHERE project_id = :'pid' ORDER BY event_id;
+SELECT * FROM project_team_periods WHERE project_id = :'pid' ORDER BY period_id;
+SELECT * FROM project_team_events WHERE project_id = :'pid' ORDER BY event_id;
+SELECT a.* FROM project_role_applications a
+JOIN project_roles r USING (role_id) WHERE r.project_id = :'pid';
+SELECT * FROM sprint_student_hours WHERE project_id = :'pid';
+SELECT * FROM score_transactions WHERE project_id = :'pid';
+```
+
 ### Две операции, где важна транзакция
 
 - **Зачисление.** [ApplicationDoobie.approve](../../apps/backend/src/main/scala/ru/tpu/project/infra/repository/ApplicationDoobie.scala)
   блокирует строку роли через `FOR UPDATE`, пересчитывает места и при наличии
   вакансии одновременно меняет статус заявки и добавляет участника.
-  При заполнении последнего места [ApplicationService](../../apps/backend/src/main/scala/ru/tpu/project/core/service/application/ApplicationService.scala)
-  отдельным вызовом закрывает остальные ожидающие записи этой роли.
+  При заполнении последнего места та же транзакция закрывает остальные
+  ожидающие записи этой роли и фиксирует время решения.
   Для состава команды читайте места, для истории решений — заявки.
 - **Согласование правки.** [ProjectProposalDoobie](../../apps/backend/src/main/scala/ru/tpu/project/infra/repository/ProjectProposalDoobie.scala)
   заменяет содержимое текущего предложения при повторной отправке. При рассмотрении
@@ -154,6 +220,13 @@ erDiagram
 | [V12](../../apps/backend/src/main/resources/db/migration/V12__remove_checkpoint_name.sql) | Удаление поля `name` у набора контрольных точек |
 | [V13](../../apps/backend/src/main/resources/db/migration/V13__project_custom_checkpoints.sql) | Индивидуальные этапы проекта |
 | [V14](../../apps/backend/src/main/resources/db/migration/V14__project_update_proposals.sql) | Предложения правок и уникальность ожидающей правки |
+| [V15](../../apps/backend/src/main/resources/db/migration/V15__project_team_periods.sql) | Участие в команде и события исключения |
+| [V16](../../apps/backend/src/main/resources/db/migration/V16__user_role_periods.sql) | Системные роли и первое назначение наставника |
+| [V17](../../apps/backend/src/main/resources/db/migration/V17__application_decision_time.sql) | Время решения по откликам и приглашениям |
+| [V18](../../apps/backend/src/main/resources/db/migration/V18__archive_project_roles.sql) | Логическое удаление ролей проекта |
+| [V19](../../apps/backend/src/main/resources/db/migration/V19__soft_delete_projects.sql) | Логическое удаление проекта и защита связанных данных |
+| [V20](../../apps/backend/src/main/resources/db/migration/V20__project_role_history.sql) | История плана проектных ролей и выборка на заданный момент |
+| [V21](../../apps/backend/src/main/resources/db/migration/V21__project_status_history.sql) | История статусов проекта без восстановления прошлых переходов |
 
 V2 регистрирует в `pg_cron` две задачи с расписанием `0 3 * * *`. Для отозванных
 и прочих сессий пороги после `expires_at` составляют соответственно 15 и 30 дней
@@ -207,6 +280,41 @@ LEFT JOIN project_role_places p USING (role_id)
 WHERE r.project_id = 'XnOVKCvP'
 GROUP BY r.role_id, t.name, r.places_count
 ORDER BY r.role_id;
+```
+
+Чтобы получить план на определённый момент, передайте идентификатор проекта
+и время с часовым поясом. Например, для проверки текущего плана выполните
+
+```sql
+SELECT * FROM project_role_plan_at('XnOVKCvP', clock_timestamp()) ORDER BY role_id;
+```
+
+История начинается с миграции V20. Для более ранних дат результат пуст,
+поэтому спрос за эти даты неизвестен. Первая версия охватывает только
+действовавшие на момент миграции роли неудалённых проектов. Каждая версия
+действует с `valid_from` включительно до `valid_to` исключительно.
+Прямая правка и применение одобренного предложения изменяют план в транзакции
+записи. Ожидание, отказ, повторное сохранение тех же значений и завершение
+проекта без удаления сохраняют прежнюю версию. Логическое удаление роли
+закрывает её последнюю версию. Удаление проекта закрывает все оставшиеся
+версии его ролей. Для расчёта укомплектованности посчитайте участников
+на ту же дату по `project_team_periods`.
+
+[Регрессионный тест](../../apps/backend/src/test/sql/project_role_history.sql)
+можно запустить из корня через `psql -X -f apps/backend/src/test/sql/project_role_history.sql`
+с подключением к локальной PostgreSQL. Тест создаёт собственную схему,
+применяет V20 и откатывает транзакцию. Данные приложения не требуются.
+
+Чтобы восстановить состав на заданный момент, включайте начало периода
+и исключайте его конец. V15 переносит исходное время вступления с занятых мест.
+Периоды, завершившиеся до миграции, восстановить по этой таблице нельзя.
+
+```sql
+SELECT user_id, role_id
+FROM project_team_periods
+WHERE project_id = 'XnOVKCvP'
+  AND joined_at <= TIMESTAMPTZ '2026-09-05 12:00:00+07'
+  AND (left_at IS NULL OR left_at > TIMESTAMPTZ '2026-09-05 12:00:00+07');
 ```
 
 Если часы сохранились, а итоговый балл вызывает вопросы, сверьте по отдельности

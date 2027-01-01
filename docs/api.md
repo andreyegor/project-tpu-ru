@@ -91,11 +91,17 @@ curl -q -fsSG "$API/projects" \
 | `GET /projects/{projectId}` | Получить карточку | Открыт | — | `200 ProjectResponse` |
 | `POST /projects` | Отправить новый проект на проверку | `CanCreateProjects` | `CreateProjectRequest` | `200 CreateProjectResponse` |
 | `PATCH /projects/{projectId}` | Обновить карточку или создать предложение | Владелец с `CanManageOwnProjects` | `UpdateProjectRequest` | `200 ProjectResponse` |
-| `DELETE /projects/{projectId}` | Удалить проект | `CanManageOwnProjects` | — | `204` |
+| `DELETE /projects/{projectId}` | [Удалить проект](domain.md#удаление-проекта) | Владелец с `CanManageOwnProjects` | — | `204` |
 | `GET /projects/{projectId}/team` | Получить участников | Открыт | — | `200 UserCard[]` |
-| `DELETE /projects/{projectId}/team/{userId}` | Исключить участника во время набора | `CanManageAnyProjectTeams` | — | `204` |
+| `DELETE /projects/{projectId}/team/{userId}` | Исключить участника во время набора, необязательный query-параметр `reason` задаёт причину | `CanManageAnyProjectTeams` | — | `204` |
 | `POST /projects/{projectId}/like` | Добавить в избранное | Сессия | — | `204` |
 | `DELETE /projects/{projectId}/like` | Убрать из избранного | Сессия | — | `204` |
+
+При создании проекта передайте ровно одно поле заказчика — `partnerId` организации
+или `userPartnerId` пользователя. В PATCH отсутствие обоих полей оставляет
+заказчика прежним. Выбор двух заказчиков даёт ошибку `INVALID_CUSTOMER`.
+В ответе у `partner` заполнен один идентификатор — `projectPartnerId` или
+`userPartnerId`. Для пользователя возвращаются ID и имя без контактов.
 
 В карточке `GET /projects/{projectId}` поле `roles[].applicationsCount` считает только
 отклики типа `Application` в статусе `Pending`. Для пользователя с сессией

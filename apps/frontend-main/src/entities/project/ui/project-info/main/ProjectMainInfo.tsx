@@ -23,7 +23,7 @@ export function ProjectMainInfo({ project, primaryTagSlot, tagsSlot, className }
         </div>
 
         <div className={clsx(styles.block, s.partner)}>
-          <h3 className={styles.heading}>Заказчик</h3>
+          <h3 className={styles.heading}>{project.partner.userPartnerId != null ? 'Внутренний заказчик' : 'Заказчик'}</h3>
           <p className={styles.label}>{project.partner.name}</p>
         </div>
 

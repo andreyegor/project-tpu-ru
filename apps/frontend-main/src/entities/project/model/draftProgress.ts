@@ -1,3 +1,4 @@
+import { customerIds } from './customer'
 import { readProjectDraftValues, type ProjectDraft, type ProjectDraftProgress, type ProjectDraftValues } from './draft'
 
 const isNonEmptyString = (val: unknown): val is string =>
@@ -62,7 +63,7 @@ export const calculateProjectDraftProgress = (values?: ProjectDraftValues): Proj
     isNonEmptyString(values.meta?.description) ? 1 : 0,
     isNonEmptyString(values.primaryTag) ? 1 : 0,
     calculateStringListScore(values.tags, 1),
-    isNonEmptyString(values.partnerId) ? 1 : 0,
+    customerIds(values.partnerId) ? 1 : 0,
   ]
   const step2Progress = Math.round(
     (step2Scores.reduce((acc, s) => acc + s, 0) / step2Scores.length) * 100

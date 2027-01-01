@@ -8,7 +8,7 @@ import {
   Separator, AllList
 } from '../components/all-info-fields/AllInfoFields';
 import type { PrdMeta } from "@/entities/project";
-import { getProjectFormatTranslation } from "@/entities/project";
+import { customerIds, getProjectFormatTranslation } from "@/entities/project";
 import { EditProjectType } from '../edit-project-type/EditProjectType';
 import { useCurrentCheckpoints } from "@/entities/checkpoint";
 import { mapDateToBackendString, mapDateToLocalString, parseDeadline } from "@/shared/lib/date";
@@ -31,6 +31,8 @@ interface TabProps {
 
 export function AllTab({ form, setStep, setBlinkFields, onEditType }: TabProps) {
   const prd = form.state.values.prdMeta as PrdMeta;
+  const customer = customerIds(form.state.values.partnerId);
+  const customerName = form.state.values.extraFieldsForAll?.partnerName;
   const { data: currentGroup } = useCurrentCheckpoints();
 
   const baseCheckpoints = (currentGroup?.checkpoints || []).map(cp => ({
@@ -85,9 +87,9 @@ export function AllTab({ form, setStep, setBlinkFields, onEditType }: TabProps) 
               mainText={form.state.values.meta.title}
             />
           </SmallBlock>
-          <SmallBlock title={'Заказчик'} onEditField={() => handleEdit(1, ['Заказчик'])}>
+          <SmallBlock title={customer?.userPartnerId != null ? 'Внутренний заказчик' : 'Заказчик'} onEditField={() => handleEdit(1, ['Заказчик'])}>
             <SmallBlockBody
-              mainText={form.state.values.extraFieldsForAll?.partnerName}
+              mainText={customer?.userPartnerId != null ? `${customerName} · №${customer.userPartnerId}` : customerName}
             />
           </SmallBlock>
         </div>

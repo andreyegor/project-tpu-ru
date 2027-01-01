@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { customerIds } from '@/entities/project'
 import { PROJECT_LIMITS } from '../config/projectLimits'
 import { isSafeExternalUrl } from '@/shared/lib'
 
@@ -20,7 +21,7 @@ const createProjectRoleSchema = z.object({
 
 const baseProjectSchema = z.object({
   ownerId: z.number().min(1, 'ID владельца обязателен'),
-  partnerId: z.string().min(1, 'Выберите партнера'),
+  partnerId: z.string().refine(key => customerIds(key) != null, 'Выберите заказчика'),
   checkpoints: z.string().min(1, 'Базовые ключевые точки обязательны'),
   customCheckpoints: z.array(
     z.object({

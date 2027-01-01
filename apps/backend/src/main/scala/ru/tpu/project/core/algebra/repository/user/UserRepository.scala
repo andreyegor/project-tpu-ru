@@ -9,6 +9,11 @@ import ru.tpu.project.core.domain.user.roles.RoleObject
 import ru.tpu.project.core.domain.user.roles.UserCapability
 import ru.tpu.project.core.domain.user.usecase.dto.DtoUserUpdate
 
+enum RoleChange(val source: String, val actor: Option[UserId]):
+  case Manual(adminId: UserId) extends RoleChange("manual", Some(adminId))
+  case Login(userId: UserId) extends RoleChange("login", Some(userId))
+  case ProfileSync extends RoleChange("profile_sync", None)
+
 trait UserRepository[F[_]]:
   def createOrUpdate(u: DtoUserUpdate): EitherT[F, RepositoryError, Int]
   def setCustomProfilePicture(
@@ -18,14 +23,13 @@ trait UserRepository[F[_]]:
 
   def find(u: UserId): EitherT[F, RepositoryError, Option[User]]
   def find(query: String, offset: Int, limit: Int): EitherT[F, RepositoryError, FindUserPayload]
-  def createOrUpdateRole[R <: Role](r: Role): EitherT[F, RepositoryError, Int]
-  def deleteRole(r: Role): EitherT[F, RepositoryError, Int]
+  def createOrUpdateRole(r: Role, change: RoleChange): EitherT[F, RepositoryError, Int]
   def updateExcludedCapabilities(
     userId: UserId,
     excluded: Set[UserCapability]
   ): EitherT[F, RepositoryError, Int]
   def findCapabilities(u: UserId): EitherT[F, RepositoryError, Set[UserCapability]]
-  def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[F, RepositoryError, Int]
+  def deleteRole(userId: UserId, roleObject: RoleObject, change: RoleChange): EitherT[F, RepositoryError, Int]
   def findMany(ids: List[UserId]): EitherT[F, RepositoryError, List[User]]
   def findVectors(userIds: List[UserId]): EitherT[F, RepositoryError, List[(userId: UserId, tagsVector: Option[Array[Double]], textVector: Option[Array[Double]])]]
 

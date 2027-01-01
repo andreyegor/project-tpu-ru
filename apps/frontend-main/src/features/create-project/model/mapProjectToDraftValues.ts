@@ -1,4 +1,4 @@
-import { calculateProjectDraftProgress, type ProjectCardData, type ProjectDraftProgress } from '@/entities/project'
+import { calculateProjectDraftProgress, customerKey, type ProjectCardData, type ProjectDraftProgress } from '@/entities/project'
 import { mapDateToBackendString } from '@/shared/lib/date'
 import type { CreateProjectFormValues } from './useProjectWizard'
 
@@ -13,7 +13,7 @@ export const mapProjectToDraftValues = (
 
   const values = {
     type: project.type,
-    partnerId: project.partner.id,
+    partnerId: customerKey(project.partner),
     meta: project.meta,
     roles: project.roles.map(role => ({
       roleTypeId: role.roleTypeId ?? role.roleId,

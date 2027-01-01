@@ -5,7 +5,7 @@ import { mapProjectToDraftValues } from './mapProjectToDraftValues'
 it('restores an existing project with unique checkpoints and platform links', () => {
   const project = mapDraftToProjectCardData({
     type: 'Study',
-    partnerId: 'partner',
+    partnerId: 'partner1',
     checkpoints: 'group',
     roles: [{ roleTypeId: 'developer', placesCount: 1, skills: [{ id: 'js', skillName: 'JavaScript' }] }],
   })
@@ -32,4 +32,20 @@ it('restores an existing project with unique checkpoints and platform links', ()
   expect(restored.currentStep).toBe(1)
   expect(restored.highestStep).toBe(5)
   expect(restored.progress.steps[1]).toBe(100)
+})
+
+it.each([
+  { key: '12345678', userPartnerId: undefined },
+  { key: 'user:12345678', userPartnerId: 12345678 },
+])('keeps the type, ID and name of $key when reopening a draft', ({ key, userPartnerId }) => {
+  const project = mapDraftToProjectCardData({
+    type: 'Study',
+    partnerId: key,
+    extraFieldsForAll: { partnerName: 'Иван Петров' },
+  })
+  if (!project) throw new Error('Expected a project fixture')
+  expect(project.partner).toMatchObject({ id: '12345678', userPartnerId, name: 'Иван Петров' })
+  const restored = mapProjectToDraftValues(project)
+  expect(restored.partnerId).toBe(key)
+  expect(restored.extraFieldsForAll?.partnerName).toBe('Иван Петров')
 })

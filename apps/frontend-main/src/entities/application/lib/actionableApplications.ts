@@ -2,6 +2,7 @@ import type { Application } from '../model/types'
 
 export interface ApplicationRoleSlot {
   roleId: string
+  placesCount?: number
   places?: number
   placeUserIds?: readonly number[]
 }
@@ -24,28 +25,23 @@ export const isActiveOccupyingProjectStatus = (status: string): boolean =>
   ACTIVE_OCCUPYING_STATUSES.has(status)
 
 export const isOpenApplicationRole = (role: ApplicationRoleSlot): boolean =>
-  !(role.placeUserIds?.length) && !((role.places ?? 0) > 0)
+  (role.placeUserIds?.length || role.places || 0) < (role.placesCount ?? 1)
 
 export interface OccupiedUserIdsInput {
   roles: readonly Pick<ApplicationRoleSlot, 'placeUserIds'>[]
   teamUserIds?: readonly number[]
-  applications?: readonly Pick<Application, 'studentID' | 'status'>[]
   projects?: readonly ActiveProjectSlots[]
 }
 
 export const collectOccupiedUserIds = ({
   roles,
   teamUserIds = [],
-  applications = [],
   projects = [],
 }: OccupiedUserIdsInput): Set<number> => {
   const occupiedUserIds = new Set<number>(teamUserIds)
 
   for (const role of roles) {
     for (const userId of role.placeUserIds ?? []) occupiedUserIds.add(userId)
-  }
-  for (const application of applications) {
-    if (application.status === 'approved') occupiedUserIds.add(application.studentID)
   }
   for (const project of projects) {
     if (!isActiveOccupyingProjectStatus(project.status)) continue
@@ -71,7 +67,7 @@ export const countActionableApplications = ({
   projects,
 }: CountActionableApplicationsInput): number => {
   const openRoleIds = new Set(roles.filter(isOpenApplicationRole).map(role => role.roleId))
-  const occupiedUserIds = collectOccupiedUserIds({ roles, teamUserIds, applications, projects })
+  const occupiedUserIds = collectOccupiedUserIds({ roles, teamUserIds, projects })
 
   let count = 0
   for (const application of applications) {

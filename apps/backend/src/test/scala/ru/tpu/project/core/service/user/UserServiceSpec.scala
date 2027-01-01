@@ -5,6 +5,7 @@ import cats.effect.IO
 import munit.CatsEffectSuite
 
 import ru.tpu.project.core.algebra.repository.user.FindUserPayload
+import ru.tpu.project.core.algebra.repository.user.RoleChange
 import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.common.strings.Email
 import ru.tpu.project.core.domain.common.strings.LimitedString
@@ -90,8 +91,8 @@ class UserServiceSpec extends CatsEffectSuite:
       var findByQueryResult: (String, Int, Int) => EitherT[IO, RepositoryError, FindUserPayload] = (_, offset, limit) => repoOk(FindUserPayload(Nil, 0, offset, limit))
       var createOrUpdateCalls: List[DtoUserUpdate] = Nil
       var createOrUpdateResult: EitherT[IO, RepositoryError, Int] = repoOk(1)
+      var lastRoleChange: Option[RoleChange] = None
       var createOrUpdateRoleResult: EitherT[IO, RepositoryError, Int] = repoOk(1)
-      var deleteRoleResult: EitherT[IO, RepositoryError, Int] = repoOk(1)
       var deleteRoleByObjectResult: EitherT[IO, RepositoryError, Int] = repoOk(0)
       var updateExcludedCapabilitiesResult: EitherT[IO, RepositoryError, Int] = repoOk(1)
       var findCapabilitiesResult: EitherT[IO, RepositoryError, Set[UserCapability]] = repoOk(Set(UserCapability.CanUpdateProfileDescription, UserCapability.CanManageRoles))
@@ -116,13 +117,12 @@ class UserServiceSpec extends CatsEffectSuite:
         setCustomProfilePictureCalls = (userId, profilePicture) :: setCustomProfilePictureCalls
         setCustomProfilePictureResult
 
-      override def createOrUpdateRole[R <: Role](role: Role): EitherT[IO, RepositoryError, Int] =
+      override def createOrUpdateRole(role: Role, change: RoleChange): EitherT[IO, RepositoryError, Int] =
+        lastRoleChange = Some(change)
         createOrUpdateRoleResult
 
-      override def deleteRole(r: Role): EitherT[IO, RepositoryError, Int] =
-        deleteRoleResult
-
-      override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[IO, RepositoryError, Int] =
+      override def deleteRole(userId: UserId, roleObject: RoleObject, change: RoleChange): EitherT[IO, RepositoryError, Int] =
+        lastRoleChange = Some(change)
         deleteRoleByObjectResult
 
       override def updateExcludedCapabilities(userId: UserId, excluded: Set[UserCapability]): EitherT[IO, RepositoryError, Int] =
@@ -270,6 +270,7 @@ class UserServiceSpec extends CatsEffectSuite:
 
     env.service.assignRole(mockAdminId, Teacher(mockUserId)).value.map { result =>
       assert(result.isRight)
+      assertEquals(env.userRepo.lastRoleChange, Some(RoleChange.Manual(mockAdminId)))
     }
 
   test("assignRole should fail with INSUFFICIENT_PERMISSIONS if admin lacks CanManageRoles"):
@@ -306,6 +307,7 @@ class UserServiceSpec extends CatsEffectSuite:
 
     env.service.revokeRole(mockAdminId, mockUserId, Teacher).value.map { result =>
       assert(result.isRight)
+      assertEquals(env.userRepo.lastRoleChange, Some(RoleChange.Manual(mockAdminId)))
     }
 
   test("revokeRole should fail with ADMIN_SUICIDE if admin tries to revoke their own admin role"):

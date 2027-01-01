@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import styles from './ProposalReviewCard.module.css'
 import { useReviewProposal } from '@/features/manage-project'
@@ -13,8 +13,16 @@ interface ProposalReviewCardProps {
 
 type DiffEntry = {
   label: string
-  before: string
-  after: string
+  before: ReactNode
+  after: ReactNode
+}
+
+function userCustomer(userId: number, name?: string) {
+  return (
+    <Link className={styles.link} to={userPath(String(userId))}>
+      Пользователь №{userId}{name && ` · ${name}`}
+    </Link>
+  )
 }
 
 const formatValue = (value: unknown): string => {
@@ -42,6 +50,18 @@ function buildDiffEntries(proposal: ProposalResponse, project?: Project): DiffEn
       label: 'Описание',
       before: project?.meta.description ?? '—',
       after: patch.description
+    })
+  }
+  if (typeof patch.partnerId === 'string' || typeof patch.userPartnerId === 'number') {
+    const current = project?.partner
+    entries.push({
+      label: 'Заказчик',
+      before: current?.userPartnerId != null
+        ? userCustomer(current.userPartnerId, current.name)
+        : current?.id ? `Организация №${current.id} · ${current.name}` : '—',
+      after: typeof patch.userPartnerId === 'number'
+        ? userCustomer(patch.userPartnerId)
+        : `Организация №${formatValue(patch.partnerId)}`
     })
   }
   if (typeof patch.primaryTagId === 'string') {

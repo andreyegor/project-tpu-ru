@@ -21,7 +21,7 @@ object ProjectPartnerId:
   extension (id: ProjectPartnerId) def value: String = id.asInstanceOf[String]
 
   given Decoder[ProjectPartnerId] =
-    Decoder.decodeString.map(ProjectPartnerId.unsafe)
+    Decoder.decodeString.emap(s => fromString(s).toRight("Invalid partner ID"))
 
   given Encoder[ProjectPartnerId] =
     Encoder.encodeString.contramap(_.value)

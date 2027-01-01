@@ -1,11 +1,15 @@
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { getPartnerById, getPartners } from './requests'
 import { queryKeys } from './queryKeys'
 
-export const usePartners = () => {
-  return useQuery({
-    queryKey: queryKeys.all,
-    queryFn: getPartners,
+export const usePartners = (query = '', enabled = true) => {
+  return useInfiniteQuery({
+    queryKey: queryKeys.search(query),
+    queryFn: ({ pageParam }) => getPartners(query, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: page => page.nextOffset,
+    select: data => data.pages.flatMap(page => page.partners),
+    enabled,
     staleTime: 60 * 1000
   })
 }

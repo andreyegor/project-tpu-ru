@@ -87,14 +87,14 @@ object ProjectRoutes:
   // POST /api/projects
   private val createProjectEndpoint = endpoint.post
     .in("projects")
-    .in(jsonBody[CreateProjectRequest].description("Данные для создания проекта"))
+    .in(jsonBody[CreateProjectRequest].description("Данные для создания проекта. Укажите ровно одно поле — partnerId организации или userPartnerId пользователя."))
     .out(jsonBody[CreateProjectResponse].description("Id созданного проекта"))
     .errorOut(createProjectErrorOutput)
 
   // PATCH /api/projects/{projectId}
   private val updateProjectEndpoint = endpoint.patch
     .in("projects" / path[ProjectId]("projectId"))
-    .in(jsonBody[UpdateProjectRequest].description("Данные для обновления проекта"))
+    .in(jsonBody[UpdateProjectRequest].description("Данные для обновления проекта. Для смены заказчика укажите только partnerId или userPartnerId. Без них заказчик не изменится."))
     .out(jsonBody[ProjectResponse].description("Обновленный проект"))
     .errorOut(createProjectErrorOutput)
 
@@ -199,6 +199,7 @@ object ProjectRoutes:
   // DELETE /api/projects/{projectId}/team/{userId}
   private val removeProjectTeamMemberEndpoint = endpoint.delete
     .in("projects" / path[ProjectId]("projectId") / "team" / path[UserId]("userId"))
+    .in(query[Option[String]]("reason").description("Причина исключения из команды"))
     .out(statusCode(sttp.model.StatusCode.NoContent).description("Студент успешно исключен из команды проекта"))
     .errorOut(getProjectErrorOutput)
 
@@ -435,9 +436,9 @@ object ProjectRoutes:
     val removeProjectTeamMemberServer = removeProjectTeamMemberEndpoint
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
-      .serverLogic { (callerId: UserId) => (projectId, targetUserId) =>
+      .serverLogic { (callerId: UserId) => (projectId, targetUserId, reason) =>
         projectService
-          .removeTeamMember(callerId, projectId, targetUserId)
+          .removeTeamMember(callerId, projectId, targetUserId, reason)
           .value
           .map(_.leftMap(_.toTapir))
       }

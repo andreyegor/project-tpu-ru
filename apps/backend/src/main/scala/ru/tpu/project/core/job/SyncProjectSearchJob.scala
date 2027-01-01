@@ -7,6 +7,7 @@ import org.typelevel.log4cats.Logger
 import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
 import ru.tpu.project.core.algebra.repository.project.ProjectRepository
 import ru.tpu.project.core.domain.error.AppError
+import ru.tpu.project.core.service.project.ProjectIndexer
 
 object SyncProjectSearchJob:
   private val BatchSize = 100
@@ -37,7 +38,7 @@ object SyncProjectSearchJob:
             combineVectors(row.tagsVector, row.textVector)
               .map(row.projectId -> _)
           }.toMap
-          _ <- searchClient.indexMany(projects, vectors).leftWiden[AppError]
+          _ <- ProjectIndexer.indexMany(projectRepo, searchClient, projects, vectors)
         } yield ()
       }
 

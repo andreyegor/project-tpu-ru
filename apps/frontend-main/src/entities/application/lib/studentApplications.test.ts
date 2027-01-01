@@ -9,7 +9,7 @@ const application: Application = {
 
 describe('student applications', () => {
   it.each([
-    ['pending', true], ['approved', true], ['closed', false], ['rejected', false], ['cancelled', false],
+    ['pending', true], ['approved', false], ['closed', false], ['rejected', false], ['cancelled', false],
   ] as const)('handles %s applications', (status, active) => {
     expect(isActiveApplication({ ...application, status })).toBe(active)
     expect(isActiveApplication({ ...application, status, applicationType: 'Invitation' })).toBe(false)

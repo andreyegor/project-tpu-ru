@@ -10,7 +10,6 @@ import org.typelevel.log4cats.Logger
 
 import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
-import ru.tpu.project.core.algebra.client.search.ProjectSearchResult
 import ru.tpu.project.core.algebra.client.search.SearchSort
 import ru.tpu.project.core.algebra.repository.application.ApplicationRepository
 import ru.tpu.project.core.algebra.repository.like.LikeRepository
@@ -52,7 +51,12 @@ trait ProjectService[F[_]]:
   def getMyParticipatingProjects(userId: UserId, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse]
   def getMyAppliedProjects(userId: UserId, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse]
   def getProjectTeam(projectId: ProjectId): EitherT[F, AppError, List[UserCard]]
-  def removeTeamMember(callerId: UserId, projectId: ProjectId, targetUserId: UserId): EitherT[F, AppError, Unit]
+  def removeTeamMember(
+    callerId: UserId,
+    projectId: ProjectId,
+    targetUserId: UserId,
+    reason: Option[String]
+  ): EitherT[F, AppError, Unit]
 
 object ProjectService:
   def impl[F[_]: Async](
@@ -76,7 +80,7 @@ object ProjectService:
         }.handleErrorWith(e => Logger[F].error(e)(s"$action failed for project ${projectId.value}"))
 
       private def reindex(p: Project): F[Unit] =
-        logIndex("Project re-index", p.id)(searchClient.index(p).value)
+        logIndex("Project re-index", p.id)(ProjectIndexer.index(projectRepo, searchClient, p).value)
 
       private def validateRoleSkills(roles: Set[CreateProjectRolePayload]): EitherT[F, AppError, Unit] =
         val allSkillIds = roles.flatMap(_.skillIds).toList
@@ -109,6 +113,7 @@ object ProjectService:
 
           newProject <- EitherT.fromEither[F](req.toCreateProjectPayload(userId)(using now))
 
+          _ <- ProjectUpdateReconciler.validateCustomer(projectRepo, newProject.customer)
           _ <- projectRepo.create(newProject).leftWiden[AppError]
 
           _ <- EitherT.liftF[F, AppError, Unit](
@@ -203,6 +208,14 @@ object ProjectService:
       override def deleteProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit] =
         for {
           _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanManageOwnProjects))
+          project <- projectRepo.find(projectId)
+            .leftWiden[AppError]
+            .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
+          _ <- EitherT.cond[F](
+            project.ownerId == userId,
+            (),
+            AccessError.Forbidden("ACCESS_DENIED", "You can only delete your own projects"): AppError
+          )
           _ <- projectRepo.delete(projectId).leftWiden[AppError]
           _ <- EitherT.liftF[F, AppError, Unit](
             logIndex("Project delete from index", projectId)(searchClient.delete(projectId).value)
@@ -235,9 +248,9 @@ object ProjectService:
                 case Some(uid) => applicationRepo.findAllAppliedProjectIds(uid).leftWiden[AppError]
             else EitherT.pure[F, AppError](List.empty[ProjectId])
 
-          result <-
+          (projects, total) <-
             if effectiveQuery.onlyApplied && appliedProjectIds.isEmpty then
-              EitherT.pure[F, AppError](ProjectSearchResult(List.empty, 0L))
+              EitherT.pure[F, AppError]((List.empty[Project], 0L))
             else
               for {
                 userVector <-
@@ -253,13 +266,14 @@ object ProjectService:
                 result <- effectiveQuery.exactIdCandidate(appliedProjectIds) match
                   case Some(id) if matches.total == 0 =>
                     // Keep all visibility and catalog filters. Meilisearch string filters ignore case.
-                    searchClient.search(effectiveQuery.copy(q = "", offset = 0, limit = 1), None, List(id)).leftWiden[AppError].map { hits =>
-                      val exact = hits.ids.filter(_ == id)
-                      ProjectSearchResult(exact.drop(effectiveQuery.offset), exact.size.toLong)
+                    searchClient.search(effectiveQuery.copy(q = "", offset = 0, limit = 1), None, List(id)).leftWiden[AppError].flatMap { hits =>
+                      // Count the active row before pagination, even if the index still contains a deleted ID.
+                      projectRepo.findMany(hits.ids.filter(_ == id)).leftWiden[AppError].map { active =>
+                        (active.drop(effectiveQuery.offset), active.size.toLong)
+                      }
                     }
-                  case _ => EitherT.pure[F, AppError](matches)
+                  case _ => projectRepo.findMany(matches.ids).leftWiden[AppError].map(rows => (rows, matches.total))
               } yield result
-          projects <- projectRepo.findMany(result.ids).leftWiden[AppError]
           userSkills <- (callerId, effectiveQuery.sort) match
             case (Some(uid), SearchSort.Relevance) =>
               userRepo.find(uid).leftWiden[AppError].map(_.map(_.meta.skills).getOrElse(List.empty))
@@ -276,7 +290,7 @@ object ProjectService:
                 roleRelevance = roleRelevance(p, userSkills)
               )
             ),
-            total = result.total,
+            total = total,
             offset = query.offset,
             limit = query.limit
           )
@@ -334,7 +348,7 @@ object ProjectService:
           else
             EitherT.pure[F, AppError](None)
 
-          _ <- projectRepo.updateStatus(projectId, status, nowOpt, comment.map(_.trim).filter(_.nonEmpty)).leftWiden[AppError]
+          _ <- projectRepo.updateStatus(projectId, project.status, status, Some(callerId), nowOpt, comment.map(_.trim).filter(_.nonEmpty)).leftWiden[AppError]
 
           freshProject <- projectRepo.find(projectId)
             .leftWiden[AppError]
@@ -463,7 +477,8 @@ object ProjectService:
       override def removeTeamMember(
         callerId: UserId,
         projectId: ProjectId,
-        targetUserId: UserId
+        targetUserId: UserId,
+        reason: Option[String]
       ): EitherT[F, AppError, Unit] =
         for {
           existingProject <- projectRepo.find(projectId)
@@ -488,7 +503,9 @@ object ProjectService:
             ValidationError.Invalid("INVALID_PROJECT_STATUS", "Students can only be removed from team while project is in Recruiting status"): AppError
           )
 
-          deletedCount <- projectRepo.removeTeamMember(projectId, targetUserId).leftWiden[AppError]
+          deletedCount <- projectRepo
+            .removeTeamMember(projectId, targetUserId, callerId, reason.map(_.trim).filter(_.nonEmpty))
+            .leftWiden[AppError]
 
           _ <- EitherT.cond[F](
             deletedCount > 0,

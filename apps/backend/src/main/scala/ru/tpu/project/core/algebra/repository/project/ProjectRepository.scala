@@ -5,6 +5,7 @@ import cats.data.NonEmptyList
 
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.partner.CustomerRef
 import ru.tpu.project.core.domain.project.Project
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.ProjectStatus
@@ -14,15 +15,25 @@ import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
 import ru.tpu.project.core.domain.user.UserId
 
 trait ProjectRepository[F[_]]:
+  def customerExists(customer: CustomerRef): EitherT[F, RepositoryError, Boolean]
+
   def create(project: CreateProjectPayload): EitherT[F, RepositoryError, Unit]
 
   def find(id: ProjectId): EitherT[F, RepositoryError, Option[Project]]
 
   def findTeam(id: ProjectId): EitherT[F, RepositoryError, List[UserId]]
 
-  def removeTeamMember(projectId: ProjectId, userId: UserId): EitherT[F, RepositoryError, Int] = ???
+  def removeTeamMember(
+    projectId: ProjectId,
+    userId: UserId,
+    initiatedBy: UserId,
+    reason: Option[String]
+  ): EitherT[F, RepositoryError, Int] = ???
 
   def findMany(ids: List[ProjectId]): EitherT[F, RepositoryError, List[Project]]
+
+  def findActiveIds(ids: List[ProjectId])(using cats.Functor[F]): EitherT[F, RepositoryError, Set[ProjectId]] =
+    findMany(ids).map(_.map(_.id).toSet)
 
   def findAllIds(): EitherT[F, RepositoryError, List[ProjectId]]
 
@@ -43,7 +54,9 @@ trait ProjectRepository[F[_]]:
 
   def updateStatus(
     id: ProjectId,
+    expected: ProjectStatus,
     status: ProjectStatus,
+    actor: Option[UserId],
     approvedAt: Option[java.time.Instant],
     comment: Option[String]
   ): EitherT[F, RepositoryError, Unit]

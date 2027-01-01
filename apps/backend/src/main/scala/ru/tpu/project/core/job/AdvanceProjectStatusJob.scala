@@ -30,11 +30,11 @@ object AdvanceProjectStatusJob:
         val deadline = (i: Int) => checkpoints.lift(i).exists(!_.deadline.isAfter(now))
         val update = snapshot.status match
           case ProjectStatus.Recruiting if deadline(0) =>
-            projectRepo.updateStatus(snapshot.id, ProjectStatus.RecruitmentCompleted, None, None).leftWiden[AppError]
+            projectRepo.updateStatus(snapshot.id, snapshot.status, ProjectStatus.RecruitmentCompleted, None, None, None).leftWiden[AppError]
           case ProjectStatus.RecruitmentCompleted if deadline(1) =>
             projectRepo.startOrMarkNotImplemented(snapshot.id).leftWiden[AppError]
           case ProjectStatus.InProgress if deadline(checkpoints.length - 1) =>
-            projectRepo.updateStatus(snapshot.id, ProjectStatus.Completed, None, None).leftWiden[AppError]
+            projectRepo.updateStatus(snapshot.id, snapshot.status, ProjectStatus.Completed, None, None, None).leftWiden[AppError]
           case _ => EitherT.rightT[F, AppError](())
         update.value.flatMap:
           case Right(_) => Async[F].unit

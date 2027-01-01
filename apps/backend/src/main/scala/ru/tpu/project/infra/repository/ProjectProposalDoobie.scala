@@ -75,7 +75,7 @@ object ProjectProposalDoobie:
         val query = sql"""
           SELECT proposal_id, project_id, author_id, patch_data, status,
                  moderator_id, moderator_comment, created_at, reviewed_at
-          FROM project_update_proposals
+          FROM active_project_proposals
           WHERE project_id = ${projectId.value} AND status = 'Pending'
         """.query[ProjectUpdateProposal].option
 
@@ -85,7 +85,7 @@ object ProjectProposalDoobie:
         val query = sql"""
           SELECT proposal_id, project_id, author_id, patch_data, status,
                  moderator_id, moderator_comment, created_at, reviewed_at
-          FROM project_update_proposals
+          FROM active_project_proposals
           WHERE proposal_id = ${id.value}
         """.query[ProjectUpdateProposal].option
 
@@ -95,7 +95,7 @@ object ProjectProposalDoobie:
         val fetchRows = sql"""
           SELECT proposal_id, project_id, author_id, patch_data, status,
                  moderator_id, moderator_comment, created_at, reviewed_at
-          FROM project_update_proposals
+          FROM active_project_proposals
           WHERE status = 'Pending'
           ORDER BY created_at ASC
           LIMIT $limit OFFSET $offset
@@ -103,7 +103,7 @@ object ProjectProposalDoobie:
 
         val countQuery = sql"""
           SELECT COUNT(*)
-          FROM project_update_proposals
+          FROM active_project_proposals
           WHERE status = 'Pending'
         """.query[Long].unique
 

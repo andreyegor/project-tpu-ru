@@ -1,6 +1,6 @@
 import type { CreateProjectForm, StepErrors } from '../../model/useProjectWizard';
 import { BigTextFieldForm, SmallTextFieldForm } from '@/shared/ui/fields/text-field';
-import { DropDownList } from '@/shared/ui/fields/dropdown-list';
+import { CustomerPicker } from './CustomerPicker';
 import { RadioChip } from '@/shared/ui/fields/radio-chip';
 import Cross from '@/shared/ui/icons/cross.svg?react';
 import clsx from 'clsx';
@@ -16,12 +16,11 @@ import {TooltipsText} from "@/shared/constants";
 interface TabProps {
   form: CreateProjectForm;
   stepErrors: StepErrors;
-  partners: { value: string; verbose: string }[];
   blinkFields: string[];
   onEditType: () => void;
 }
 
-export function MainInfoTab({ form, stepErrors, partners, blinkFields, onEditType }: TabProps) {
+export function MainInfoTab({ form, stepErrors, blinkFields, onEditType }: TabProps) {
   const { data: tagGroups = [] } = useTags();
 
   const allTags = tagGroups.flatMap(group =>
@@ -211,27 +210,19 @@ export function MainInfoTab({ form, stepErrors, partners, blinkFields, onEditTyp
       </form.Subscribe>
 
 
-      {/* Партнёр */}
-      <div id="field-partner">
+      {/* Заказчик */}
+      <div id="field-partner" className={styles.tagGroup}>
         <form.Field name="partnerId">
           {(field) => {
-            // DropDownList работает со строками; внутренне храним ID
-            const selectedVerbose = partners.find((p) => p.value === field.state.value)?.verbose;
             return (
-              <DropDownList
-                label="Заказчик"
-                options={partners.map((p) => p.verbose)}
-                value={selectedVerbose}
-                onChange={(verbose) => {
-                  const partner = partners.find((p) => p.verbose === verbose);
-                  field.handleChange(partner?.value ?? '');
-                  form.setFieldValue('extraFieldsForAll.partnerName', partner?.verbose ?? '');
+              <CustomerPicker
+                value={field.state.value}
+                name={form.state.values.extraFieldsForAll?.partnerName ?? ''}
+                onChange={(id, name) => {
+                  field.handleChange(id);
+                  form.setFieldValue('extraFieldsForAll.partnerName', name);
                 }}
-                placeholder="Выберите заказчика"
-                error={
-                  getErrorMessage(field.state.meta.errors[0]) ||
-                  stepErrors['partnerId']?.[0]
-                }
+                error={getErrorMessage(field.state.meta.errors[0]) || stepErrors['partnerId']?.[0]}
                 isBlink={blinkFields.includes('Заказчик')}
               />
             );

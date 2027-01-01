@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mapDraftToProjectCardData, type ProjectCardData, type ProjectStatus } from '@/entities/project'
 import { getFilteredProjects } from './filterParticipatingProjects'
 
@@ -27,6 +27,10 @@ const makeProject = (id: string, status: ProjectStatus, deadline?: Date): Projec
 }
 
 describe('filterParticipatingProjects', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('routes archived projects without dates into the undated bucket', () => {
     const completedNoDates = makeProject('p-no-date', 'Completed')
     const active = makeProject('p-active', 'InProgress')
@@ -40,13 +44,21 @@ describe('filterParticipatingProjects', () => {
     expect(other.archivedProjects.map(i => i.project.id)).toEqual(['p-no-date'])
   })
 
-  it('matches archived projects to the expected study grade when dates are valid', () => {
-    const now = new Date()
-    const autumnYear = now.getMonth() > 6 ? now.getFullYear() : now.getFullYear() - 1
-    const completedCurrentYear = makeProject('p-cur', 'Completed', new Date(autumnYear, 9, 1))
+  it.each([new Date(2026, 10, 15), new Date(2027, 0, 1), new Date(2027, 6, 31)])(
+    'keeps the autumn project in the same grade on %s',
+    now => {
+      vi.useFakeTimers()
+      vi.setSystemTime(now)
+      const current = makeProject('current', 'Completed', new Date(2026, 9, 1))
+      const previous = makeProject('previous', 'Completed', new Date(2026, 3, 1))
+      const student = { id: '7', grade: 2 }
 
-    const result = getFilteredProjects([completedCurrentYear], { id: '7', grade: 1 }, 1, 1)
-    expect(result.archivedProjects.map(i => i.project.id)).toEqual(['p-cur'])
-    expect(result.hasUndatedArchived).toBe(false)
-  })
+      const result = getFilteredProjects([current, previous], student, 2)
+      expect(result.archivedProjects.map(i => i.project.id)).toEqual(['current'])
+      expect(result.hasUndatedArchived).toBe(false)
+      expect(getFilteredProjects([current, previous], student, 1).archivedProjects.map(i => i.project.id))
+        .toEqual(['previous'])
+      expect(getFilteredProjects([current], { id: '7', grade: 1 }, 1).archivedProjects).toHaveLength(1)
+    }
+  )
 })

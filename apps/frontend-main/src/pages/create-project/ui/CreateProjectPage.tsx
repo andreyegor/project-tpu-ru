@@ -30,7 +30,6 @@ import {
   type ProjectDraftProgress,
 } from '@/entities/project';
 
-import { usePartners } from '@/entities/partner';
 import { getSaveStatus, type StatusType } from './save-status/getSaveStatus';
 import { BackLink } from '@/shared/ui/back-link';
 import { DesktopOnlyStub } from '@/shared/ui/desktop-only-stub';
@@ -113,9 +112,6 @@ function CreateProjectWizardForm({
 
   const { mutate: saveDraft } = useSaveDraft();
   const { mutate: deleteDraftMutation } = useDeleteDraft();
-
-  const { data: partnersList = [] } = usePartners();
-  const mappedPartners = partnersList.map(p => ({ value: p.id, verbose: p.name }));
 
   const { mutate: createProject, isPending: isCreatePending } = useCreateProject();
   const { mutate: updateProject, isPending: isUpdatePending } = useUpdateProject();
@@ -473,7 +469,6 @@ function CreateProjectWizardForm({
             submitNotice={submitNotice}
             review={review}
             isReviewLoading={isReviewLoading}
-            partners={mappedPartners}
             currentStep={currentStep}
             nextStep={nextStep}
             prevStep={prevStep}
