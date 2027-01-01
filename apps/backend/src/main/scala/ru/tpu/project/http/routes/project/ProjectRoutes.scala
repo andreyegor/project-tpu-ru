@@ -199,6 +199,7 @@ object ProjectRoutes:
   // DELETE /api/projects/{projectId}/team/{userId}
   private val removeProjectTeamMemberEndpoint = endpoint.delete
     .in("projects" / path[ProjectId]("projectId") / "team" / path[UserId]("userId"))
+    .in(query[Option[String]]("reason").description("Причина исключения из команды"))
     .out(statusCode(sttp.model.StatusCode.NoContent).description("Студент успешно исключен из команды проекта"))
     .errorOut(getProjectErrorOutput)
 
@@ -435,9 +436,9 @@ object ProjectRoutes:
     val removeProjectTeamMemberServer = removeProjectTeamMemberEndpoint
       .securityIn(accessCookieInput)
       .serverSecurityLogic(AuthenticationMiddleware.securityLogic(tokensBuilder))
-      .serverLogic { (callerId: UserId) => (projectId, targetUserId) =>
+      .serverLogic { (callerId: UserId) => (projectId, targetUserId, reason) =>
         projectService
-          .removeTeamMember(callerId, projectId, targetUserId)
+          .removeTeamMember(callerId, projectId, targetUserId, reason)
           .value
           .map(_.leftMap(_.toTapir))
       }

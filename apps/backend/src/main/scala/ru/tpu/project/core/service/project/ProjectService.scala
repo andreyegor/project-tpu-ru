@@ -52,7 +52,12 @@ trait ProjectService[F[_]]:
   def getMyParticipatingProjects(userId: UserId, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse]
   def getMyAppliedProjects(userId: UserId, offset: Int, limit: Int): EitherT[F, AppError, ProjectSearchResponse]
   def getProjectTeam(projectId: ProjectId): EitherT[F, AppError, List[UserCard]]
-  def removeTeamMember(callerId: UserId, projectId: ProjectId, targetUserId: UserId): EitherT[F, AppError, Unit]
+  def removeTeamMember(
+    callerId: UserId,
+    projectId: ProjectId,
+    targetUserId: UserId,
+    reason: Option[String]
+  ): EitherT[F, AppError, Unit]
 
 object ProjectService:
   def impl[F[_]: Async](
@@ -472,7 +477,8 @@ object ProjectService:
       override def removeTeamMember(
         callerId: UserId,
         projectId: ProjectId,
-        targetUserId: UserId
+        targetUserId: UserId,
+        reason: Option[String]
       ): EitherT[F, AppError, Unit] =
         for {
           existingProject <- projectRepo.find(projectId)
@@ -497,7 +503,9 @@ object ProjectService:
             ValidationError.Invalid("INVALID_PROJECT_STATUS", "Students can only be removed from team while project is in Recruiting status"): AppError
           )
 
-          deletedCount <- projectRepo.removeTeamMember(projectId, targetUserId).leftWiden[AppError]
+          deletedCount <- projectRepo
+            .removeTeamMember(projectId, targetUserId, callerId, reason.map(_.trim).filter(_.nonEmpty))
+            .leftWiden[AppError]
 
           _ <- EitherT.cond[F](
             deletedCount > 0,
