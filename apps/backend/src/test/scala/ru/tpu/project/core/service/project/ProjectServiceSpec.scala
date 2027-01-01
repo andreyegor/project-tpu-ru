@@ -352,14 +352,18 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     val guest = ProjectResponse.fromProject(existingProject, pendingByRole = pending)
     assertEquals(flags(guest, keptRoleId), (2, None, None))
 
-  test("getProject should fail with PROJECT_NOT_FOUND if missing"):
+  private def deletionService(initial: Option[Project]): ProjectService[IO] =
+    var active = initial
     val mockProjectRepo = new TestProjectRepository:
       override def create(p: CreateProjectPayload) = ???
-      override def find(id: ProjectId) = EitherT.pure(None)
+      override def find(id: ProjectId) = EitherT.pure(active)
       override def findTeam(id: ProjectId) = ???
       override def findMany(ids: List[ProjectId]) = ???
       override def findAllIds() = ???
-      override def delete(id: ProjectId) = ???
+      override def delete(id: ProjectId) =
+        assertEquals(active.map(_.id), Some(id))
+        active = None
+        EitherT.pure(())
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
       override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
@@ -374,7 +378,23 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
-    val service = ProjectService.impl[IO](mockProjectRepo, noopUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
+    ProjectService.impl[IO](mockProjectRepo, noopUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
+
+  test("only the owner with management permission can delete a project, once"):
+    val service = deletionService(Some(existingProject))
+    val denied = service.deleteProject(hackerId, testProjectId).value.unsafeRunSync()
+    assertEquals(denied.left.map(_.code), Left("INSUFFICIENT_PERMISSIONS"))
+    assertEquals(service.deleteProject(managerId, testProjectId).value.unsafeRunSync(), Right(()))
+    val repeated = service.deleteProject(managerId, testProjectId).value.unsafeRunSync()
+    assertEquals(repeated.left.map(_.code), Left("PROJECT_NOT_FOUND"))
+
+  test("management permission alone does not allow deleting another owner's project"):
+    val service = deletionService(Some(existingProject.copy(ownerId = hackerId)))
+    val denied = service.deleteProject(managerId, testProjectId).value.unsafeRunSync()
+    assertEquals(denied.left.map(_.code), Left("ACCESS_DENIED"))
+
+  test("getProject should fail with PROJECT_NOT_FOUND if missing"):
+    val service = deletionService(None)
     val result = service.getProject(None, testProjectId).value.unsafeRunSync()
 
     assert(result.isLeft)

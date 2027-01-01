@@ -103,6 +103,28 @@ erDiagram
 наборов несколько, побеждает более ранняя начальная дата. Если активных
 наборов нет, выбирается ближайший набор с предстоящей контрольной точкой.
 
+### История удалённого проекта
+
+`DELETE /projects/{projectId}` однократно заполняет `projects.deleted_at`.
+Для каталога, фоновых задач и набора используются представления
+`active_projects`, `active_project_applications` и `active_project_proposals`.
+Пока Meilisearch обрабатывает удаление, его счётчик может отставать от выдачи.
+
+Для исторической выборки нужен доступ на чтение исходных таблиц PostgreSQL.
+В примере для psql замените ID на нужный. Выборки разделены, чтобы несколько
+заявок или начислений не умножали число строк с часами.
+
+```sql
+\set pid 'XnOVKCvP'
+SELECT project_id, owner_id, deleted_at FROM projects WHERE project_id = :'pid';
+SELECT r.role_id, p.user_id, p.joined_at FROM project_roles r
+LEFT JOIN project_role_places p USING (role_id) WHERE r.project_id = :'pid';
+SELECT a.* FROM project_role_applications a
+JOIN project_roles r USING (role_id) WHERE r.project_id = :'pid';
+SELECT * FROM sprint_student_hours WHERE project_id = :'pid';
+SELECT * FROM score_transactions WHERE project_id = :'pid';
+```
+
 ### Две операции, где важна транзакция
 
 - **Зачисление.** [ApplicationDoobie.approve](../../apps/backend/src/main/scala/ru/tpu/project/infra/repository/ApplicationDoobie.scala)
@@ -163,6 +185,7 @@ erDiagram
 | [V14](../../apps/backend/src/main/resources/db/migration/V14__project_update_proposals.sql) | Предложения правок и уникальность ожидающей правки |
 | [V15](../../apps/backend/src/main/resources/db/migration/V15__user_role_periods.sql) | История назначений системных ролей |
 | [V15](../../apps/backend/src/main/resources/db/migration/V15__project_role_history.sql) | История плана проектных ролей и выборка на заданный момент |
+| [V15](../../apps/backend/src/main/resources/db/migration/V15__soft_delete_projects.sql) | Время удаления проекта и защита связанных данных |
 
 V2 регистрирует в `pg_cron` две задачи с расписанием `0 3 * * *`. Для отозванных
 и прочих сессий пороги после `expires_at` составляют соответственно 15 и 30 дней

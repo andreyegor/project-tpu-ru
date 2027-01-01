@@ -203,6 +203,14 @@ object ProjectService:
       override def deleteProject(userId: UserId, projectId: ProjectId): EitherT[F, AppError, Unit] =
         for {
           _ <- checkCapabilities.subsetOrError(userId, Set(UserCapability.CanManageOwnProjects))
+          project <- projectRepo.find(projectId)
+            .leftWiden[AppError]
+            .subflatMap(_.toRight(RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"): AppError))
+          _ <- EitherT.cond[F](
+            project.ownerId == userId,
+            (),
+            AccessError.Forbidden("ACCESS_DENIED", "You can only delete your own projects"): AppError
+          )
           _ <- projectRepo.delete(projectId).leftWiden[AppError]
           _ <- EitherT.liftF[F, AppError, Unit](
             logIndex("Project delete from index", projectId)(searchClient.delete(projectId).value)

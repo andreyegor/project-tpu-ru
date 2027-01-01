@@ -53,6 +53,11 @@ object ProjectDoobie:
       }
     yield ()
 
+  private def requireActiveProject(found: Boolean): ConnectionIO[Unit] =
+    // Abort the transaction before changing any children of a concurrently deleted project.
+    if found then FC.unit
+    else FC.raiseError(new java.sql.SQLException("Project not found", "23503"))
+
   def updateProjectAggregatedTx(projectId: ProjectId, updateDto: DtoProjectUpdate): ConnectionIO[Unit] =
     for
       // projects: динамическая сборка сета
@@ -69,8 +74,8 @@ object ProjectDoobie:
         case None => ().pure[ConnectionIO]
         case Some(clauses) =>
           val setFr = clauses.toList.reduce(_ ++ fr"," ++ _)
-          (fr"UPDATE projects SET" ++ setFr ++ fr"WHERE project_id = ${projectId.value}")
-            .update.run.void
+          (fr"UPDATE active_projects SET" ++ setFr ++ fr"WHERE project_id = ${projectId.value}")
+            .update.run.flatMap(count => requireActiveProject(count == 1))
 
       // Если пришли details, обновление специфичных полей
       _ <- updateDto.prdMeta match
@@ -357,7 +362,8 @@ object ProjectDoobie:
 
       override def removeTeamMember(projectId: ProjectId, userId: UserId): EitherT[F, RepositoryError, Int] =
         val transaction: ConnectionIO[Int] = for {
-          _ <- sql"SELECT 1 FROM projects WHERE project_id = ${projectId.value} FOR UPDATE".query[Int].unique
+          _ <- sql"SELECT 1 FROM active_projects WHERE project_id = ${projectId.value} FOR UPDATE"
+            .query[Int].option.flatMap(row => requireActiveProject(row.isDefined))
           deletedPlaces <- sql"""
             DELETE FROM project_role_places
             WHERE user_id = ${userId.value}
@@ -392,7 +398,7 @@ object ProjectDoobie:
                      (SELECT status_name FROM project_statuses_catalog WHERE status_id = p.status_id),
                      p.checkpoint_id, p.created_at, p.edited_at, p.approved_at, p.is_promoted,
                      p.primary_tag_id, t.tag_name, t.group_id
-              FROM projects p
+              FROM active_projects p
               JOIN tags t ON p.primary_tag_id = t.tag_id
               WHERE""" ++ Fragments.in(fr"p.project_id", idStrs))
               .query[(String, String, String, Int, Option[String], Option[Int], String, String, String, Instant, Option[Instant], Option[Instant], Boolean, String, String, String)]
@@ -597,16 +603,19 @@ object ProjectDoobie:
           runDoobie(query)
 
       override def delete(id: ProjectId): EitherT[F, RepositoryError, Unit] =
-        val query: ConnectionIO[Unit] =
-          sql"DELETE FROM projects WHERE project_id = ${id.value}".update.run.void
-
-        runDoobie(query)
+        val query = sql"""
+          UPDATE projects SET deleted_at = NOW()
+          WHERE project_id = ${id.value} AND deleted_at IS NULL
+        """.update.run
+        runDoobie(query).subflatMap(count =>
+          Either.cond(count == 1, (), RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"))
+        )
 
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate): EitherT[F, RepositoryError, Unit] =
         runDoobie(updateProjectAggregatedTx(projectId, updateDto))
 
       override def findAllIds(): EitherT[F, RepositoryError, List[ProjectId]] =
-        val ids = sql"SELECT project_id FROM projects"
+        val ids = sql"SELECT project_id FROM active_projects"
           .query[String]
           .to[List]
           .map(_.map(ProjectId.unsafe))
@@ -618,7 +627,7 @@ object ProjectDoobie:
         val query: ConnectionIO[List[ProjectStatusSnapshot]] = for {
           baseRows <- (fr"""
               SELECT p.project_id, psc.status_name, p.checkpoint_id
-              FROM projects p
+              FROM active_projects p
               JOIN project_statuses_catalog psc ON p.status_id = psc.status_id
               WHERE""" ++ Fragments.in(fr"psc.status_name", statusNames))
             .query[(String, String, String)].to[List]
@@ -684,7 +693,7 @@ object ProjectDoobie:
           """.query[Boolean].unique
             target = if hasParticipants then ProjectStatus.InProgress else ProjectStatus.NotImplemented
             updated <- sql"""
-            UPDATE projects
+            UPDATE active_projects
             SET status_id = (SELECT status_id FROM project_statuses_catalog WHERE status_name = ${target.toString})
             WHERE project_id = ${id.value}
               AND status_id = (
@@ -715,7 +724,7 @@ object ProjectDoobie:
       ): EitherT[F, RepositoryError, Unit] =
         val query =
           sql"""
-            UPDATE projects
+            UPDATE active_projects
             SET status_id = (SELECT status_id FROM project_statuses_catalog WHERE status_name = ${status.toString}),
                 approved_at = COALESCE($approvedAt, approved_at),
                 moderator_comment = COALESCE($comment, moderator_comment)
@@ -727,13 +736,13 @@ object ProjectDoobie:
       override def findModeratorComment(id: ProjectId): EitherT[F, RepositoryError, Option[SafeString[0, 1023]]] =
         runDoobie(
           sql"""
-            SELECT moderator_comment FROM projects WHERE project_id = ${id.value}
+            SELECT moderator_comment FROM active_projects WHERE project_id = ${id.value}
           """.query[Option[SafeString[0, 1023]]].unique
         )
 
       override def updatePromoted(id: ProjectId, isPromoted: Boolean): EitherT[F, RepositoryError, Unit] =
         val query =
-          sql"UPDATE projects SET is_promoted = $isPromoted WHERE project_id = ${id.value}".update.run.void
+          sql"UPDATE active_projects SET is_promoted = $isPromoted WHERE project_id = ${id.value}".update.run.void
 
         runDoobie(query)
 
@@ -742,7 +751,7 @@ object ProjectDoobie:
           sql"""
             SELECT p.owner_id, p.project_id, sc.status_name, pt.type_name
             FROM project_roles pr
-            JOIN projects p ON pr.project_id = p.project_id
+            JOIN active_projects p ON pr.project_id = p.project_id
             JOIN project_statuses_catalog sc ON p.status_id = sc.status_id
             JOIN project_types_catalog pt ON p.type_id = pt.type_id
             WHERE pr.role_id = ${roleId.value} AND pr.deleted_at IS NULL
@@ -767,10 +776,10 @@ object ProjectDoobie:
 
       override def findIdsByOwnerId(userId: UserId, offset: Int, limit: Int): EitherT[F, RepositoryError, (List[ProjectId], Long)] =
         val query: ConnectionIO[(List[ProjectId], Long)] = for {
-          total <- sql"SELECT COUNT(*) FROM projects WHERE owner_id = ${userId.value}"
+          total <- sql"SELECT COUNT(*) FROM active_projects WHERE owner_id = ${userId.value}"
             .query[Long].unique
           ids <- sql"""
-            SELECT project_id FROM projects
+            SELECT project_id FROM active_projects
             WHERE owner_id = ${userId.value}
             ORDER BY created_at DESC
             LIMIT $limit OFFSET $offset
@@ -784,13 +793,14 @@ object ProjectDoobie:
             SELECT COUNT(DISTINCT pr.project_id)
             FROM project_role_places p
             JOIN project_roles pr ON p.role_id = pr.role_id
+            JOIN active_projects proj ON pr.project_id = proj.project_id
             WHERE p.user_id = ${userId.value}
           """.query[Long].unique
           ids <- sql"""
             SELECT pr.project_id
             FROM project_role_places p
             JOIN project_roles pr ON p.role_id = pr.role_id
-            JOIN projects proj ON pr.project_id = proj.project_id
+            JOIN active_projects proj ON pr.project_id = proj.project_id
             WHERE p.user_id = ${userId.value}
             GROUP BY pr.project_id, proj.created_at
             ORDER BY proj.created_at DESC
@@ -806,7 +816,7 @@ object ProjectDoobie:
           val idStrs = NonEmptyList.fromListUnsafe(projectIds.map(_.value))
           val query = (fr"""
               SELECT project_id, tags_vector, text_vector
-              FROM projects
+              FROM active_projects
               WHERE """ ++ Fragments.in(fr"project_id", idStrs))
             .query[(String, Option[PgVector], Option[PgVector])]
             .map((id, tagsVec, textVec) =>
@@ -818,7 +828,7 @@ object ProjectDoobie:
 
       override def findOutdatedIds(limit: Int): EitherT[F, RepositoryError, List[ProjectId]] =
         runDoobie(
-          sql"SELECT project_id FROM projects WHERE vectors_outdated = TRUE LIMIT $limit"
+          sql"SELECT project_id FROM active_projects WHERE vectors_outdated = TRUE LIMIT $limit"
             .query[String]
             .to[List]
             .map(_.map(ProjectId.unsafe))
@@ -827,7 +837,7 @@ object ProjectDoobie:
       override def updateVectors(projectId: ProjectId, tagsVector: Array[Double], textVector: Array[Double]): EitherT[F, RepositoryError, Unit] =
         runDoobie(
           sql"""
-            UPDATE projects
+            UPDATE active_projects
             SET tags_vector = ${PgVector(tagsVector)}, text_vector = ${PgVector(textVector)}, vectors_outdated = FALSE
             WHERE project_id = ${projectId.value}
           """.update.run.void
