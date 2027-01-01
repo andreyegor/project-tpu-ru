@@ -32,6 +32,9 @@ trait ProjectRepository[F[_]]:
 
   def findMany(ids: List[ProjectId]): EitherT[F, RepositoryError, List[Project]]
 
+  def findActiveIds(ids: List[ProjectId])(using cats.Functor[F]): EitherT[F, RepositoryError, Set[ProjectId]] =
+    findMany(ids).map(_.map(_.id).toSet)
+
   def findAllIds(): EitherT[F, RepositoryError, List[ProjectId]]
 
   def findAllStatusSnapshots(statuses: NonEmptyList[ProjectStatus]): EitherT[F, RepositoryError, List[ProjectStatusSnapshot]] = ???

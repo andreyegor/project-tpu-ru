@@ -21,6 +21,7 @@ import ru.tpu.project.core.domain.project.role.application.*
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationStatus.*
 import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicationType.*
 import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
+import ru.tpu.project.core.domain.score.TransactionId
 import ru.tpu.project.core.domain.user.UserId
 
 class RoleHistorySpec extends FunSuite:
@@ -29,7 +30,7 @@ class RoleHistorySpec extends FunSuite:
 
   for moderated <- List(false, true) do
     test(s"role removal preserves decisions and closes pending records (moderated=$moderated)"):
-      val url = sys.env.get("TPU_TEST_JDBC_URL")
+      val url = sys.env.get("TEST_POSTGRES_URL")
       assume(url.isDefined, "Requires local PostgreSQL after make seed")
       Using.resource(DriverManager.getConnection(url.get)) { connection =>
         connection.setAutoCommit(false)
@@ -44,8 +45,8 @@ class RoleHistorySpec extends FunSuite:
     val projects = ProjectDoobie.impl[IO](xa)
     val apps = ApplicationDoobie.impl[IO](xa)
     val project = sql"""
-      SELECT project_id FROM project_roles r
-      WHERE deleted_at IS NULL AND NOT EXISTS (
+      SELECT project_id FROM project_roles r JOIN active_projects USING (project_id)
+      WHERE r.deleted_at IS NULL AND NOT EXISTS (
         SELECT 1 FROM project_update_proposals p WHERE p.project_id = r.project_id AND p.status = 'Pending'
       ) ORDER BY project_id LIMIT 1
     """.query[ProjectId].unique.transact(xa).unsafeRunSync()
@@ -65,7 +66,12 @@ class RoleHistorySpec extends FunSuite:
     val neighbor = pending.copy(applicationID = ProjectRoleApplicationId.random, roleID = other)
     List(pending, rejected, invite, neighbor).foreach(a => result(apps.create(a)))
     val before = result(apps.countPendingApplications(student))
-    val patch = DtoProjectUpdate(None, None, None, None, None, Some(Set(role)), None, None, None, None, None, None, None)
+    val patch = DtoProjectUpdate(
+      customer = None, title = None, description = None, prdMeta = None,
+      rolesToInsert = None, rolesToUpdate = None, roleIdsToDelete = Some(Set(role)),
+      primaryTagId = None, tagsToInsert = None, tagsToDelete = None,
+      repository = None, taskTracker = None, otherPlatforms = None, customCheckpoints = None
+    )
     if moderated then
       val proposal = ProposalId.random
       sql"""
@@ -88,3 +94,63 @@ class RoleHistorySpec extends FunSuite:
     assert(result(apps.approve(neighbor.applicationID, student, other)).approved)
     val occupied = patch.copy(roleIdsToDelete = Some(Set(other)))
     assertEquals(projects.updateProjectAggregated(project, occupied).value.unsafeRunSync().left.map(_.code), Left("ROLES_OCCUPIED"))
+
+    val recorded = sql"""
+      SELECT count(*) FILTER (WHERE decided_at IS NOT NULL),
+             count(*) FILTER (WHERE application_id = ${rejected.applicationID} AND decided_at IS NULL)
+      FROM project_role_applications WHERE role_id = $role
+    """.query[(Long, Long)].unique.transact(xa).unsafeRunSync()
+    assertEquals(recorded, (2L, 1L))
+    val removed = sql"""
+      SELECT h.valid_to = r.deleted_at,
+             EXISTS (SELECT 1 FROM project_role_plan_at(r.project_id, h.valid_from) x WHERE x.role_id = r.role_id),
+             NOT EXISTS (SELECT 1 FROM project_role_plan_at(r.project_id, h.valid_to) x WHERE x.role_id = r.role_id)
+      FROM project_roles r JOIN project_role_history h USING (role_id)
+      WHERE r.role_id = $role
+    """.query[(Boolean, Boolean, Boolean)].unique.transact(xa).unsafeRunSync()
+    assertEquals(removed, (true, true, true))
+
+    // Exercise the real wallet constraints. A physical delete would lose the
+    // hours and fail to preserve the project reference in the transaction.
+    val sprint = "209901_S1"
+    val transaction = TransactionId.random.value
+    val prepare =
+      for
+        _ <- sql"INSERT INTO sprints VALUES ($sprint, DATE '2099-01-01', DATE '2099-01-15')".update.run
+        _ <- sql"INSERT INTO sprint_student_hours VALUES ($sprint, $project, $student, 1, 4)".update.run
+        _ <- sql"""
+        INSERT INTO student_score_balances (student_id, store_currency) VALUES ($student, 4)
+        ON CONFLICT (student_id) DO UPDATE SET store_currency = student_score_balances.store_currency + 4
+      """.update.run
+        _ <- sql"""
+        INSERT INTO score_transactions (id, student_id, amount, is_credit, tx_type, sprint_id, project_id, week_number)
+        VALUES ($transaction, $student, 4, true, 'EarnedFromSprint', $sprint, $project, 1)
+      """.update.run
+      yield ()
+    prepare.transact(xa).unsafeRunSync()
+    def wallet = sql"""
+      SELECT b.current_discipline_score, b.store_currency, h.hours_worked, tx.amount
+      FROM score_transactions tx JOIN student_score_balances b USING (student_id)
+      JOIN sprint_student_hours h USING (student_id, project_id, sprint_id, week_number)
+      WHERE tx.id = $transaction AND tx.project_id = $project
+    """.query[(Int, Int, Int, Int)].unique.transact(xa).unsafeRunSync()
+    val balance = wallet
+    assertEquals(result(projects.findActiveIds(List(project))), Set(project))
+    result(projects.delete(project))
+    assertEquals(projects.delete(project).value.unsafeRunSync().left.map(_.code), Left("PROJECT_NOT_FOUND"))
+    assertEquals(result(projects.find(project)), None)
+    assertEquals(result(projects.findActiveIds(List(project))), Set.empty[ProjectId])
+    assertEquals(result(projects.findTeam(project)), Nil)
+    assertEquals(result(apps.findById(neighbor.applicationID)), None)
+    assertEquals(wallet, balance)
+    val archived = sql"""
+      SELECT t.left_at = p.deleted_at AND t.exit_event_id IS NULL,
+             h.valid_to = p.deleted_at,
+             (SELECT count(*) FROM project_role_applications a WHERE a.role_id IN ($role, $other)),
+             NOT EXISTS (SELECT 1 FROM project_role_plan_at(p.project_id, p.deleted_at))
+      FROM projects p JOIN project_team_periods t USING (project_id)
+      JOIN project_role_places s USING (role_id, user_id)
+      JOIN project_role_history h USING (project_id, role_id)
+      WHERE p.project_id = $project AND t.role_id = $other AND t.user_id = $student
+    """.query[(Boolean, Boolean, Long, Boolean)].unique.transact(xa).unsafeRunSync()
+    assertEquals(archived, (true, true, 4L, true))

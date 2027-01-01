@@ -9,7 +9,6 @@ import munit.CatsEffectSuite
 import org.scalamock.stubs.Stubs
 import org.typelevel.log4cats.Logger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
-
 import scala.io.Source
 import scala.util.Using
 
@@ -44,7 +43,7 @@ class AdvanceProjectStatusJobSpec extends CatsEffectSuite, Stubs:
 
   private def installHistory =
     // PostgreSQL does not resolve unqualified function names in the temporary schema.
-    val migration = Using.resource(Source.fromResource("db/migration/V15_180__project_status_history.sql"))(_.mkString)
+    val migration = Using.resource(Source.fromResource("db/migration/V21__project_status_history.sql"))(_.mkString)
     doobie.Fragment.const(migration.replace("FUNCTION record_project_status", "FUNCTION pg_temp.record_project_status")).update.run
 
   test("on the start date only occupied places count, and only pending applications of empty projects close"):
@@ -141,10 +140,11 @@ class AdvanceProjectStatusJobSpec extends CatsEffectSuite, Stubs:
         assert(rework.isRight && resubmit.isRight && approve.isRight)
         assert(stale.isLeft)
         assertEquals(current, 4)
-        assertEquals(history, List(
-          (None, 1, "manual", Some(1)),
-          (Some(1), 2, "manual", Some(2)),
-          (Some(2), 1, "manual", Some(1)),
-          (Some(1), 3, "manual", Some(2)),
-          (Some(3), 4, "job", None)
-        ))
+        assertEquals(history,
+          List(
+            (None, 1, "manual", Some(1)),
+            (Some(1), 2, "manual", Some(2)),
+            (Some(2), 1, "manual", Some(1)),
+            (Some(1), 3, "manual", Some(2)),
+            (Some(3), 4, "job", None)
+          ))

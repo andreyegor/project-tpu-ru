@@ -47,10 +47,6 @@ trait ApplicationRepository[F[_]]:
     roleId: ProjectRoleId
   ): EitherT[F, RepositoryError, (approved: Boolean, hasFreeSpots: Boolean)]
 
-  def closePendingForRole(
-    roleId: ProjectRoleId
-  ): EitherT[F, RepositoryError, Unit]
-
   def findProjectIdsByApplicant(userId: UserId, offset: Int, limit: Int): EitherT[F, RepositoryError, (List[ProjectId], Long)]
 
   def findAllAppliedProjectIds(userId: UserId): EitherT[F, RepositoryError, List[ProjectId]]

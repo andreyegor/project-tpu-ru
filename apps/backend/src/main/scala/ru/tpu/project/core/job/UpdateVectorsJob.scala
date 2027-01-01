@@ -13,6 +13,7 @@ import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.ClientError
 import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.user.User
+import ru.tpu.project.core.service.project.ProjectIndexer
 
 object UpdateVectorsJob:
   private val BatchSize = 20
@@ -59,7 +60,7 @@ object UpdateVectorsJob:
       searchVectors = paired.collect { case ((project, _, _), List(tagsVec, textVec)) =>
         combineVectors(Some(tagsVec), Some(textVec)).map(project.id -> _)
       }.flatten.toMap
-      _ <- searchClient.indexMany(projects, searchVectors).leftWiden[AppError]
+      _ <- ProjectIndexer.indexMany(projectRepo, searchClient, projects, searchVectors)
     } yield entries.size
 
   private def combineVectors(tags: Option[Array[Double]], text: Option[Array[Double]]): Option[Array[Double]] =

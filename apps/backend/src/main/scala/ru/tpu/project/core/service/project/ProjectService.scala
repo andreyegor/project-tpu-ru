@@ -10,7 +10,6 @@ import org.typelevel.log4cats.Logger
 
 import ru.tpu.project.core.algebra.client.search.ProjectSearchClient
 import ru.tpu.project.core.algebra.client.search.ProjectSearchQuery
-import ru.tpu.project.core.algebra.client.search.ProjectSearchResult
 import ru.tpu.project.core.algebra.client.search.SearchSort
 import ru.tpu.project.core.algebra.repository.application.ApplicationRepository
 import ru.tpu.project.core.algebra.repository.like.LikeRepository
@@ -81,7 +80,7 @@ object ProjectService:
         }.handleErrorWith(e => Logger[F].error(e)(s"$action failed for project ${projectId.value}"))
 
       private def reindex(p: Project): F[Unit] =
-        logIndex("Project re-index", p.id)(searchClient.index(p).value)
+        logIndex("Project re-index", p.id)(ProjectIndexer.index(projectRepo, searchClient, p).value)
 
       private def validateRoleSkills(roles: Set[CreateProjectRolePayload]): EitherT[F, AppError, Unit] =
         val allSkillIds = roles.flatMap(_.skillIds).toList
@@ -249,9 +248,9 @@ object ProjectService:
                 case Some(uid) => applicationRepo.findAllAppliedProjectIds(uid).leftWiden[AppError]
             else EitherT.pure[F, AppError](List.empty[ProjectId])
 
-          result <-
+          (projects, total) <-
             if effectiveQuery.onlyApplied && appliedProjectIds.isEmpty then
-              EitherT.pure[F, AppError](ProjectSearchResult(List.empty, 0L))
+              EitherT.pure[F, AppError]((List.empty[Project], 0L))
             else
               for {
                 userVector <-
@@ -267,13 +266,14 @@ object ProjectService:
                 result <- effectiveQuery.exactIdCandidate(appliedProjectIds) match
                   case Some(id) if matches.total == 0 =>
                     // Keep all visibility and catalog filters. Meilisearch string filters ignore case.
-                    searchClient.search(effectiveQuery.copy(q = "", offset = 0, limit = 1), None, List(id)).leftWiden[AppError].map { hits =>
-                      val exact = hits.ids.filter(_ == id)
-                      ProjectSearchResult(exact.drop(effectiveQuery.offset), exact.size.toLong)
+                    searchClient.search(effectiveQuery.copy(q = "", offset = 0, limit = 1), None, List(id)).leftWiden[AppError].flatMap { hits =>
+                      // Count the active row before pagination, even if the index still contains a deleted ID.
+                      projectRepo.findMany(hits.ids.filter(_ == id)).leftWiden[AppError].map { active =>
+                        (active.drop(effectiveQuery.offset), active.size.toLong)
+                      }
                     }
-                  case _ => EitherT.pure[F, AppError](matches)
+                  case _ => projectRepo.findMany(matches.ids).leftWiden[AppError].map(rows => (rows, matches.total))
               } yield result
-          projects <- projectRepo.findMany(result.ids).leftWiden[AppError]
           userSkills <- (callerId, effectiveQuery.sort) match
             case (Some(uid), SearchSort.Relevance) =>
               userRepo.find(uid).leftWiden[AppError].map(_.map(_.meta.skills).getOrElse(List.empty))
@@ -290,7 +290,7 @@ object ProjectService:
                 roleRelevance = roleRelevance(p, userSkills)
               )
             ),
-            total = result.total,
+            total = total,
             offset = query.offset,
             limit = query.limit
           )

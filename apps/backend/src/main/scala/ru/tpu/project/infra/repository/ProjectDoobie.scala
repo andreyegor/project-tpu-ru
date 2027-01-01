@@ -59,6 +59,10 @@ object ProjectDoobie:
     if found then FC.unit
     else FC.raiseError(new java.sql.SQLException("Project not found", "23503"))
 
+  private def lockActiveProject(id: ProjectId): ConnectionIO[Unit] =
+    sql"SELECT 1 FROM active_projects WHERE project_id = $id FOR UPDATE"
+      .query[Int].option.flatMap(_.liftTo[ConnectionIO](RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"))).void
+
   def updateProjectAggregatedTx(projectId: ProjectId, updateDto: DtoProjectUpdate): ConnectionIO[Unit] =
     val customerClause = updateDto.customer.map:
       case CustomerRef.Organization(id) => fr"real_partner_id = ${id.value}, user_partner_id = NULL"
@@ -115,7 +119,7 @@ object ProjectDoobie:
             """.query[Int].option.flatMap(_.liftTo[ConnectionIO](RepositoryError.NotFound("ROLE_NOT_FOUND", "Role not found")))
             occupied <- sql"SELECT EXISTS (SELECT 1 FROM project_role_places WHERE role_id = $id)".query[Boolean].unique
             _ <- FC.raiseError[Unit](RepositoryError.Conflict("ROLES_OCCUPIED", "Role is occupied")).whenA(occupied)
-            _ <- sql"UPDATE project_roles SET deleted_at = NOW() WHERE role_id = $id".update.run
+            _ <- sql"UPDATE project_roles SET deleted_at = clock_timestamp() WHERE role_id = $id".update.run
             _ <- ApplicationDoobie.closePendingForRoleTx(id)
           yield ()
         }
@@ -374,7 +378,8 @@ object ProjectDoobie:
             SELECT DISTINCT p.user_id
             FROM project_role_places p
             JOIN project_roles r ON p.role_id = r.role_id
-            WHERE r.project_id = ${id.value}
+            JOIN active_projects a ON a.project_id = r.project_id
+            WHERE r.project_id = ${id.value} AND r.deleted_at IS NULL
           """.query[Int].to[List].map(_.map(UserId.apply))
         )
 
@@ -387,20 +392,15 @@ object ProjectDoobie:
         val transaction: ConnectionIO[Int] = for {
           _ <- sql"SELECT 1 FROM active_projects WHERE project_id = ${projectId.value} FOR UPDATE"
             .query[Int].option.flatMap(row => requireActiveProject(row.isDefined))
+          // Transaction-local context for the seat history trigger, including multiple roles.
+          _ <- sql"""
+            SELECT set_config('app.team_exclusion_actor', ${initiatedBy.value.toString}, true),
+                   set_config('app.team_exclusion_reason', ${reason.getOrElse("")}, true)
+          """.query[(String, String)].unique.void
           deletedPlaces <- sql"""
-            WITH removed AS (
-              DELETE FROM project_role_places
-              WHERE user_id = ${userId.value}
-                AND role_id IN (SELECT role_id FROM project_roles WHERE project_id = ${projectId.value})
-              RETURNING role_id, joined_at
-            ), exclusion AS (
-              INSERT INTO project_team_events (project_id, user_id, event_type, initiated_by, reason)
-              SELECT ${projectId.value}, ${userId.value}, 'Excluded', ${initiatedBy.value}, $reason
-              WHERE EXISTS (SELECT 1 FROM removed)
-              RETURNING event_id
-            )
-            INSERT INTO project_team_ended_periods (event_id, role_id, joined_at)
-            SELECT event_id, role_id, joined_at FROM exclusion CROSS JOIN removed
+            DELETE FROM project_role_places
+            WHERE user_id = ${userId.value}
+              AND role_id IN (SELECT role_id FROM project_roles WHERE project_id = ${projectId.value})
           """.update.run
         } yield deletedPlaces
 
@@ -601,16 +601,20 @@ object ProjectDoobie:
           runDoobie(query)
 
       override def delete(id: ProjectId): EitherT[F, RepositoryError, Unit] =
-        val query = sql"""
-          UPDATE projects SET deleted_at = NOW()
-          WHERE project_id = ${id.value} AND deleted_at IS NULL
-        """.update.run
-        runDoobie(query).subflatMap(count =>
-          Either.cond(count == 1, (), RepositoryError.NotFound("PROJECT_NOT_FOUND", "Project not found"))
-        )
+        // Acquire the project lock before reading the clock. An approval already
+        // in progress must finish opening its seat before its period can end.
+        val archive = sql"UPDATE projects SET deleted_at = clock_timestamp() WHERE project_id = $id".update.run.void
+        runDoobie(lockActiveProject(id) *> archive)
 
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate): EitherT[F, RepositoryError, Unit] =
         runDoobie(updateProjectAggregatedTx(projectId, updateDto))
+
+      override def findActiveIds(ids: List[ProjectId])(using cats.Functor[F]): EitherT[F, RepositoryError, Set[ProjectId]] =
+        NonEmptyList.fromList(ids) match
+          case None => EitherT.pure(Set.empty[ProjectId])
+          case Some(batch) =>
+            val query = fr"SELECT project_id FROM active_projects WHERE" ++ Fragments.in(fr"project_id", batch)
+            runDoobie(query.query[ProjectId].to[List].map(_.toSet))
 
       override def findAllIds(): EitherT[F, RepositoryError, List[ProjectId]] =
         val ids = sql"SELECT project_id FROM active_projects"
@@ -679,7 +683,8 @@ object ProjectDoobie:
       override def startOrMarkNotImplemented(id: ProjectId): EitherT[F, RepositoryError, Unit] =
         val program =
           for
-            // Approval locks the role before inserting a participant.
+            // Use the same lock order as role removal and approval.
+            _ <- lockActiveProject(id)
             _ <- sql"""
             SELECT 1 FROM project_roles WHERE project_id = ${id.value} ORDER BY role_id FOR UPDATE
           """.query[Int].to[List]

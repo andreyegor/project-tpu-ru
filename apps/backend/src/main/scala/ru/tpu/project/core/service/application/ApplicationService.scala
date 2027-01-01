@@ -47,6 +47,11 @@ object ApplicationService:
   ): ApplicationService[F] =
     new ApplicationService[F]:
 
+      private def save(application: ProjectRoleApplication): EitherT[F, AppError, Unit] =
+        applicationRepo.create(application).leftMap:
+          case RepositoryError.Conflict("ROLE_FULL", msg) => ValidationError.Invalid("ROLE_FULL", msg)
+          case error => error
+
       override def createApplication(callerId: UserId, req: CreateApplicationRequest): EitherT[F, AppError, CreateApplicationResponse] =
         req.`type` match
           case ProjectRoleApplicationType.Application =>
@@ -104,7 +109,7 @@ object ApplicationService:
                 applicationType = ProjectRoleApplicationType.Application,
               )
 
-              _ <- applicationRepo.create(application).leftWiden[AppError]
+              _ <- save(application)
             } yield CreateApplicationResponse(application.applicationID)
 
           case ProjectRoleApplicationType.Invitation =>
@@ -167,7 +172,7 @@ object ApplicationService:
                 applicationType = ProjectRoleApplicationType.Invitation,
               )
 
-              _ <- applicationRepo.create(invitation).leftWiden[AppError]
+              _ <- save(invitation)
             } yield CreateApplicationResponse(invitation.applicationID)
 
       override def listApplications(
@@ -240,8 +245,6 @@ object ApplicationService:
                       result <- applicationRepo.approve(application.applicationID, application.studentID, application.roleID).leftWiden[AppError]
                       _ <- if !result.approved then
                         EitherT.leftT[F, Unit](ValidationError.Invalid("ROLE_FULL", "No free spots available on this role"): AppError)
-                      else if !result.hasFreeSpots then
-                        applicationRepo.closePendingForRole(application.roleID).leftWiden[AppError]
                       else
                         EitherT.pure[F, AppError](())
                     } yield ()
@@ -286,8 +289,6 @@ object ApplicationService:
                       result <- applicationRepo.approve(application.applicationID, application.studentID, application.roleID).leftWiden[AppError]
                       _ <- if !result.approved then
                         EitherT.leftT[F, Unit](ValidationError.Invalid("ROLE_FULL", "No free spots available on this role"): AppError)
-                      else if !result.hasFreeSpots then
-                        applicationRepo.closePendingForRole(application.roleID).leftWiden[AppError]
                       else
                         EitherT.pure[F, AppError](())
                     } yield ()

@@ -1,7 +1,7 @@
 -- Existing projects have no reliable transition timestamps. Record only new writes.
 CREATE TABLE project_status_history (
     event_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    project_id VARCHAR(8) NOT NULL REFERENCES projects(project_id) ON DELETE CASCADE,
+    project_id VARCHAR(8) NOT NULL,
     previous_status_id INT REFERENCES project_statuses_catalog(status_id),
     new_status_id INT NOT NULL REFERENCES project_statuses_catalog(status_id),
     changed_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),

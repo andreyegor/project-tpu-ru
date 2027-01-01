@@ -82,6 +82,8 @@ import ru.tpu.project.core.service.common.CheckCapabilities
 class ProjectServiceSpec extends CatsEffectSuite, Stubs:
   private trait TestProjectRepository extends ProjectRepository[IO]:
     override def customerExists(customer: CustomerRef): EitherT[IO, RepositoryError, Boolean] = EitherT.pure(true)
+    override def findActiveIds(ids: List[ProjectId])(using cats.Functor[IO]): EitherT[IO, RepositoryError, Set[ProjectId]] =
+      EitherT.pure(ids.toSet)
     override def startOrMarkNotImplemented(id: ProjectId): EitherT[IO, RepositoryError, Unit] =
       fail("Unexpected automatic project start")
 
@@ -112,7 +114,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     override def findAsOwner(ownerId: UserId, applicationType: Option[ProjectRoleApplicationType], status: Option[ProjectRoleApplicationStatus], projectId: Option[ProjectId], offset: Int, limit: Int) = EitherT.pure(FindUserApplicationsResult(List.empty, 0, offset, limit))
     override def updateStatus(id: ProjectRoleApplicationId, status: ProjectRoleApplicationStatus) = EitherT.pure(())
     override def approve(applicationId: ProjectRoleApplicationId, studentId: UserId, roleId: ProjectRoleId) = EitherT.pure((approved = false, hasFreeSpots = false))
-    override def closePendingForRole(roleId: ProjectRoleId) = EitherT.pure(())
     override def findProjectIdsByApplicant(userId: UserId, offset: Int, limit: Int) = EitherT.pure((List.empty[ProjectId], 0L))
     override def findAllAppliedProjectIds(userId: UserId) = EitherT.pure(List.empty[ProjectId])
     override def pendingByRole(projectId: ProjectId, callerId: Option[UserId]) =
@@ -342,10 +343,22 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
 
     val internal = UpdateProjectRequest.Study(userPartnerId = Some(UserId(42)))
     assertEquals(reconcile(internal).map(_.customer), Right(Some(CustomerRef.Internal(UserId(42)))))
+    val organization = UpdateProjectRequest.Study(partnerId = createReq.partnerId)
+    assertEquals(reconcile(organization).map(_.customer), Right(createReq.partnerId.map(CustomerRef.Organization(_))))
     assertEquals(reconcile(UpdateProjectRequest.Study()).map(_.customer), Right(None))
     assert(reconcile(internal.copy(partnerId = createReq.partnerId)).isLeft)
     repo.customerExists.returnsWith(EitherT.pure(false))
-    assert(reconcile(internal).isLeft)
+    assertEquals(reconcile(internal).left.map(_.code), Left("UNKNOWN_CUSTOMER"))
+    assertEquals(reconcile(organization).left.map(_.code), Left("UNKNOWN_CUSTOMER"))
+
+  test("create rejects missing customers of either type before saving the project"):
+    val repo = stub[ProjectRepository[IO]]
+    repo.customerExists.returnsWith(EitherT.pure(false))
+    val service = ProjectService.impl[IO](repo, noopUserRepo, mockCheckCapabilities, noopSearchClient, noopLikeRepo, noopApplicationRepo, noopSkillsRepo, noopPlatformRepo, proposalServiceMock)
+    val internal = createReq.copy(partnerId = None, userPartnerId = Some(UserId(42)))
+    List(createReq, internal).foreach: request =>
+      val result = service.createProject(managerId, request).value.unsafeRunSync()
+      assertEquals(result.left.map(_.code), Left("UNKNOWN_CUSTOMER"))
 
   test("public customer contains only user ID and display name"):
     val customer = ProjectCustomer(None, Some(UserId(42)), "Иван Петров", None)

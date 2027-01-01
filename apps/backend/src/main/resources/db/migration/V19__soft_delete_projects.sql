@@ -47,3 +47,19 @@ CREATE TRIGGER check_like_project BEFORE INSERT OR DELETE ON project_likes
     FOR EACH ROW EXECUTE FUNCTION require_active_project();
 CREATE TRIGGER check_proposal_project BEFORE INSERT OR UPDATE OR DELETE ON project_update_proposals
     FOR EACH ROW EXECUTE FUNCTION require_active_project();
+
+-- Preserve seats for past reports, but never count a deleted project as current
+-- participation. Archiving a project is not a student's exclusion.
+CREATE FUNCTION close_archived_project_team() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    UPDATE project_team_periods
+    SET left_at = NEW.deleted_at
+    WHERE project_id = NEW.project_id AND left_at IS NULL;
+    RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER project_team_archived
+AFTER UPDATE OF deleted_at ON projects
+FOR EACH ROW WHEN (OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL)
+EXECUTE FUNCTION close_archived_project_team();

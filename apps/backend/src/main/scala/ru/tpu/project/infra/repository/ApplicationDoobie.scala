@@ -24,6 +24,21 @@ import ru.tpu.project.core.domain.project.role.application.ProjectRoleApplicatio
 import ru.tpu.project.core.domain.user.UserId
 
 object ApplicationDoobie:
+  // Project edits and archiving lock the parent before touching roles and decisions.
+  private def lockRoleProject(roleId: ProjectRoleId): ConnectionIO[Unit] =
+    sql"""
+      SELECT 1 FROM active_projects
+      WHERE project_id = (SELECT project_id FROM project_roles WHERE role_id = $roleId)
+      FOR SHARE
+    """.query[Int].option.flatMap(_.liftTo[ConnectionIO](RepositoryError.NotFound("ROLE_NOT_FOUND", "Role not found"))).void
+
+  // Run after acquiring the role lock so a concurrent approval is visible in a fresh snapshot.
+  private def hasFreePlaces(roleId: ProjectRoleId): ConnectionIO[Boolean] =
+    sql"""
+      SELECT r.places_count > (SELECT COUNT(*) FROM project_role_places p WHERE p.role_id = r.role_id)
+      FROM project_roles r WHERE r.role_id = $roleId
+    """.query[Boolean].unique
+
   def closePendingForRoleTx(roleId: ProjectRoleId): ConnectionIO[Unit] =
     sql"""
       UPDATE project_role_applications
@@ -43,11 +58,21 @@ object ApplicationDoobie:
     new ApplicationRepository[F]:
 
       override def create(application: ProjectRoleApplication): EitherT[F, RepositoryError, Unit] =
-        val query =
-          sql"""
+        val transaction =
+          for
+            _ <- lockRoleProject(application.roleID)
+            _ <- sql"""
+            SELECT 1 FROM project_roles
+            WHERE role_id = ${application.roleID} AND project_id = ${application.projectID}
+              AND deleted_at IS NULL
+            FOR SHARE
+          """.query[Int].option.flatMap(_.liftTo[ConnectionIO](RepositoryError.NotFound("ROLE_NOT_FOUND", "Role not found")))
+            available <- hasFreePlaces(application.roleID)
+            _ <- FC.raiseError[Unit](RepositoryError.Conflict("ROLE_FULL", "No free spots available on this role")).unlessA(available)
+            _ <- sql"""
             INSERT INTO project_role_applications
               (application_id, role_id, user_id, application_status_id, created_at, application_type_id)
-            SELECT
+            VALUES (
               ${application.applicationID},
               ${application.roleID},
               ${application.studentID},
@@ -56,12 +81,10 @@ object ApplicationDoobie:
               ${application.createdAt},
               (SELECT application_type_id FROM project_role_application_types_catalog
                WHERE application_type_name = ${application.applicationType.name})
-            FROM project_roles
-            WHERE role_id = ${application.roleID} AND project_id = ${application.projectID}
-              AND deleted_at IS NULL
-            FOR SHARE
+            )
           """.update.run
-        runDoobie(query).subflatMap(n => Either.cond(n == 1, (), RepositoryError.NotFound("ROLE_NOT_FOUND", "Role not found")))
+          yield ()
+        runDoobie(transaction)
 
       override def findById(id: ProjectRoleApplicationId): EitherT[F, RepositoryError, Option[ProjectRoleApplication]] =
         val query =
@@ -94,6 +117,10 @@ object ApplicationDoobie:
         id: ProjectRoleApplicationId,
         status: ProjectRoleApplicationStatus
       ): EitherT[F, RepositoryError, Unit] =
+        val lockProject = sql"SELECT role_id FROM project_role_applications WHERE application_id = $id"
+          .query[ProjectRoleId].option
+          .flatMap(_.liftTo[ConnectionIO](RepositoryError.NotFound("APPLICATION_NOT_FOUND", "Application not found")))
+          .flatMap(lockRoleProject)
         val query =
           sql"""
             UPDATE project_role_applications
@@ -107,7 +134,7 @@ object ApplicationDoobie:
                 WHERE application_status_name = ${ProjectRoleApplicationStatus.Pending.name}
               )
           """.update.run
-        runDoobie(query).subflatMap(n => Either.cond(n == 1, (), RepositoryError.Conflict("INVALID_STATUS", "Application is no longer pending")))
+        runDoobie(lockProject *> query).subflatMap(n => Either.cond(n == 1, (), RepositoryError.Conflict("INVALID_STATUS", "Application is no longer pending")))
 
       override def approve(
         applicationId: ProjectRoleApplicationId,
@@ -115,16 +142,10 @@ object ApplicationDoobie:
         roleId: ProjectRoleId
       ): EitherT[F, RepositoryError, (approved: Boolean, hasFreeSpots: Boolean)] =
         val transaction: ConnectionIO[(approved: Boolean, hasFreeSpots: Boolean)] = for {
+          _ <- lockRoleProject(roleId)
           _ <- sql"SELECT 1 FROM project_roles WHERE role_id = $roleId AND deleted_at IS NULL FOR UPDATE"
             .query[Int].option.flatMap(_.liftTo[ConnectionIO](RepositoryError.NotFound("ROLE_NOT_FOUND", "Role not found")))
-          hasSpots <-
-            sql"""
-              SELECT (r.places_count - COUNT(p.user_id)) > 0
-              FROM project_roles r
-              LEFT JOIN project_role_places p ON p.role_id = r.role_id
-              WHERE r.role_id = $roleId
-              GROUP BY r.places_count
-            """.query[Boolean].unique
+          hasSpots <- hasFreePlaces(roleId)
           result <-
             if !hasSpots then FC.pure((approved = false, hasFreeSpots = false))
             else
@@ -150,22 +171,11 @@ object ApplicationDoobie:
                     INSERT INTO project_role_places (role_id, user_id, joined_at)
                     VALUES ($roleId, $studentId, clock_timestamp())
                   """.update.run.void
-                hasFreeSpots <-
-                  sql"""
-                    SELECT (r.places_count - COUNT(p.user_id)) > 0
-                    FROM project_roles r
-                    LEFT JOIN project_role_places p ON p.role_id = r.role_id
-                    WHERE r.role_id = $roleId
-                    GROUP BY r.places_count
-                  """.query[Boolean].unique
+                hasFreeSpots <- hasFreePlaces(roleId)
+                _ <- closePendingForRoleTx(roleId).unlessA(hasFreeSpots)
               } yield (approved = true, hasFreeSpots = hasFreeSpots)
         } yield result
         runDoobie(transaction)
-
-      override def closePendingForRole(
-        roleId: ProjectRoleId
-      ): EitherT[F, RepositoryError, Unit] =
-        runDoobie(closePendingForRoleTx(roleId))
 
       private def mapApplication(
         appId: ProjectRoleApplicationId,

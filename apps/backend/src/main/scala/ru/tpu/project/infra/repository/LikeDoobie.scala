@@ -31,8 +31,9 @@ object LikeDoobie:
       override def unlike(projectId: ProjectId, userId: UserId): EitherT[F, RepositoryError, Unit] =
         runDoobie(
           sql"""
-            DELETE FROM project_likes
-            WHERE project_id = ${projectId.value} AND user_id = ${userId.value}
+            DELETE FROM project_likes l
+            USING (SELECT project_id FROM active_projects WHERE project_id = ${projectId.value} FOR SHARE) p
+            WHERE l.project_id = p.project_id AND l.user_id = ${userId.value}
           """.update.run.void
         )
 
@@ -41,7 +42,7 @@ object LikeDoobie:
         else
           val idStrs = NonEmptyList.fromListUnsafe(projectIds.map(_.value))
           runDoobie(
-            (fr"SELECT project_id FROM project_likes WHERE user_id = ${userId.value} AND" ++
+            (fr"SELECT project_id FROM project_likes JOIN active_projects USING (project_id) WHERE user_id = ${userId.value} AND" ++
               Fragments.in(fr"project_id", idStrs))
               .query[String]
               .to[List]

@@ -8,6 +8,7 @@ import doobie.postgres.implicits.*
 import munit.CatsEffectSuite
 
 import java.sql.DriverManager
+import java.sql.SQLException
 import java.time.Duration
 import java.time.Instant
 
@@ -28,8 +29,10 @@ class ApplicationDoobieSpec extends CatsEffectSuite:
         val role = ProjectRoleId.random
         val project = ProjectId.random
         val setup = sql"""
+          CREATE TEMP TABLE active_projects (project_id text);
+          INSERT INTO active_projects VALUES ($project);
           CREATE TEMP TABLE project_roles (role_id text, places_count int, project_id text, deleted_at timestamptz);
-          INSERT INTO project_roles VALUES ($role, 1, $project, NULL);
+          INSERT INTO project_roles VALUES ($role, 2, $project, NULL);
           CREATE TEMP TABLE project_role_places (role_id text, user_id int, joined_at timestamptz);
           CREATE TEMP TABLE project_role_applications_statuses_catalog (application_status_id int, application_status_name text);
           INSERT INTO project_role_applications_statuses_catalog VALUES
@@ -55,6 +58,7 @@ class ApplicationDoobieSpec extends CatsEffectSuite:
         val rejected = pending(3, 0)
         val cancelled = pending(4, 0)
         val legacy = pending(5, 0).copy(status = Rejected)
+        val first = pending(6, 0)
         for
           _ <- setup.transact(xa)
           _ <- repo.create(accepted).value
@@ -62,21 +66,42 @@ class ApplicationDoobieSpec extends CatsEffectSuite:
           _ <- repo.create(rejected).value
           _ <- repo.create(cancelled).value
           _ <- repo.create(legacy).value
+          _ <- repo.create(first).value
           before <- decisions
           _ <- repo.updateStatus(rejected.applicationID, Rejected).value
           _ <- repo.updateStatus(cancelled.applicationID, Cancelled).value
           _ <- repo.updateStatus(legacy.applicationID, Rejected).value
+          partial <- repo.approve(first.applicationID, first.studentID, role).value
+          open <- decisions
+          // A failure while closing the other pending record must also roll back the seat and approval.
+          _ <- sql"""ALTER TABLE project_role_applications ADD CONSTRAINT block_close
+                    CHECK (application_status_id <> 4)""".update.run.transact(xa)
+          failed <- repo.approve(accepted.applicationID, accepted.studentID, role).value.attempt
+          rolledBack <- decisions
+          seats <- sql"SELECT user_id FROM project_role_places".query[Int].to[List].transact(xa)
+          _ <- sql"ALTER TABLE project_role_applications DROP CONSTRAINT block_close".update.run.transact(xa)
           result <- repo.approve(accepted.applicationID, accepted.studentID, role).value
-          _ <- repo.closePendingForRole(role).value
           after <- decisions
-          _ <- repo.updateStatus(rejected.applicationID, Rejected).value
-          _ <- repo.closePendingForRole(role).value
+          stale <- repo.updateStatus(other.applicationID, Rejected).value
+          retry <- repo.approve(accepted.applicationID, accepted.studentID, role).value
+          late <- repo.create(pending(7, 0)).value
           repeated <- decisions
         yield
           assert(before.forall(_._3.isEmpty))
+          assertEquals(partial, Right((approved = true, hasFreeSpots = true)))
+          assert(open.take(2).forall(d => d._1 == "Pending" && d._3.isEmpty))
+          assert(failed.left.exists {
+            case e: SQLException => e.getSQLState == "23514"
+            case _ => false
+          })
+          assertEquals(rolledBack, open)
+          assertEquals(seats, List(6))
           assertEquals(result, Right((approved = true, hasFreeSpots = false)))
+          assertEquals(stale.left.map(_.code), Left("INVALID_STATUS"))
+          assertEquals(retry, Right((approved = false, hasFreeSpots = false)))
+          assertEquals(late.left.map(_.code), Left("ROLE_FULL"))
           assertEquals(repeated, after)
-          assertEquals(after.map(_._1), List("Approved", "Closed", "Rejected", "Cancelled", "Rejected"))
+          assertEquals(after.map(_._1), List("Approved", "Closed", "Rejected", "Cancelled", "Rejected", "Approved"))
           val hours = after.map: (_, created, decided) =>
             decided.map(end => Duration.between(created, end).toHours)
-          assertEquals(hours, List(Some(2L), Some(1L), Some(0L), Some(0L), None))
+          assertEquals(hours, List(Some(2L), Some(1L), Some(0L), Some(0L), None, Some(0L)))

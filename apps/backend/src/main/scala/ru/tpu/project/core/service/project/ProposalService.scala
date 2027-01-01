@@ -49,7 +49,7 @@ object ProposalService:
         }.handleErrorWith(e => Logger[F].error(e)(s"$action failed for project ${projectId.value}"))
 
       private def reindex(p: ru.tpu.project.core.domain.project.Project): F[Unit] =
-        logIndex("Project re-index", p.id)(searchClient.index(p).value)
+        logIndex("Project re-index", p.id)(ProjectIndexer.index(projectRepo, searchClient, p).value)
 
       override def submitProposal(userId: UserId, projectId: ProjectId, req: UpdateProjectRequest): EitherT[F, AppError, Unit] =
         for {
