@@ -13,7 +13,7 @@ describe('mapDraftToProjectCardData', () => {
       updatedAt: deadline,
       data: {
         type: 'Real',
-        partnerId: 'partner',
+        partnerId: 'partner1',
         primaryTag: 'primary',
         extraFieldsForAll: { partnerName: 'TPU', primaryTagName: 'Web', tags: ['React'] },
         meta: { title: 'Project' },
@@ -28,7 +28,7 @@ describe('mapDraftToProjectCardData', () => {
       status: 'Pending',
       primaryTag: { id: 'primary', name: 'Web' },
       tags: [{ id: 'draft-tag-0', name: 'React' }],
-      partner: { id: 'partner', name: 'TPU' },
+      partner: { id: 'partner1', name: 'TPU' },
       meta: { title: 'Project', description: '' },
       checkpoints: { id: 'group', checkpoints: [{ title: 'Demo', deadline: new Date(deadline) }] },
       roles: [{
@@ -38,6 +38,14 @@ describe('mapDraftToProjectCardData', () => {
         skills: [{ skillId: 'js', skillName: 'JavaScript' }],
       }],
     })
+  })
+
+  it.each(['user:1e2', { value: 'old-format' }])('ignores a malformed customer key %j without looking up an organization', partnerId => {
+    const card = mapDraftToProjectCardData({
+      data: { partnerId, extraFieldsForAll: { partnerName: 'Old name' } },
+      updatedAt: '2026-03-03',
+    })
+    expect(card?.partner).toMatchObject({ id: '', name: '', userPartnerId: undefined })
   })
 
   it('handles old drafts with a checkpoint list in the checkpoints field', () => {

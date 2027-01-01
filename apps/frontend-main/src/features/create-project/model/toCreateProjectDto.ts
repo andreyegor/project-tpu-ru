@@ -1,5 +1,4 @@
-import { customerIds } from '@/entities/project'
-import type { CreateProjectDto } from '@/entities/project'
+import { customerIds, type CreateProjectDto } from '@/entities/project'
 import type { CreateProjectFormValues } from './projectValidation'
 
 export function toCreateProjectDto(
@@ -12,10 +11,13 @@ export function toCreateProjectDto(
     throw new Error('Выберите актуальный основной тег — сохранённый больше не существует')
   }
 
+  const customer = customerIds(value.partnerId)
+  if (!customer) throw new Error('Выберите заказчика')
+
   const tagIds = [...new Set(value.tags.filter(id => knownTagIds.has(id) && id !== primaryTagId))]
   const dto = {
     ownerId,
-    ...customerIds(value.partnerId),
+    ...customer,
     checkpoints: value.checkpoints,
     customCheckpoints: (value.customCheckpoints ?? []).map(({ title, deadline }) => ({ title, deadline })),
     meta: value.meta,

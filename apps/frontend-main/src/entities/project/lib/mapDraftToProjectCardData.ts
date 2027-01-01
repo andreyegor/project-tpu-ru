@@ -15,6 +15,7 @@ export const mapDraftToProjectCardData = (
     ? draftValues.customCheckpoints
     : Array.isArray(draftValues.checkpoints) ? draftValues.checkpoints : []
   const primaryTagName = draftValues.extraFieldsForAll?.primaryTagName || 'Проект'
+  const customer = customerIds(draftValues.partnerId)
   const tags = (draftValues.extraFieldsForAll?.tags || []).map((name, idx) => ({
     id: `draft-tag-${idx}`,
     name,
@@ -34,9 +35,9 @@ export const mapDraftToProjectCardData = (
     status: 'Pending',
     isPromoted: false,
     partner: {
-      id: draftValues.partnerId || '',
-      userPartnerId: customerIds(draftValues.partnerId ?? '').userPartnerId,
-      name: draftValues.extraFieldsForAll?.partnerName || '',
+      id: customer?.partnerId ?? String(customer?.userPartnerId ?? ''),
+      userPartnerId: customer?.userPartnerId,
+      name: customer ? draftValues.extraFieldsForAll?.partnerName || '' : '',
       profilePicture: '',
     },
     meta: {

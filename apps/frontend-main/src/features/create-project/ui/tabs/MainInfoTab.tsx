@@ -1,17 +1,13 @@
-import { useState } from 'react';
-import { useSearchUsers } from '@/entities/user';
-import { useDebounce } from '@/shared/lib';
-import { SmallSearchField } from '@/shared/ui/small-search-field';
 import type { CreateProjectForm, StepErrors } from '../../model/useProjectWizard';
 import { BigTextFieldForm, SmallTextFieldForm } from '@/shared/ui/fields/text-field';
-import { DropDownList } from '@/shared/ui/fields/dropdown-list';
+import { CustomerPicker } from './CustomerPicker';
 import { RadioChip } from '@/shared/ui/fields/radio-chip';
 import Cross from '@/shared/ui/icons/cross.svg?react';
 import clsx from 'clsx';
 import styles from '../ProjectInfoStep.module.css';
 
 import { useTags } from '@/entities/tag';
-import { customerKey, getProjectFormatTranslation } from '@/entities/project';
+import { getProjectFormatTranslation } from '@/entities/project';
 
 import { InfoTooltip } from "@/shared/ui/info-tooltip";
 import { EditProjectType } from '../edit-project-type/EditProjectType';
@@ -20,12 +16,11 @@ import {TooltipsText} from "@/shared/constants";
 interface TabProps {
   form: CreateProjectForm;
   stepErrors: StepErrors;
-  partners: { value: string; verbose: string }[];
   blinkFields: string[];
   onEditType: () => void;
 }
 
-export function MainInfoTab({ form, stepErrors, partners, blinkFields, onEditType }: TabProps) {
+export function MainInfoTab({ form, stepErrors, blinkFields, onEditType }: TabProps) {
   const { data: tagGroups = [] } = useTags();
 
   const allTags = tagGroups.flatMap(group =>
@@ -215,13 +210,12 @@ export function MainInfoTab({ form, stepErrors, partners, blinkFields, onEditTyp
       </form.Subscribe>
 
 
-      {/* Партнёр */}
-      <div id="field-partner">
+      {/* Заказчик */}
+      <div id="field-partner" className={styles.tagGroup}>
         <form.Field name="partnerId">
           {(field) => {
             return (
               <CustomerPicker
-                partners={partners}
                 value={field.state.value}
                 name={form.state.values.extraFieldsForAll?.partnerName ?? ''}
                 onChange={(id, name) => {
@@ -236,72 +230,5 @@ export function MainInfoTab({ form, stepErrors, partners, blinkFields, onEditTyp
         </form.Field>
       </div>
     </div>
-  );
-}
-
-function CustomerPicker({ partners, value, name, onChange, error, isBlink }: {
-  partners: TabProps['partners'];
-  value: string;
-  name: string;
-  onChange: (id: string, name: string) => void;
-  error?: string;
-  isBlink: boolean;
-}) {
-  const [search, setSearch] = useState('');
-  const [searchInternal, setSearchInternal] = useState(false);
-  const internal = value ? value.startsWith('user:') : searchInternal;
-  const query = useDebounce(search.trim(), 300);
-  const { data, isLoading, isError } = useSearchUsers(query, { enabled: internal && Boolean(query) });
-  const users = query && query === search.trim() ? data?.users ?? [] : [];
-  const options = internal
-    ? users.map(user => ({
-        value: customerKey({ id: user.id, userPartnerId: Number(user.id) }),
-        verbose: user.meta.name + ' · №' + user.id,
-        name: user.meta.name,
-      }))
-    : partners.map(p => ({ ...p, name: p.verbose }));
-  const selected = options.find(p => p.value === value)?.verbose
-    ?? (internal && value ? name + ' · №' + value.slice(5) : undefined);
-
-  return (
-    <>
-      {['Организация', 'Пользователь ТПУ'].map((label, index) => (
-        <RadioChip
-          key={label}
-          label={label}
-          name="customerType"
-          value={label}
-          checked={internal === (index === 1)}
-          onChange={() => {
-            setSearchInternal(index === 1);
-            setSearch('');
-            onChange('', '');
-          }}
-        />
-      ))}
-      {internal && (
-        <>
-          <SmallSearchField placeholder="Поиск по ФИО" value={search} onChange={e => setSearch(e.target.value)} />
-          {search.trim() && (
-            <p role="status">
-              {isLoading || query !== search.trim() ? 'Поиск…' : isError ? 'Не удалось загрузить пользователей'
-                : users.length === 0 ? 'Пользователи не найдены' : ''}
-            </p>
-          )}
-        </>
-      )}
-      <DropDownList
-        label="Заказчик"
-        options={options.map(p => p.verbose)}
-        value={selected}
-        onChange={verbose => {
-          const option = options.find(p => p.verbose === verbose);
-          onChange(option?.value ?? '', option?.name ?? '');
-        }}
-        placeholder="Выберите заказчика"
-        error={error}
-        isBlink={isBlink}
-      />
-    </>
   );
 }

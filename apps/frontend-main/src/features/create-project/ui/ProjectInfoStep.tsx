@@ -28,7 +28,6 @@ interface ProjectInfoStepProps {
   submitNotice?: string | null;
   review?: string | undefined;
   isReviewLoading?: boolean;
-  partners: { value: string; verbose: string }[];
   currentStep: number;
   nextStep: () => void;
   prevStep: () => void;
@@ -51,7 +50,6 @@ export function ProjectInfoStep({
   submitNotice,
   review,
   isReviewLoading,
-  partners,
   currentStep,
   nextStep,
   prevStep,
@@ -117,7 +115,7 @@ export function ProjectInfoStep({
           isReviewLoading ? <ProjectSkeleton /> : review && <ProjectReviewComment label="Комментарий от модератора" comment={review} />
         )}
         <div>
-          {activeTab === 'main' && <MainInfoTab form={form} stepErrors={stepErrors} partners={partners} blinkFields={blinkFields} onEditType={onEditType} />}
+          {activeTab === 'main' && <MainInfoTab form={form} stepErrors={stepErrors} blinkFields={blinkFields} onEditType={onEditType} />}
           {activeTab === 'prd' && <PrdTab form={form} stepErrors={stepErrors} blinkFields={blinkFields} />}
           {activeTab === 'roles' && <RolesTab form={form} stepErrors={stepErrors} blinkFields={blinkFields} />}
           {activeTab === 'dates' && <DatesTab form={form} stepErrors={stepErrors} blinkFields={blinkFields}/>}

@@ -5,7 +5,7 @@ import { toCreateProjectDto } from './toCreateProjectDto'
 const requirement = 'Описание функционального требования для продукта'.repeat(2)
 const base = {
   ownerId: 5,
-  partnerId: 'partner',
+  partnerId: 'partner1',
   checkpoints: 'checkpoint-group',
   customCheckpoints: [],
   meta: { title: 'Проект по созданию новой платформы для студентов', description: 'Описание проекта. '.repeat(8) },
@@ -54,9 +54,23 @@ describe('project wizard validation', () => {
       expect(internal.userPartnerId).toBe(42)
       expect(internal).not.toHaveProperty('partnerId')
       const external = toCreateProjectDto(project, 5, tags)
-      expect(external.partnerId).toBe('partner')
+      expect(external.partnerId).toBe('partner1')
       expect(external).not.toHaveProperty('userPartnerId')
     }
+  })
+
+  it.each(['user:', 'user:1e2', 'user:2.5', 'user:42 ', 'user:2147483648', 'user:missing', 'short', 'bad:id00'])(
+    'rejects malformed saved customer %s before it can become another ID',
+    partnerId => {
+      const invalid = { ...study, partnerId }
+      expect(getProjectStepErrors(1, invalid)).toEqual({ partnerId: ['Выберите заказчика'] })
+      expect(createProjectSchema.safeParse(invalid).success).toBe(false)
+      expect(() => toCreateProjectDto(invalid, 5, new Set(['primary']))).toThrow('Выберите заказчика')
+    },
+  )
+
+  it.each(['user:42', '12345678', 'org-_ABC'])('validates a saved customer %s', partnerId => {
+    expect(createProjectSchema.safeParse({ ...study, partnerId }).success).toBe(true)
   })
 
   it.each([study, caseProject, real])('accepts the PRD fields for $type', (value) => {

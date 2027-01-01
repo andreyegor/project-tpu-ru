@@ -1,5 +1,4 @@
-import { customerKey } from '@/entities/project'
-import { calculateProjectDraftProgress, type ProjectCardData, type ProjectDraftProgress } from '@/entities/project'
+import { calculateProjectDraftProgress, customerKey, type ProjectCardData, type ProjectDraftProgress } from '@/entities/project'
 import { mapDateToBackendString } from '@/shared/lib/date'
 import type { CreateProjectFormValues } from './useProjectWizard'
 

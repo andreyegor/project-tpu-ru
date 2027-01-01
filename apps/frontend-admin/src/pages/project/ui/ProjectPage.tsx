@@ -211,8 +211,14 @@ export function ProjectPage() {
                 </dd>
               </div>
               <div className={styles.kv}>
-                <dt>Партнёр</dt>
-                <dd>{project.partner?.userPartnerId != null && 'Внутренний заказчик · '}{project.partner?.name || '—'}</dd>
+                <dt>{project.partner.userPartnerId != null ? 'Внутренний заказчик' : 'Организация'}</dt>
+                <dd>
+                  {project.partner.userPartnerId != null ? (
+                    <Link to={userPath(String(project.partner.userPartnerId))}>
+                      {project.partner.name} · №{project.partner.userPartnerId}
+                    </Link>
+                  ) : project.partner.name || '—'}
+                </dd>
               </div>
               <div className={styles.kv}>
                 <dt>Основной тег</dt>

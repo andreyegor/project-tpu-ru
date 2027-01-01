@@ -1,9 +1,9 @@
-import { useQuery, useMutation, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery, useMutation, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
 import type { StudentScoreResponse, User } from '../model/types'
 import type { AuthStatusResponse, UpdateProfileMetaRequest } from './types'
 import type { AxiosError } from 'axios'
 import { queryKeys } from './queryKeys'
-import { getAuthStatus, getMe, getMyScores, getUserById, getUsers, updateProfileMeta } from './requests'
+import { getAuthStatus, getMe, getMyScores, getUserById, getUsers, searchUserNames, updateProfileMeta } from './requests'
 import { useAuthStore } from '../model/store/useAuthStore'
 
 export const useAuthStatus = (enabled = true): UseQueryResult<AuthStatusResponse, AxiosError> => {
@@ -48,6 +48,16 @@ export const useUserById = (uid?: number, enabled: boolean = true) => {
     staleTime: 5 * 60 * 1000
   })
 }
+
+export const useSearchUserNames = (query: string) => useInfiniteQuery({
+  queryKey: queryKeys.names(query),
+  queryFn: ({ pageParam }) => searchUserNames(query, pageParam),
+  initialPageParam: 0,
+  getNextPageParam: page => page.nextOffset,
+  select: data => data.pages.flatMap(page => page.names),
+  enabled: Boolean(query),
+  staleTime: 1000 * 60 * 2,
+})
 
 export const useSearchUsers = (
   query: string,

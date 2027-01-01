@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getAuthStatus, getUsers, login, logout } from './requests'
+import { getAuthStatus, getUsers, login, logout, searchUserNames } from './requests'
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 vi.mock('@/shared/api', () => ({ api }))
@@ -34,6 +34,19 @@ describe('shared user client', () => {
     expect(api.get).toHaveBeenCalledWith('/directory', {
       params: { query: 'demo', offset: 20, limit: 20 }
     })
+  })
+
+  it('selects internal customers by ID and name without loading profiles or using email as a name', async () => {
+    api.get.mockResolvedValueOnce({ data: { total: 25, users: [
+      { userId: 10, meta: { firstName: 'Иван', lastName: 'Петров' }, email: 'private@example.org' },
+      { userId: 11, meta: { firstName: '', lastName: '' }, email: 'hidden@example.org' },
+    ] } })
+    await expect(searchUserNames('Иван', 20)).resolves.toEqual({ nextOffset: 22, names: [
+      { userId: 10, name: 'Иван Петров' },
+      { userId: 11, name: 'Без имени' },
+    ] })
+    expect(api.get).toHaveBeenCalledOnce()
+    expect(api.get).toHaveBeenCalledWith('/directory', { params: { query: 'Иван', limit: 20, offset: 20 } })
   })
 
   it('propagates the error from the app interceptor unchanged', async () => {
