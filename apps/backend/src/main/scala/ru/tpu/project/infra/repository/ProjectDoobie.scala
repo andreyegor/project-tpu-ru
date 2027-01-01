@@ -172,6 +172,11 @@ object ProjectDoobie:
   def impl[F[_]: Async](xa: Transactor[F]): ProjectRepository[F] =
     val runDoobie = RunDoobie.impl[F](xa)
     new ProjectRepository[F]:
+      // The trigger reads this setting only inside the current transaction.
+      private def setStatusActor(actor: Option[UserId]): ConnectionIO[Unit] =
+        val value = actor.fold("job")(_.value.toString)
+        sql"SELECT set_config('app.project_status_actor', $value, true)".query[String].unique.void
+
       override def create(p: CreateProjectPayload): EitherT[F, RepositoryError, Unit] =
         val (realPartnerId: Option[String], userPartnerId: Option[Int]) = p.partnerId match
           case partner: ProjectPartnerId =>
@@ -264,6 +269,7 @@ object ProjectDoobie:
             ("Real", insertRealDetails >> insertAudience)
 
         val transaction: ConnectionIO[Unit] = for {
+          _ <- setStatusActor(Some(p.ownerId))
           _ <-
             sql"""
                       INSERT INTO projects (
@@ -788,6 +794,7 @@ object ProjectDoobie:
             )
           """.query[Boolean].unique
             target = if hasParticipants then ProjectStatus.InProgress else ProjectStatus.NotImplemented
+            _ <- setStatusActor(None)
             updated <- sql"""
             UPDATE projects
             SET status_id = (SELECT status_id FROM project_statuses_catalog WHERE status_name = ${target.toString})
@@ -814,7 +821,9 @@ object ProjectDoobie:
 
       override def updateStatus(
         id: ProjectId,
+        expected: ProjectStatus,
         status: ProjectStatus,
+        actor: Option[UserId],
         approvedAt: Option[Instant],
         comment: Option[String]
       ): EitherT[F, RepositoryError, Unit] =
@@ -825,9 +834,12 @@ object ProjectDoobie:
                 approved_at = COALESCE($approvedAt, approved_at),
                 moderator_comment = COALESCE($comment, moderator_comment)
             WHERE project_id = ${id.value}
-          """.update.run.void
+              AND status_id = (SELECT status_id FROM project_statuses_catalog WHERE status_name = ${expected.toString})
+          """.update.run
 
-        runDoobie(query)
+        runDoobie(setStatusActor(actor) *> query).subflatMap:
+          case 1 => Right(())
+          case _ => Left(RepositoryError.Conflict("PROJECT_STATUS_CHANGED", "Project status has changed"))
 
       override def findModeratorComment(id: ProjectId): EitherT[F, RepositoryError, Option[SafeString[0, 1023]]] =
         runDoobie(

@@ -43,7 +43,9 @@ trait ProjectRepository[F[_]]:
 
   def updateStatus(
     id: ProjectId,
+    expected: ProjectStatus,
     status: ProjectStatus,
+    actor: Option[UserId],
     approvedAt: Option[java.time.Instant],
     comment: Option[String]
   ): EitherT[F, RepositoryError, Unit]

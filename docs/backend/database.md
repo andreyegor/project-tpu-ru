@@ -13,7 +13,7 @@ PostgreSQL хранит профили, проекты, состав коман�
 На схемах подпись линии указывает внешний ключ в дочерней таблице.
 Две черты означают ровно одну запись, кружок с развилкой — от нуля до
 нескольких записей, кружок с чертой — ноль или одну запись.
-Ниже перечислены все 45 прикладных таблиц из [миграций](../../apps/backend/src/main/resources/db/migration).
+Ниже перечислены все 46 прикладных таблиц из [миграций](../../apps/backend/src/main/resources/db/migration).
 Техническую таблицу `flyway_schema_history` создаёт Flyway.
 
 ### Владение проектом и календарь
@@ -24,6 +24,7 @@ erDiagram
     users ||--o{ projects : owner_id
     checkpoints ||--o{ projects : checkpoint_id
     checkpoints ||--o{ checkpoint_items : checkpoints_id
+    projects ||--o{ project_status_history : project_id
     projects ||--o{ project_update_proposals : project_id
     projects ||--o{ project_custom_checkpoints : project_id
 ```
@@ -83,6 +84,7 @@ erDiagram
 | `project_role_places` | Фактическое участие. Первичный ключ — пара роли проекта и пользователя, `joined_at` влияет на расчёт задолженности. |
 | `project_role_applications`, `project_role_applications_statuses_catalog`, `project_role_application_types_catalog` | Все заявки и приглашения с типом и статусом. Для определения проекта соедините запись с `project_roles` по `role_id`. |
 | `project_likes`, `project_drafts` | Один лайк пользователя на проект и один JSONB-черновик на пользователя. У черновика нет собственного ID проекта. |
+| `project_status_history` | Триггер сохраняет начальный статус и каждую смену в транзакции проекта. Источник задаёт локальный параметр транзакции `app.project_status_actor` — ID пользователя для `manual`, значение `job` для фоновой задачи. Без параметра источник — `sql`. При удалении проекта история удаляется каскадно. |
 | `project_update_proposals` | JSONB-правка, автор, решение, проверяющий и комментарий. Частичный уникальный индекс разрешает только одну запись `Pending` для проекта. |
 
 **Выбор партнёра.** В БД допустима ссылка на пользователя, но
@@ -154,6 +156,7 @@ erDiagram
 | [V12](../../apps/backend/src/main/resources/db/migration/V12__remove_checkpoint_name.sql) | Удаление поля `name` у набора контрольных точек |
 | [V13](../../apps/backend/src/main/resources/db/migration/V13__project_custom_checkpoints.sql) | Индивидуальные этапы проекта |
 | [V14](../../apps/backend/src/main/resources/db/migration/V14__project_update_proposals.sql) | Предложения правок и уникальность ожидающей правки |
+| [V15.180](../../apps/backend/src/main/resources/db/migration/V15_180__project_status_history.sql) | История статусов проекта без восстановления прошлых переходов |
 
 V2 регистрирует в `pg_cron` две задачи с расписанием `0 3 * * *`. Для отозванных
 и прочих сессий пороги после `expires_at` составляют соответственно 15 и 30 дней

@@ -326,7 +326,7 @@ object ProjectService:
           else
             EitherT.pure[F, AppError](None)
 
-          _ <- projectRepo.updateStatus(projectId, status, nowOpt, comment.map(_.trim).filter(_.nonEmpty)).leftWiden[AppError]
+          _ <- projectRepo.updateStatus(projectId, project.status, status, Some(callerId), nowOpt, comment.map(_.trim).filter(_.nonEmpty)).leftWiden[AppError]
 
           freshProject <- projectRepo.find(projectId)
             .leftWiden[AppError]
