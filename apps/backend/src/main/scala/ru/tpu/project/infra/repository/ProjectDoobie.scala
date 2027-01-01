@@ -94,8 +94,19 @@ object ProjectDoobie:
 
       // Если в запросе пришли роли
       _ <- updateDto.roleIdsToDelete.fold(().pure[ConnectionIO]) { toDelete =>
-        toDelete.toList.traverse_ { id =>
-          sql"DELETE FROM project_roles WHERE role_id=${id.value} AND project_id=${projectId.value}".update.run
+        toDelete.toList.sortBy(_.value).traverse_ { id =>
+          for
+            // Approval takes the same lock. Check occupancy in a fresh snapshot after waiting.
+            _ <- sql"""
+              SELECT 1 FROM project_roles
+              WHERE role_id = $id AND project_id = $projectId AND deleted_at IS NULL
+              FOR UPDATE
+            """.query[Int].option.flatMap(_.liftTo[ConnectionIO](RepositoryError.NotFound("ROLE_NOT_FOUND", "Role not found")))
+            occupied <- sql"SELECT EXISTS (SELECT 1 FROM project_role_places WHERE role_id = $id)".query[Boolean].unique
+            _ <- FC.raiseError[Unit](RepositoryError.Conflict("ROLES_OCCUPIED", "Role is occupied")).whenA(occupied)
+            _ <- sql"UPDATE project_roles SET deleted_at = NOW() WHERE role_id = $id".update.run
+            _ <- ApplicationDoobie.closePendingForRoleTx(id)
+          yield ()
         }
       }
 
@@ -106,7 +117,7 @@ object ProjectDoobie:
             SET places_count = ${data.placesCount},
                 min_places_count = ${data.minPlacesCount},
                 role_type_id = ${data.roleTypeId.value}
-            WHERE role_id = ${roleId.value} AND project_id = ${projectId.value}
+            WHERE role_id = ${roleId.value} AND project_id = ${projectId.value} AND deleted_at IS NULL
           """.update.run
         }
       }
@@ -334,122 +345,6 @@ object ProjectDoobie:
       inline override def find(id: ProjectId): EitherT[F, RepositoryError, Option[Project]] =
         findMany(List(id)).map(_.headOption)
 
-      def updateProjectAggregatedTx(projectId: ProjectId, updateDto: DtoProjectUpdate): ConnectionIO[Unit] =
-        for
-          // projects: динамическая сборка сета
-          projectSetClauses <- List(
-            updateDto.title.map(t => fr"title = $t"),
-            updateDto.description.map(d => fr"description = $d"),
-            updateDto.primaryTagId.map(t => fr"primary_tag_id = ${t.value}"),
-            Some(fr"edited_at = NOW()"),
-            (updateDto.title orElse updateDto.description orElse updateDto.prdMeta.map(_ => ()) orElse updateDto.primaryTagId.map(_ => ()))
-              .map(_ => fr"vectors_outdated = TRUE")
-          ).flatten.pure[ConnectionIO]
-
-          _ <- NonEmptyList.fromList(projectSetClauses) match
-            case None => ().pure[ConnectionIO]
-            case Some(clauses) =>
-              val setFr = clauses.toList.reduce(_ ++ fr"," ++ _)
-              (fr"UPDATE projects SET" ++ setFr ++ fr"WHERE project_id = ${projectId.value}")
-                .update.run.void
-
-          // Если пришли details, обновление специфичных полей
-          _ <- updateDto.prdMeta match
-            case None => ().pure[ConnectionIO]
-            case Some(d) => d match
-                case s: DtoProjectDetailsUpdate.Study =>
-                  val p = s.prdMeta
-                  sql"UPDATE study_project_details SET prerequisites=${p.prerequisites}, project_goal=${p.projectGoal}, key_functionality=${p.keyFunctionality.value.map(_.value)} WHERE project_id=${projectId.value}".update.run.void
-                case c: DtoProjectDetailsUpdate.Case =>
-                  val p = c.prdMeta
-                  for
-                    _ <- sql"UPDATE case_project_details SET prerequisites=${p.prerequisites}, project_goal=${p.projectGoal}, functional=${p.functional.map(_.value)}, problem_statement=${p.problemStatement} WHERE project_id=${projectId.value}".update.run.void
-                    _ <- updateAudiences(projectId.value, p.audience.value)
-                  yield ()
-                case r: DtoProjectDetailsUpdate.Real =>
-                  val p = r.prdMeta
-                  for
-                    _ <- sql"UPDATE real_project_details SET product_vision=${p.productVision}, project_goal=${p.projectGoal}, business_goal=${p.businessGoal}, functional=${p.functional.map(_.value)}, non_functional=${p.nonFunctional.map(_.value)}, business_metrics=${p.businessMetrics.map(_.value)}, project_plan=${p.projectPlan.map(_.value)} WHERE project_id=${projectId.value}".update.run.void
-                    _ <- updateAudiences(projectId.value, p.audience.value)
-                  yield ()
-
-          // Если в запросе пришли роли
-          _ <- updateDto.roleIdsToDelete.fold(().pure[ConnectionIO]) { toDelete =>
-            toDelete.toList.traverse_ { id =>
-              sql"DELETE FROM project_roles WHERE role_id=${id.value} AND project_id=${projectId.value}".update.run
-            }
-          }
-
-          _ <- updateDto.rolesToUpdate.fold(().pure[ConnectionIO]) { toUpdate =>
-            toUpdate.traverse_ { case (roleId, data) =>
-              sql"""
-                UPDATE project_roles
-                SET places_count = ${data.placesCount},
-                    min_places_count = ${data.minPlacesCount},
-                    role_type_id = ${data.roleTypeId.value}
-                WHERE role_id = ${roleId.value} AND project_id = ${projectId.value}
-              """.update.run
-            }
-          }
-
-          _ <- updateDto.rolesToInsert.fold(().pure[ConnectionIO]) { toInsert =>
-            toInsert.traverse_ { data =>
-              val newRoleId: ProjectRoleId = ProjectRoleId.random
-              sql"""
-                INSERT INTO project_roles (
-                  role_id, project_id, places_count, min_places_count, role_type_id
-                ) VALUES (
-                  ${newRoleId.value},
-                  ${projectId.value},
-                  ${data.placesCount},
-                  ${data.minPlacesCount},
-                  ${data.roleTypeId.value}
-                )
-              """.update.run
-            }
-          }
-
-          // Если пришли теги в запросе
-          _ <- updateDto.tagsToDelete.fold(().pure[ConnectionIO]) { toDelete =>
-            toDelete.toList.traverse_ { tagId =>
-              sql"DELETE FROM project_tags WHERE project_id=${projectId.value} AND tag_id=${tagId.value}".update.run
-            }
-          }
-
-          _ <- updateDto.tagsToInsert.fold(().pure[ConnectionIO]) { toInsert =>
-            toInsert.toList.traverse_ { tagId =>
-              sql"INSERT INTO project_tags (project_id, tag_id) VALUES (${projectId.value}, ${tagId.value})".update.run
-            }
-          }
-
-          // Обновление платформ
-          _ <- (updateDto.repository, updateDto.taskTracker, updateDto.otherPlatforms) match
-            case (None, None, None) => ().pure[ConnectionIO]
-            case _ =>
-              val allLinks = updateDto.repository.getOrElse(Nil) ++
-                updateDto.taskTracker.getOrElse(Nil) ++
-                updateDto.otherPlatforms.getOrElse(Nil)
-              for
-                _ <- sql"DELETE FROM project_platform_links WHERE project_id=${projectId.value}".update.run.void
-                _ <- allLinks.traverse_ { link =>
-                  sql"INSERT INTO project_platform_links (project_id, platform_id, url) VALUES (${projectId.value}, ${link.platformId.value}, ${link.url.value})".update.run
-                }
-              yield ()
-
-          // Кастомные чекпоинты, если пришли...
-          _ <- updateDto.customCheckpoints.fold(().pure[ConnectionIO]) { checkpoints =>
-            for
-              _ <- sql"DELETE FROM project_custom_checkpoints WHERE project_id = ${projectId.value}".update.run.void
-              _ <- checkpoints.traverse_ { checkpoint =>
-                sql"""
-                  INSERT INTO project_custom_checkpoints (project_id, title, deadline)
-                  VALUES (${projectId.value}, ${checkpoint.title.value}, ${checkpoint.deadline})
-                """.update.run
-              }
-            yield ()
-          }
-        yield ()
-
       override def findTeam(id: ProjectId): EitherT[F, RepositoryError, List[UserId]] =
         runDoobie(
           sql"""
@@ -553,7 +448,7 @@ object ProjectDoobie:
                      pr.role_type_id, c.name
               FROM project_roles pr
               LEFT JOIN project_role_types_catalog c ON pr.role_type_id = c.role_type_id
-              WHERE""" ++ Fragments.in(fr"pr.project_id", idStrs))
+              WHERE pr.deleted_at IS NULL AND""" ++ Fragments.in(fr"pr.project_id", idStrs))
               .query[(String, String, Int, Int, String, String)].to[List]
 
             placesRows <- (fr"""
@@ -568,7 +463,7 @@ object ProjectDoobie:
               FROM project_role_skills prs
               JOIN project_roles pr ON prs.role_id = pr.role_id
               JOIN skills s ON prs.skill_id = s.skill_id
-              WHERE""" ++ Fragments.in(fr"pr.project_id", idStrs))
+              WHERE pr.deleted_at IS NULL AND""" ++ Fragments.in(fr"pr.project_id", idStrs))
               .query[(String, String, String)].to[List]
             skillsByRole = skillsRows.groupMap(_._1)(t => (t._2, t._3))
 
@@ -850,7 +745,7 @@ object ProjectDoobie:
             JOIN projects p ON pr.project_id = p.project_id
             JOIN project_statuses_catalog sc ON p.status_id = sc.status_id
             JOIN project_types_catalog pt ON p.type_id = pt.type_id
-            WHERE pr.role_id = ${roleId.value}
+            WHERE pr.role_id = ${roleId.value} AND pr.deleted_at IS NULL
           """.query[(Int, String, String, String)].option
         runDoobie(query).subflatMap(
           _.map { case (ownerId, projectId, statusName, projectType) => (UserId(ownerId), ProjectId.unsafe(projectId), ProjectStatus.valueOf(statusName), ProjectType.fromString(projectType).get) }
@@ -863,7 +758,7 @@ object ProjectDoobie:
             SELECT (r.places_count - COUNT(p.user_id)) > 0
             FROM project_roles r
             LEFT JOIN project_role_places p ON p.role_id = r.role_id
-            WHERE r.role_id = ${roleId.value}
+            WHERE r.role_id = ${roleId.value} AND r.deleted_at IS NULL
             GROUP BY r.places_count
           """.query[Boolean].option
         runDoobie(query).subflatMap(
