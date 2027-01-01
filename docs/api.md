@@ -97,6 +97,12 @@ curl -q -fsSG "$API/projects" \
 | `POST /projects/{projectId}/like` | Добавить в избранное | Сессия | — | `204` |
 | `DELETE /projects/{projectId}/like` | Убрать из избранного | Сессия | — | `204` |
 
+При создании проекта передайте ровно одно поле заказчика — `partnerId` организации
+или `userPartnerId` пользователя. В PATCH отсутствие обоих полей оставляет
+заказчика прежним. Выбор двух заказчиков даёт ошибку `INVALID_CUSTOMER`.
+В ответе у `partner` заполнен один идентификатор — `projectPartnerId` или
+`userPartnerId`. Для пользователя возвращаются ID и имя без контактов.
+
 В карточке `GET /projects/{projectId}` поле `roles[].applicationsCount` считает только
 отклики типа `Application` в статусе `Pending`. Для пользователя с сессией
 `isAppliedByMe` показывает его ожидающий отклик на эту роль, а

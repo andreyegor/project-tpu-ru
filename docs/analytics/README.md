@@ -1,7 +1,7 @@
 # Выбытие проектов
 
 [Отчёт](project-dropouts.sql) требует журнал `project_status_history` из
-[задачи #180](https://github.com/andreyegor/project-tpu-ru/issues/180).
+[миграции V21](../../apps/backend/src/main/resources/db/migration/V21__project_status_history.sql).
 Запустите из корня репозитория в одной сессии PostgreSQL с правами чтения
 таблиц и создания временных представлений.
 
@@ -12,6 +12,9 @@ psql -X -v ON_ERROR_STOP=1 -f docs/analytics/project-dropouts.sql \
 ```
 
 В отчёте одна строка на проект, который сейчас имеет статус `NotImplemented`.
+Удаление через API сохраняет статус, поэтому проект остаётся в историческом
+отчёте. Для выборки только действующих карточек соедините `project_dropouts`
+с `active_projects` по `project_id`. Само удаление не означает выбытия.
 Последний переход выбирается по номеру события, даже если время совпадает.
 Для старых записей без перехода и проектов, созданных сразу в этом статусе,
 поля события остаются `NULL`.

@@ -6,6 +6,11 @@ on:
       - 'infra/local/**'
       - 'apps/backend/src/main/scala/ru/tpu/project/app/run/local/**'
       - 'apps/backend/src/main/resources/db/migration/**'
+      - 'apps/backend/src/main/scala/ru/tpu/project/infra/repository/**'
+      - 'apps/backend/src/test/scala/ru/tpu/project/infra/repository/**'
+      - 'apps/backend/src/test/scala/ru/tpu/project/core/job/AdvanceProjectStatusJobSpec.scala'
+      - 'apps/backend/src/test/sql/**'
+      - 'docs/analytics/*.sql'
       - 'apps/backend/build.sbt'
       - 'apps/backend/project/**'
       - 'apps/frontend-*/package.json'
@@ -40,5 +45,20 @@ jobs:
       - run: make config status
       - run: make seed
       - run: make smoke
+      - name: Check history and reports on the migrated database
+        run: |
+          compose=(docker compose -p "$COMPOSE_PROJECT_NAME" -f infra/local/compose.yml)
+          # Keep the relative paths used by psql's \ir directives.
+          tar -cf - apps/backend/src/{main/resources/db/migration,test/sql} docs/analytics |
+            "${compose[@]}" exec -T postgres tar -xf - -C /tmp
+          for script in apps/backend/src/test/sql/project_role_history.sql docs/analytics/project-dropouts-test.sql; do
+            "${compose[@]}" exec -T postgres psql -X -v ON_ERROR_STOP=1 -U docker -d mydb -f "/tmp/$script"
+          done
+          # Reuse the compiled classes and caches without competing with sbt's watch process.
+          "${compose[@]}" stop backend
+          TEST_POSTGRES_URL=$("${compose[@]}" exec -T postgres sh -c \
+            'printf "jdbc:postgresql://postgres:5432/%s?user=%s&password=%s" "$POSTGRES_DB" "$POSTGRES_USER" "$POSTGRES_PASSWORD"')
+          export TEST_POSTGRES_URL
+          "${compose[@]}" run --rm --no-deps -T -e TEST_POSTGRES_URL backend sbt test
       - if: always()
         run: make down

@@ -24,19 +24,10 @@
 `make seed` запросите `/api/users?query=2&limit=5` и `/api/users?query=2&limit=20`.
 В обоих ответах первым должен быть студент с `userId=2`, даже если у другого
 пользователя в почте есть цифра 2.
-Сервер хранит [историю системных ролей](../../docs/backend/database.md)
-отдельно от действующих назначений. Для проверки миграции и полномочий
-задайте `ROLE_TEST_JDBC_URL` с адресом подключения к локальной PostgreSQL
-и запустите `make test-backend`. Тест `UserRolePeriodsSpec` использует
-временную схему одного соединения. Без переменной он пропускается.
-При удалении свободной роли сервер заполняет `project_roles.deleted_at`
-и закрывает ожидающие заявки и приглашения. История остаётся доступной.
-Чтобы проверить оба пути удаления, после `make seed` задайте `TPU_TEST_JDBC_URL`
-для тестовой базы PostgreSQL и запустите `make test-backend`. Без этой переменной
-тесты `RoleHistorySpec` пропускаются. Каждый сценарий откатывает свои изменения.
 
-При исключении участника сервер удаляет его места из `project_role_places`
-и сохраняет решения по откликам и приглашениям в `project_role_applications`.
+При удалении свободной роли ожидающие заявки и приглашения получают статус
+`Closed`. При исключении участника освобождаются его места. В обоих случаях
+история решений сохраняется.
 
 ## Документация бэкенда
 
@@ -74,14 +65,19 @@ curl -fsS "http://127.0.0.1:${BACKEND_PORT:-8080}/api/sprints/current"
 | Только [ProjectServiceSpec](src/test/scala/ru/tpu/project/core/service/project/ProjectServiceSpec.scala) | `(cd apps/backend && sbt "testOnly *ProjectServiceSpec")` |
 | После правок HTTP-контракта | `make generate-api` и [проверка обоих клиентов](../../docs/development.md#изменение-api) |
 
-Для проверки автоматического старта на PostgreSQL передайте в `make test-backend`
-переменную окружения `TEST_POSTGRES_URL` с JDBC-адресом локальной тестовой базы.
-[AdvanceProjectStatusJobSpec](src/test/scala/ru/tpu/project/core/job/AdvanceProjectStatusJobSpec.scala)
-создаёт временные таблицы в одном соединении. Без адреса пропускается только
-этот интеграционный тест.
-
 Генерация требует установленных зависимостей pnpm (`make install`). Она обновляет
 [OpenAPI](../../contracts/openapi.yaml) и [типы TypeScript](../../packages/api-client/src/schema.ts).
+
+### Проверки с PostgreSQL
+
+Для интеграционных тестов задайте `TEST_POSTGRES_URL` с JDBC-адресом
+отдельной локальной PostgreSQL после `make seed` и выполните `make test-backend`.
+Без переменной тесты базы пропускаются. `RoleHistorySpec` использует данные
+стенда и откатывает транзакцию после каждого сценария.
+[AdvanceProjectStatusJobSpec](src/test/scala/ru/tpu/project/core/job/AdvanceProjectStatusJobSpec.scala)
+проверяет переходы статусов во временных таблицах. [CI Smoke](../../.github/workflows/ci-smoke.yml)
+дополнительно проверяет [историю плана ролей](src/test/sql/project_role_history.sql)
+и [отчёт о выбытии проектов](../../docs/analytics/README.md).
 
 ## Как проходит запрос
 
