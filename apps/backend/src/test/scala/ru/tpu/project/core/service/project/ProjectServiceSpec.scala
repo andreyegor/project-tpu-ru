@@ -85,6 +85,9 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     override def startOrMarkNotImplemented(id: ProjectId): EitherT[IO, RepositoryError, Unit] =
       fail("Unexpected automatic project start")
 
+    override def updateStatus(id: ProjectId, expected: ProjectStatus, status: ProjectStatus, actor: Option[UserId], approvedAt: Option[Instant], comment: Option[String]): EitherT[IO, RepositoryError, Unit] =
+      fail("Unexpected project status change")
+
   given Logger[IO] = Slf4jLogger.getLogger[IO]
 
   val noopSearchClient: ProjectSearchClient[IO] = new ProjectSearchClient[IO]:
@@ -345,7 +348,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
       override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
       override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
@@ -397,7 +399,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
       override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
       override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
@@ -494,7 +495,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
         fail("Не должен был дойти до сохранения!")
       override def create(project: CreateProjectPayload) = ???
       override def delete(id: ProjectId) = ???
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
       override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
@@ -532,7 +532,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
         EitherT.pure(())
       override def create(project: CreateProjectPayload) = ???
       override def delete(id: ProjectId) = ???
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
       override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
@@ -591,7 +590,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
         EitherT.pure(())
       override def create(project: CreateProjectPayload) = ???
       override def delete(id: ProjectId) = ???
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
       override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
@@ -661,7 +659,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
         fail("Не должен был дойти до сохранения!")
       override def create(project: CreateProjectPayload) = ???
       override def delete(id: ProjectId) = ???
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
       override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
@@ -726,7 +723,9 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findTeam(id: ProjectId) = ???
       override def findMany(ids: List[ProjectId]) = ???
       override def findAllIds() = ???
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) =
+      override def updateStatus(id: ProjectId, expected: ProjectStatus, status: ProjectStatus, actor: Option[UserId], approvedAt: Option[Instant], comment: Option[String]) =
+        assertEquals(actor, Some(adminId))
+        assertEquals(expected, existingProject.status)
         updatedStatus = Some(status)
         updateCalled = true
         EitherT.pure(())
@@ -796,7 +795,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def findTeam(id: ProjectId) = ???
       override def findMany(ids: List[ProjectId]) = ???
       override def findAllIds() = ???
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = EitherT.pure(())
       override def create(p: CreateProjectPayload) = ???
       override def delete(id: ProjectId) = ???
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
@@ -844,7 +842,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
       override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
       override def hasFreeSpots(roleId: ProjectRoleId) = ???
       override def findIdsByOwnerId(userId: UserId, offset: Int, limit: Int) = ???
@@ -873,7 +870,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
       override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
       override def hasFreeSpots(roleId: ProjectRoleId) = ???
       override def findIdsByOwnerId(userId: UserId, offset: Int, limit: Int) = ???
@@ -950,7 +946,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
       override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
       override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
@@ -1031,7 +1026,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def delete(id: ProjectId) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Set.empty)
       override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
       override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
@@ -1113,7 +1107,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def delete(id: ProjectId) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Set.empty)
       override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
       override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
@@ -1176,7 +1169,6 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       override def updateProjectAggregated(projectId: ProjectId, updateDto: DtoProjectUpdate) = ???
       override def getOccupiedRoles(roleIds: NonEmptyList[ProjectRoleId]) = ???
       override def getOccupiedCounts(roleIds: NonEmptyList[ProjectRoleId]) = EitherT.pure(Map.empty[ProjectRoleId, Int])
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) = ???
       override def findModeratorComment(id: ProjectId) = EitherT.pure(None)
       override def updatePromoted(id: ProjectId, isPromoted: Boolean) = ???
       override def getProjectOwnerStatusByRoleId(roleId: ProjectRoleId) = ???
@@ -1238,7 +1230,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     val mockProjectRepo = new TestProjectRepository:
       override def find(id: ProjectId) = EitherT.pure(Some(existingProject))
       override def findTeam(id: ProjectId) = ???
-      override def updateStatus(id: ProjectId, status: ProjectStatus, approvedAt: Option[Instant], comment: Option[String]) =
+      override def updateStatus(id: ProjectId, expected: ProjectStatus, status: ProjectStatus, actor: Option[UserId], approvedAt: Option[Instant], comment: Option[String]) =
         updatedStatus = Some(status)
         updatedComment = comment
         EitherT.pure(())

@@ -24,6 +24,7 @@ erDiagram
     users ||--o{ projects : owner_id
     checkpoints ||--o{ projects : checkpoint_id
     checkpoints ||--o{ checkpoint_items : checkpoints_id
+    projects ||--o{ project_status_history : project_id
     projects ||--o{ project_update_proposals : project_id
     projects ||--o{ project_custom_checkpoints : project_id
 ```
@@ -92,6 +93,7 @@ erDiagram
 | `project_role_places` | Текущий состав. Первичный ключ — пара роли проекта и пользователя, `joined_at` влияет на расчёт задолженности. |
 | `project_role_applications`, `project_role_applications_statuses_catalog`, `project_role_application_types_catalog` | Все заявки и приглашения с типом и статусом. Для определения проекта соедините запись с `project_roles` по `role_id`. |
 | `project_likes`, `project_drafts` | Один лайк пользователя на проект и один JSONB-черновик на пользователя. У черновика нет собственного ID проекта. |
+| `project_status_history` | Триггер сохраняет начальный статус и каждую смену в транзакции проекта. Источник задаёт локальный параметр транзакции `app.project_status_actor` — ID пользователя для `manual`, значение `job` для фоновой задачи. Без параметра источник — `sql`. При удалении проекта история удаляется каскадно. |
 | `project_update_proposals` | JSONB-правка, автор, решение, проверяющий и комментарий. Частичный уникальный индекс разрешает только одну запись `Pending` для проекта. |
 
 **Выбор партнёра.** В БД допустима ссылка на пользователя, но
@@ -189,6 +191,7 @@ SELECT * FROM score_transactions WHERE project_id = :'pid';
 | [V15](../../apps/backend/src/main/resources/db/migration/V15__project_role_history.sql) | История плана проектных ролей и выборка на заданный момент |
 | [V15](../../apps/backend/src/main/resources/db/migration/V15__soft_delete_projects.sql) | Время удаления проекта и защита связанных данных |
 | [V15](../../apps/backend/src/main/resources/db/migration/V15__project_team_periods.sql) | История участия и перенос дат вступления действующих участников |
+| [V15.180](../../apps/backend/src/main/resources/db/migration/V15_180__project_status_history.sql) | История статусов проекта без восстановления прошлых переходов |
 
 V2 регистрирует в `pg_cron` две задачи с расписанием `0 3 * * *`. Для отозванных
 и прочих сессий пороги после `expires_at` составляют соответственно 15 и 30 дней
