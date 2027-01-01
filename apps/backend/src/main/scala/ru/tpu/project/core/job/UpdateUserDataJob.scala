@@ -12,6 +12,7 @@ import ru.tpu.project.core.algebra.client.university.UniversityApi
 import ru.tpu.project.core.algebra.crypto.TokenEncryptor
 import ru.tpu.project.core.algebra.repository.oauthSession.OauthSessionRepository
 import ru.tpu.project.core.algebra.repository.session.SessionRepository
+import ru.tpu.project.core.algebra.repository.user.RoleChange
 import ru.tpu.project.core.algebra.repository.user.UserRepository
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.ClientError
@@ -80,10 +81,9 @@ object UpdateUserDataJob:
       _ <- apiStudentData match
         case Some(studentData) =>
           val studentRole = Student.fromApiStudentData(userId, studentData)
-          userRepo.createOrUpdateRole(studentRole).leftWiden[AppError]
+          userRepo.createOrUpdateRole(studentRole, RoleChange.ProfileSync).leftWiden[AppError]
         case None =>
-          val studentRole = Student(userId, null, null, null)
-          userRepo.deleteRole(studentRole).leftWiden[AppError]
+          userRepo.deleteRole(userId, Student, RoleChange.ProfileSync).leftWiden[AppError]
 
       newLongTermSession = OauthLongTermSession.fromShortTerm(shortTermSession, userId)(tokenEncryptor)
       _ <- oauthSessionRepo.create(newLongTermSession).leftWiden[AppError]

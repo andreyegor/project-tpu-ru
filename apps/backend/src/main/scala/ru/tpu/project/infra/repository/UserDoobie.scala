@@ -346,9 +346,10 @@ object UserDoobie:
 
         runDoobie(userRowsAndTotal)
 
-      override def createOrUpdateRole[R <: Role](r: Role): EitherT[F, RepositoryError, Int] =
+      override def createOrUpdateRole(r: Role, change: RoleChange): EitherT[F, RepositoryError, Int] =
         runDoobie(
           for {
+            _ <- setRoleChange(change)
             roleId <- getRoleId(r)
             _ <- sql"""
               INSERT INTO user_roles (user_id, role_id)
@@ -360,27 +361,9 @@ object UserDoobie:
           } yield result
         )
 
-      override def deleteRole(r: Role): EitherT[F, RepositoryError, Int] =
-        runDoobie(
-          for {
-            roleId <- getRoleId(r)
-            _ <- deleteRoleSchools(r.userId, roleId)
-            _ <- deleteRoleProjects(r.userId, roleId)
-            _ <- r match {
-              case _: Student =>
-                sql"DELETE FROM user_student_details WHERE user_id = ${r.userId.value}".update.run
-              case _ =>
-                0.pure[ConnectionIO]
-            }
-            result <- sql"""
-              DELETE FROM user_roles
-              WHERE user_id = ${r.userId.value} AND role_id = $roleId
-            """.update.run
-          } yield result
-        )
-
-      override def deleteRole(userId: UserId, roleObject: RoleObject): EitherT[F, RepositoryError, Int] =
+      override def deleteRole(userId: UserId, roleObject: RoleObject, change: RoleChange): EitherT[F, RepositoryError, Int] =
         val query: ConnectionIO[Int] = for {
+          _ <- setRoleChange(change)
           roleIdOpt <- sql"""
             SELECT role_id FROM user_roles_catalog WHERE role_name = ${roleObject.name}
           """.query[Int].option
@@ -419,6 +402,14 @@ object UserDoobie:
             WHERE user_id = ${userId.value}
           """.update.run
         )
+
+      // Transaction-local settings keep attribution isolated on pooled connections.
+      private def setRoleChange(change: RoleChange): ConnectionIO[Unit] =
+        val actor = change.actor.fold("")(_.value.toString)
+        sql"""
+          SELECT set_config('app.role_source', ${change.source}, true),
+                 set_config('app.role_actor', $actor, true)
+        """.query[(String, String)].unique.void
 
       private def getRoleId(r: Role): ConnectionIO[Int] =
         sql"""
