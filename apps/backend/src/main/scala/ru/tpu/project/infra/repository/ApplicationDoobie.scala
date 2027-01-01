@@ -30,7 +30,7 @@ object ApplicationDoobie:
       SET application_status_id = (
         SELECT application_status_id FROM project_role_applications_statuses_catalog
         WHERE application_status_name = ${ProjectRoleApplicationStatus.Closed.name}
-      )
+      ), decided_at = statement_timestamp()
       WHERE role_id = $roleId
         AND application_status_id = (
           SELECT application_status_id FROM project_role_applications_statuses_catalog
@@ -100,7 +100,7 @@ object ApplicationDoobie:
             SET application_status_id = (
               SELECT application_status_id FROM project_role_applications_statuses_catalog
               WHERE application_status_name = ${status.name}
-            )
+            ), decided_at = statement_timestamp()
             WHERE application_id = $id
               AND application_status_id = (
                 SELECT application_status_id FROM project_role_applications_statuses_catalog
@@ -135,7 +135,7 @@ object ApplicationDoobie:
                     SET application_status_id = (
                       SELECT application_status_id FROM project_role_applications_statuses_catalog
                       WHERE application_status_name = ${ProjectRoleApplicationStatus.Approved.name}
-                    )
+                    ), decided_at = statement_timestamp()
                     WHERE application_id = $applicationId AND role_id = $roleId AND user_id = $studentId
                       AND application_status_id = (
                         SELECT application_status_id FROM project_role_applications_statuses_catalog
