@@ -5871,7 +5871,10 @@ export interface operations {
     };
     deleteProjectsProjectidTeamUserid: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Причина исключения из команды */
+                reason?: string;
+            };
             header?: never;
             path: {
                 projectId: string;

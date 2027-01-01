@@ -20,7 +20,12 @@ trait ProjectRepository[F[_]]:
 
   def findTeam(id: ProjectId): EitherT[F, RepositoryError, List[UserId]]
 
-  def removeTeamMember(projectId: ProjectId, userId: UserId): EitherT[F, RepositoryError, Int] = ???
+  def removeTeamMember(
+    projectId: ProjectId,
+    userId: UserId,
+    initiatedBy: UserId,
+    reason: Option[String]
+  ): EitherT[F, RepositoryError, Int] = ???
 
   def findMany(ids: List[ProjectId]): EitherT[F, RepositoryError, List[Project]]
 

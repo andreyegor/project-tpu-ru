@@ -3149,6 +3149,12 @@ paths:
         schema:
           type: integer
           format: int32
+      - name: reason
+        in: query
+        description: Причина исключения из команды
+        required: false
+        schema:
+          type: string
       - name: accessToken
         in: cookie
         required: false

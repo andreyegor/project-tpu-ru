@@ -460,13 +460,28 @@ object ProjectDoobie:
           """.query[Int].to[List].map(_.map(UserId.apply))
         )
 
-      override def removeTeamMember(projectId: ProjectId, userId: UserId): EitherT[F, RepositoryError, Int] =
+      override def removeTeamMember(
+        projectId: ProjectId,
+        userId: UserId,
+        initiatedBy: UserId,
+        reason: Option[String]
+      ): EitherT[F, RepositoryError, Int] =
         val transaction: ConnectionIO[Int] = for {
           _ <- sql"SELECT 1 FROM projects WHERE project_id = ${projectId.value} FOR UPDATE".query[Int].unique
           deletedPlaces <- sql"""
-            DELETE FROM project_role_places
-            WHERE user_id = ${userId.value}
-              AND role_id IN (SELECT role_id FROM project_roles WHERE project_id = ${projectId.value})
+            WITH removed AS (
+              DELETE FROM project_role_places
+              WHERE user_id = ${userId.value}
+                AND role_id IN (SELECT role_id FROM project_roles WHERE project_id = ${projectId.value})
+              RETURNING role_id, joined_at
+            ), exclusion AS (
+              INSERT INTO project_team_events (project_id, user_id, event_type, initiated_by, reason)
+              SELECT ${projectId.value}, ${userId.value}, 'Excluded', ${initiatedBy.value}, $reason
+              WHERE EXISTS (SELECT 1 FROM removed)
+              RETURNING event_id
+            )
+            INSERT INTO project_team_ended_periods (event_id, role_id, joined_at)
+            SELECT event_id, role_id, joined_at FROM exclusion CROSS JOIN removed
           """.update.run
           _ <- sql"""
             UPDATE project_role_applications
@@ -480,7 +495,7 @@ object ProjectDoobie:
                 SELECT application_status_id FROM project_role_applications_statuses_catalog
                 WHERE application_status_name = ${ProjectRoleApplicationStatus.Approved.name}
               )
-          """.update.run
+          """.update.run.whenA(deletedPlaces > 0)
         } yield deletedPlaces
 
         runDoobie(transaction)

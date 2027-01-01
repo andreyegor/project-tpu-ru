@@ -290,6 +290,28 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
     override def findOutdatedIds(limit: Int) = EitherT.pure(List.empty)
     override def updateVectors(userId: UserId, tagsVector: Array[Double], textVector: Array[Double]) = EitherT.pure(())
 
+  test("only a team administrator can exclude a member and the authenticated caller is recorded"):
+    val repo = stub[ProjectRepository[IO]]
+    val caps = stub[CheckCapabilities[IO]]
+    val adminId = UserId(99)
+    repo.find.returnsWith(EitherT.pure(Some(existingProject.copy(status = ProjectStatus.Recruiting))))
+    repo.removeTeamMember.returnsWith(EitherT.pure(2))
+    caps.find.returns: caller =>
+      EitherT.pure(if caller == adminId then Set(UserCapability.CanManageAnyProjectTeams) else Set.empty)
+    val service = ProjectService.impl[IO](
+      repo, noopUserRepo, caps, noopSearchClient, noopLikeRepo, noopApplicationRepo,
+      noopSkillsRepo, noopPlatformRepo, proposalServiceMock
+    )
+
+    for
+      forbidden <- service.removeTeamMember(managerId, testProjectId, hackerId, None).value
+      _ = assert(forbidden.left.exists(_.isInstanceOf[AccessError.Forbidden]))
+      _ = assertEquals(repo.removeTeamMember.calls.size, 0)
+      allowed <- service.removeTeamMember(adminId, testProjectId, hackerId, Some("  Причина  ")).value
+    yield
+      assert(allowed.isRight)
+      assertEquals(repo.removeTeamMember.calls, List((testProjectId, hackerId, adminId, Option("Причина"))))
+
   test("CreateProjectRequest should fail decoding when customCheckpoints is omitted"):
     val json = (createReq: CreateProjectRequest).asJson
     val stripped = json.asObject.get.remove("customCheckpoints").asJson

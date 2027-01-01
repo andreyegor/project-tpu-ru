@@ -81,6 +81,8 @@ erDiagram
 | `platforms`, `project_platform_links` | Справочник уникальных пар названия и категории. У проекта есть максимум одна ссылка на конкретную площадку. |
 | `project_roles`, `project_role_skills` | План мест на конкретную роль, минимальный набор и необходимые навыки. Несколько проектов могут использовать один тип роли. |
 | `project_role_places` | Фактическое участие. Первичный ключ — пара роли проекта и пользователя, `joined_at` влияет на расчёт задолженности. |
+| `project_team_events` | Одно событие `Excluded` на исключение студента из проекта. Содержит время, ID инициатора и необязательную причину. |
+| `project_team_ended_periods` | Роли и даты вступления на момент исключения. Конец каждого периода задаёт `occurred_at` связанного события. |
 | `project_role_applications`, `project_role_applications_statuses_catalog`, `project_role_application_types_catalog` | Все заявки и приглашения с типом и статусом. Для определения проекта соедините запись с `project_roles` по `role_id`. |
 | `project_likes`, `project_drafts` | Один лайк пользователя на проект и один JSONB-черновик на пользователя. У черновика нет собственного ID проекта. |
 | `project_update_proposals` | JSONB-правка, автор, решение, проверяющий и комментарий. Частичный уникальный индекс разрешает только одну запись `Pending` для проекта. |
@@ -154,6 +156,7 @@ erDiagram
 | [V12](../../apps/backend/src/main/resources/db/migration/V12__remove_checkpoint_name.sql) | Удаление поля `name` у набора контрольных точек |
 | [V13](../../apps/backend/src/main/resources/db/migration/V13__project_custom_checkpoints.sql) | Индивидуальные этапы проекта |
 | [V14](../../apps/backend/src/main/resources/db/migration/V14__project_update_proposals.sql) | Предложения правок и уникальность ожидающей правки |
+| [V15.177](../../apps/backend/src/main/resources/db/migration/V15_177__team_exclusions.sql) | Исключения из команд и завершённые периоды участия |
 
 V2 регистрирует в `pg_cron` две задачи с расписанием `0 3 * * *`. Для отозванных
 и прочих сессий пороги после `expires_at` составляют соответственно 15 и 30 дней

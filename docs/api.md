@@ -93,7 +93,7 @@ curl -q -fsSG "$API/projects" \
 | `PATCH /projects/{projectId}` | Обновить карточку или создать предложение | Владелец с `CanManageOwnProjects` | `UpdateProjectRequest` | `200 ProjectResponse` |
 | `DELETE /projects/{projectId}` | Удалить проект | `CanManageOwnProjects` | — | `204` |
 | `GET /projects/{projectId}/team` | Получить участников | Открыт | — | `200 UserCard[]` |
-| `DELETE /projects/{projectId}/team/{userId}` | Исключить участника во время набора | `CanManageAnyProjectTeams` | — | `204` |
+| `DELETE /projects/{projectId}/team/{userId}` | Исключить участника во время набора, необязательный query-параметр `reason` задаёт причину | `CanManageAnyProjectTeams` | — | `204` |
 | `POST /projects/{projectId}/like` | Добавить в избранное | Сессия | — | `204` |
 | `DELETE /projects/{projectId}/like` | Убрать из избранного | Сессия | — | `204` |
 
