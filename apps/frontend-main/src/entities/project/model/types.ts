@@ -1,3 +1,4 @@
+import type { components } from '@tpu/api-client'
 import type { PROJECT_FORMATS } from "./constants";
 import type { CheckpointGroup, CheckpointDto } from "@/entities/checkpoint/@x/project";
 import type { Tag } from "@/entities/tag/@x/project";
@@ -25,11 +26,7 @@ interface TagItem {
   groupId: string;
 }
 
-export interface ProjectPartnerDto {
-  projectPartnerId: string;
-  name: string;
-  profilePicture?: string;
-}
+export type ProjectPartnerDto = components['schemas']['ProjectCustomer']
 
 /** @deprecated Use UserCard from @/entities/user instead according to OpenAPI spec */
 export type ProjectTeamMember = UserCard;
@@ -226,7 +223,8 @@ export interface CreateProjectRolePayload {
 
 export interface BaseCreateProjectDto {
   ownerId?: number;
-  partnerId: string;
+  partnerId?: string;
+  userPartnerId?: number;
   checkpoints: string;
   customCheckpoints?: { title: string; deadline: string }[];
   meta: {

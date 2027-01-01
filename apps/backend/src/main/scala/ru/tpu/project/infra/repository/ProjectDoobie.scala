@@ -17,7 +17,8 @@ import ru.tpu.project.core.domain.common.lists.LimitedList
 import ru.tpu.project.core.domain.common.strings.Link
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
-import ru.tpu.project.core.domain.partner.ProjectPartner
+import ru.tpu.project.core.domain.partner.CustomerRef
+import ru.tpu.project.core.domain.partner.ProjectCustomer
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
@@ -59,9 +60,14 @@ object ProjectDoobie:
     else FC.raiseError(new java.sql.SQLException("Project not found", "23503"))
 
   def updateProjectAggregatedTx(projectId: ProjectId, updateDto: DtoProjectUpdate): ConnectionIO[Unit] =
+    val customerClause = updateDto.customer.map:
+      case CustomerRef.Organization(id) => fr"real_partner_id = ${id.value}, user_partner_id = NULL"
+      case CustomerRef.Internal(id) => fr"real_partner_id = NULL, user_partner_id = ${id.value}"
+
     for
       // projects: динамическая сборка сета
       projectSetClauses <- List(
+        customerClause,
         updateDto.title.map(t => fr"title = $t"),
         updateDto.description.map(d => fr"description = $d"),
         updateDto.primaryTagId.map(t => fr"primary_tag_id = ${t.value}"),
@@ -188,10 +194,16 @@ object ProjectDoobie:
   def impl[F[_]: Async](xa: Transactor[F]): ProjectRepository[F] =
     val runDoobie = RunDoobie.impl[F](xa)
     new ProjectRepository[F]:
+      override def customerExists(customer: CustomerRef): EitherT[F, RepositoryError, Boolean] =
+        val query = customer match
+          case CustomerRef.Organization(id) => sql"SELECT EXISTS(SELECT FROM project_partners WHERE partner_id = ${id.value})"
+          case CustomerRef.Internal(id) => sql"SELECT EXISTS(SELECT FROM users WHERE user_id = ${id.value})"
+        runDoobie(query.query[Boolean].unique)
+
       override def create(p: CreateProjectPayload): EitherT[F, RepositoryError, Unit] =
-        val (realPartnerId: Option[String], userPartnerId: Option[Int]) = p.partnerId match
-          case partner: ProjectPartnerId =>
-            (Some(partner.value.asInstanceOf[String]), None)
+        val (realPartnerId, userPartnerId) = p.customer match
+          case CustomerRef.Organization(id) => (Some(id.value), None)
+          case CustomerRef.Internal(id) => (None, Some(id.value))
 
         val (projectType, insertDetails: ConnectionIO[Unit]) = p match
           case s: CreateStudyProjectPayload =>
@@ -397,39 +409,17 @@ object ProjectDoobie:
                      (SELECT type_name FROM project_types_catalog WHERE type_id = p.type_id),
                      (SELECT status_name FROM project_statuses_catalog WHERE status_id = p.status_id),
                      p.checkpoint_id, p.created_at, p.edited_at, p.approved_at, p.is_promoted,
-                     p.primary_tag_id, t.tag_name, t.group_id
+                     p.primary_tag_id, t.tag_name, t.group_id,
+                     COALESCE(org.name, concat_ws(' ', u.first_name, u.last_name, u.patronym)), org.profile_picture_link
               FROM active_projects p
+              LEFT JOIN project_partners org ON org.partner_id = p.real_partner_id
+              LEFT JOIN users u ON u.user_id = p.user_partner_id
               JOIN tags t ON p.primary_tag_id = t.tag_id
               WHERE""" ++ Fragments.in(fr"p.project_id", idStrs))
-              .query[(String, String, String, Int, Option[String], Option[Int], String, String, String, Instant, Option[Instant], Option[Instant], Boolean, String, String, String)]
+              .query[(String, String, String, Int, Option[String], Option[Int], String, String, String, Instant, Option[Instant], Option[Instant], Boolean, String, String, String, String, Option[String])]
               .to[List]
 
-            realPartnerIdByProject = baseRows.flatMap { case (pId, _, _, _, realPartId, _, _, _, _, _, _, _, _, _, _, _) =>
-              realPartId.map(rId => pId -> rId)
-            }.toMap
-
-            distinctPartnerIds = NonEmptyList.fromList(realPartnerIdByProject.values.toList.distinct)
-            partnerDataById <- distinctPartnerIds match
-              case None => FC.pure(Map.empty[String, ProjectPartner])
-              case Some(pIds) =>
-                (fr"SELECT partner_id, name, profile_picture_link FROM project_partners WHERE" ++
-                  Fragments.in(fr"partner_id", pIds))
-                  .query[(String, String, Option[String])]
-                  .to[List]
-                  .map(_.map { case (id, name, pic) =>
-                    id -> ProjectPartner(ProjectPartnerId.unsafe(id), SafeString.trust[0, 127](name), pic.map(Link.trust))
-                  }.toMap)
-
-            partnersEither = baseRows.traverse { case (pId, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _) =>
-              realPartnerIdByProject.get(pId)
-                .flatMap(rId => partnerDataById.get(rId))
-                .toRight(new IllegalStateException(s"Project $pId has no partner!"))
-                .map(pId -> _)
-            }
-            partners <- partnersEither.liftTo[ConnectionIO]
-            partnerByProject = partners.toMap
-
-            primaryTagByProject = baseRows.map { case (pId, _, _, _, _, _, _, _, _, _, _, _, _, ptId, ptName, ptGroupId) =>
+            primaryTagByProject = baseRows.map { case (pId, _, _, _, _, _, _, _, _, _, _, _, _, ptId, ptName, ptGroupId, _, _) =>
               pId -> ProjectTag(ProjectTagId.unsafe(ptId), SafeString.trust(ptName), TagGroupId.unsafe(ptGroupId))
             }.toMap
 
@@ -540,9 +530,9 @@ object ProjectDoobie:
                   .map(_.groupMap(_._1)(r => AudienceSegment(SafeString.trust(r._2), r._3, r._4, SafeString.trust(r._5))))
 
             projectsEither = baseRows.traverse:
-              case (pId, title, desc, oId, _, _, typeName, statusName, checkId, createdAt, editedAt, approvedAt, isPromoted, _, _, _) =>
+              case (pId, title, desc, oId, orgId, userId, typeName, statusName, checkId, createdAt, editedAt, approvedAt, isPromoted, _, _, _, customerName, picture) =>
                 val id = ProjectId.unsafe(pId)
-                val partner = partnerByProject(pId)
+                val partner = ProjectCustomer(orgId.map(ProjectPartnerId.unsafe), userId.map(UserId.apply), customerName, picture.map(Link.trust))
                 val status = ProjectStatus.valueOf(statusName)
                 val checkItems = checkpointItemsById.getOrElse(checkId, List.empty)
                 val checkpoints = ProjectCheckpoints(ProjectCheckpointId.unsafe(checkId), checkItems)

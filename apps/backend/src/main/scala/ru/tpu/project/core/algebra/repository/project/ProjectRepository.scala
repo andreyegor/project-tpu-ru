@@ -5,6 +5,7 @@ import cats.data.NonEmptyList
 
 import ru.tpu.project.core.domain.common.strings.SafeString
 import ru.tpu.project.core.domain.error.RepositoryError
+import ru.tpu.project.core.domain.partner.CustomerRef
 import ru.tpu.project.core.domain.project.Project
 import ru.tpu.project.core.domain.project.ProjectId
 import ru.tpu.project.core.domain.project.ProjectStatus
@@ -14,6 +15,8 @@ import ru.tpu.project.core.domain.project.usecase.dto.DtoProjectUpdate
 import ru.tpu.project.core.domain.user.UserId
 
 trait ProjectRepository[F[_]]:
+  def customerExists(customer: CustomerRef): EitherT[F, RepositoryError, Boolean]
+
   def create(project: CreateProjectPayload): EitherT[F, RepositoryError, Unit]
 
   def find(id: ProjectId): EitherT[F, RepositoryError, Option[Project]]

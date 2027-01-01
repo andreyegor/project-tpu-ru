@@ -76,6 +76,16 @@ describe('buildUpdateProjectPayload', () => {
     })
   })
 
+  it('switches customer type and omits an unchanged internal customer', () => {
+    const original = makeProject()
+    const internal = makeDto(original, { partnerId: undefined, userPartnerId: 42 })
+    expect(buildUpdateProjectPayload(internal, original, original.roles)).toEqual({ type: 'Study', userPartnerId: 42 })
+    original.partner = { ...original.partner, id: '42', userPartnerId: 42 }
+    expect(buildUpdateProjectPayload(internal, original, original.roles)).toEqual({})
+    const external = makeDto(original, { partnerId: 'company1' })
+    expect(buildUpdateProjectPayload(external, original, original.roles)).toEqual({ type: 'Study', partnerId: 'company1' })
+  })
+
   it('returns empty object when nothing changed', () => {
     const original = makeProject()
     const next = makeDto(original)

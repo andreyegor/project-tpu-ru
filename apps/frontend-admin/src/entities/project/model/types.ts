@@ -1,3 +1,4 @@
+import type { components } from '@tpu/api-client'
 export type ProjectStatus =
   | 'completed'
   | 'inprogress'
@@ -15,6 +16,7 @@ export type ProjectStatus =
 export type ProjectType = 'Case' | 'Real' | 'Study'
 
 export type ProjectPartner = {
+  userPartnerId?: number
   id: string
   name: string
   avatarUrl?: string
@@ -78,11 +80,7 @@ export type Project = {
 export type ProjectDto = {
   id: string
   ownerId: number
-  partner?: {
-    projectPartnerId: string
-    name: string
-    profilePicture?: string
-  } | null
+  partner?: components['schemas']['ProjectCustomer'] | null
   status: string
   meta: {
     title: string

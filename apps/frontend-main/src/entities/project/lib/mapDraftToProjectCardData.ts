@@ -1,3 +1,4 @@
+import { customerIds } from '../model/customer'
 import { mapStringToDate } from '@/shared/lib/date'
 import type { ProjectCardData } from '../model/types'
 import { PROJECT_FORMATS } from '../model/constants'
@@ -34,6 +35,7 @@ export const mapDraftToProjectCardData = (
     isPromoted: false,
     partner: {
       id: draftValues.partnerId || '',
+      userPartnerId: customerIds(draftValues.partnerId ?? '').userPartnerId,
       name: draftValues.extraFieldsForAll?.partnerName || '',
       profilePicture: '',
     },

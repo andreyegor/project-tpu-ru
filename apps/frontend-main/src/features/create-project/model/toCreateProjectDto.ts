@@ -1,3 +1,4 @@
+import { customerIds } from '@/entities/project'
 import type { CreateProjectDto } from '@/entities/project'
 import type { CreateProjectFormValues } from './projectValidation'
 
@@ -14,7 +15,7 @@ export function toCreateProjectDto(
   const tagIds = [...new Set(value.tags.filter(id => knownTagIds.has(id) && id !== primaryTagId))]
   const dto = {
     ownerId,
-    partnerId: value.partnerId,
+    ...customerIds(value.partnerId),
     checkpoints: value.checkpoints,
     customCheckpoints: (value.customCheckpoints ?? []).map(({ title, deadline }) => ({ title, deadline })),
     meta: value.meta,

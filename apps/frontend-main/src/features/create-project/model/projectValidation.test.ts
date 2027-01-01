@@ -47,6 +47,18 @@ const real: CreateProjectFormValues = {
 }
 
 describe('project wizard validation', () => {
+  it('sends only the selected customer ID for each project type', () => {
+    for (const project of [study, caseProject, real]) {
+      const tags = new Set(['primary'])
+      const internal = toCreateProjectDto({ ...project, partnerId: 'user:42' }, 5, tags)
+      expect(internal.userPartnerId).toBe(42)
+      expect(internal).not.toHaveProperty('partnerId')
+      const external = toCreateProjectDto(project, 5, tags)
+      expect(external.partnerId).toBe('partner')
+      expect(external).not.toHaveProperty('userPartnerId')
+    }
+  })
+
   it.each([study, caseProject, real])('accepts the PRD fields for $type', (value) => {
     expect(createProjectSchema.safeParse(value).success).toBe(true)
     expect(getProjectStepErrors(2, value)).toEqual({})

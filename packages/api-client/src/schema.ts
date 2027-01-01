@@ -930,7 +930,9 @@ export interface components {
              * Format: nanoid
              * @description Уникальный идентификатор партнера (NanoId, 8 символов, алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")
              */
-            partnerId: string;
+            partnerId?: string;
+            /** Format: int32 */
+            userPartnerId?: number;
             meta: components["schemas"]["ProjectMeta"];
             roles?: components["schemas"]["CreateProjectRolePayload"][];
             /**
@@ -953,6 +955,13 @@ export interface components {
         };
         /** Case */
         Case1: {
+            /**
+             * Format: nanoid
+             * @description Уникальный идентификатор партнера (NanoId, 8 символов, алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")
+             */
+            partnerId?: string;
+            /** Format: int32 */
+            userPartnerId?: number;
             title?: string;
             description?: string;
             roles?: components["schemas"]["RoleUpdateDto"][];
@@ -987,7 +996,7 @@ export interface components {
             id: string;
             /** Format: int32 */
             ownerId: number;
-            partner: components["schemas"]["ProjectPartner"];
+            partner: components["schemas"]["ProjectCustomer"];
             status: components["schemas"]["ProjectStatus"];
             meta: components["schemas"]["ProjectMeta"];
             checkpoints: components["schemas"]["ProjectCheckpoints"];
@@ -1277,6 +1286,21 @@ export interface components {
             id: string;
             checkpoints?: components["schemas"]["ProjectCheckpoint"][];
         };
+        /**
+         * ProjectCustomer
+         * @description Заполнен ровно один ID: projectPartnerId организации или userPartnerId пользователя
+         */
+        ProjectCustomer: {
+            /**
+             * Format: nanoid
+             * @description Уникальный идентификатор партнера (NanoId, 8 символов, алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")
+             */
+            projectPartnerId?: string;
+            /** Format: int32 */
+            userPartnerId?: number;
+            name: string;
+            profilePicture?: string;
+        };
         /** ProjectDraftResponse */
         ProjectDraftResponse: {
             data: unknown;
@@ -1287,16 +1311,6 @@ export interface components {
         ProjectMeta: {
             title: string;
             description: string;
-        };
-        /** ProjectPartner */
-        ProjectPartner: {
-            /**
-             * Format: nanoid
-             * @description Уникальный идентификатор партнера (NanoId, 8 символов, алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")
-             */
-            projectPartnerId: string;
-            name: string;
-            profilePicture?: string;
         };
         /** ProjectPlatformLink */
         ProjectPlatformLink: {
@@ -1437,7 +1451,9 @@ export interface components {
              * Format: nanoid
              * @description Уникальный идентификатор партнера (NanoId, 8 символов, алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")
              */
-            partnerId: string;
+            partnerId?: string;
+            /** Format: int32 */
+            userPartnerId?: number;
             meta: components["schemas"]["ProjectMeta"];
             roles?: components["schemas"]["CreateProjectRolePayload"][];
             /**
@@ -1460,6 +1476,13 @@ export interface components {
         };
         /** Real */
         Real1: {
+            /**
+             * Format: nanoid
+             * @description Уникальный идентификатор партнера (NanoId, 8 символов, алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")
+             */
+            partnerId?: string;
+            /** Format: int32 */
+            userPartnerId?: number;
             title?: string;
             description?: string;
             roles?: components["schemas"]["RoleUpdateDto"][];
@@ -1497,7 +1520,7 @@ export interface components {
             id: string;
             /** Format: int32 */
             ownerId: number;
-            partner: components["schemas"]["ProjectPartner"];
+            partner: components["schemas"]["ProjectCustomer"];
             status: components["schemas"]["ProjectStatus"];
             meta: components["schemas"]["ProjectMeta"];
             checkpoints: components["schemas"]["ProjectCheckpoints"];
@@ -1627,7 +1650,9 @@ export interface components {
              * Format: nanoid
              * @description Уникальный идентификатор партнера (NanoId, 8 символов, алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")
              */
-            partnerId: string;
+            partnerId?: string;
+            /** Format: int32 */
+            userPartnerId?: number;
             meta: components["schemas"]["ProjectMeta"];
             roles?: components["schemas"]["CreateProjectRolePayload"][];
             /**
@@ -1650,6 +1675,13 @@ export interface components {
         };
         /** Study */
         Study1: {
+            /**
+             * Format: nanoid
+             * @description Уникальный идентификатор партнера (NanoId, 8 символов, алфавит: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-")
+             */
+            partnerId?: string;
+            /** Format: int32 */
+            userPartnerId?: number;
             title?: string;
             description?: string;
             roles?: components["schemas"]["RoleUpdateDto"][];
@@ -1682,7 +1714,7 @@ export interface components {
             id: string;
             /** Format: int32 */
             ownerId: number;
-            partner: components["schemas"]["ProjectPartner"];
+            partner: components["schemas"]["ProjectCustomer"];
             status: components["schemas"]["ProjectStatus"];
             meta: components["schemas"]["ProjectMeta"];
             checkpoints: components["schemas"]["ProjectCheckpoints"];
@@ -2490,7 +2522,7 @@ export interface operations {
                 accessToken?: string;
             };
         };
-        /** @description Данные для обновления проекта */
+        /** @description Данные для обновления проекта. Для смены заказчика укажите только partnerId или userPartnerId. Без них заказчик не изменится. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateProjectRequest"];
@@ -2638,7 +2670,7 @@ export interface operations {
                 accessToken?: string;
             };
         };
-        /** @description Данные для создания проекта */
+        /** @description Данные для создания проекта. Укажите ровно одно поле — partnerId организации или userPartnerId пользователя. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CreateProjectRequest"];

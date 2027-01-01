@@ -36,7 +36,8 @@ import ru.tpu.project.core.domain.error.AccessError
 import ru.tpu.project.core.domain.error.AppError
 import ru.tpu.project.core.domain.error.RepositoryError
 import ru.tpu.project.core.domain.error.ValidationError
-import ru.tpu.project.core.domain.partner.ProjectPartner
+import ru.tpu.project.core.domain.partner.CustomerRef
+import ru.tpu.project.core.domain.partner.ProjectCustomer
 import ru.tpu.project.core.domain.partner.ProjectPartnerId
 import ru.tpu.project.core.domain.project.*
 import ru.tpu.project.core.domain.project.checkpoint.ProjectCheckpoint
@@ -80,6 +81,7 @@ import ru.tpu.project.core.service.common.CheckCapabilities
 
 class ProjectServiceSpec extends CatsEffectSuite, Stubs:
   private trait TestProjectRepository extends ProjectRepository[IO]:
+    override def customerExists(customer: CustomerRef): EitherT[IO, RepositoryError, Boolean] = EitherT.pure(true)
     override def startOrMarkNotImplemented(id: ProjectId): EitherT[IO, RepositoryError, Unit] =
       fail("Unexpected automatic project start")
 
@@ -194,7 +196,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
   )
 
   val createReq = CreateProjectRequest.Study(
-    partnerId = ProjectPartnerId.unsafe("12345678"),
+    partnerId = Some(ProjectPartnerId.unsafe("12345678")),
     meta = reqMeta,
     prdMeta = reqPrdMeta,
     checkpoints = ProjectCheckpointId.unsafe("1234567890123456"),
@@ -220,7 +222,7 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
   val existingProject = StudyProject(
     id = testProjectId,
     ownerId = managerId,
-    partner = ProjectPartner(ProjectPartnerId.random, SafeString.trust("Тест"), None),
+    partner = ProjectCustomer(Some(ProjectPartnerId.random), None, "Тест", None),
     status = ProjectStatus.Pending,
     checkpoints = ProjectCheckpoints(ProjectCheckpointId.random, checkpoints = List(ProjectCheckpoint(SafeString.trust("ЗАГОЛОВОК ЧЕКПОИНТА"), now))),
     customCheckpoints = List(),
@@ -297,6 +299,34 @@ class ProjectServiceSpec extends CatsEffectSuite, Stubs:
       case Left(err: io.circe.DecodingFailure) =>
         assert(err.getMessage.contains("customCheckpoints"), s"Expected customCheckpoints error, got: $err")
       case other => fail(s"Expected DecodingFailure for missing customCheckpoints, got: $other")
+
+  test("create requires exactly one organization or internal customer"):
+    given Instant = Instant.EPOCH
+    val internal = UserId(42)
+    assert(createReq.copy(partnerId = None).toCreateProjectPayload(managerId).isLeft)
+    assert(createReq.copy(userPartnerId = Some(internal)).toCreateProjectPayload(managerId).isLeft)
+    val request = createReq.copy(partnerId = None, userPartnerId = Some(internal))
+    assertEquals(request.toCreateProjectPayload(managerId).map(_.customer), Right(CustomerRef.Internal(internal)))
+    assertEquals(createReq.toCreateProjectPayload(managerId).map(_.customer), Right(CustomerRef.Organization(createReq.partnerId.get)))
+
+  test("patch validates the new customer and leaves an omitted customer unchanged"):
+    val repo = stub[ProjectRepository[IO]]
+    repo.customerExists.returnsWith(EitherT.pure(true))
+    def reconcile(req: UpdateProjectRequest) =
+      ProjectUpdateReconciler.buildUpdateDto(repo, noopPlatformRepo, existingProject, req).value.unsafeRunSync()
+
+    val internal = UpdateProjectRequest.Study(userPartnerId = Some(UserId(42)))
+    assertEquals(reconcile(internal).map(_.customer), Right(Some(CustomerRef.Internal(UserId(42)))))
+    assertEquals(reconcile(UpdateProjectRequest.Study()).map(_.customer), Right(None))
+    assert(reconcile(internal.copy(partnerId = createReq.partnerId)).isLeft)
+    repo.customerExists.returnsWith(EitherT.pure(false))
+    assert(reconcile(internal).isLeft)
+
+  test("public customer contains only user ID and display name"):
+    val customer = ProjectCustomer(None, Some(UserId(42)), "Иван Петров", None)
+    val json = ProjectResponse.fromProject(existingProject.copy(partner = customer)).asJson
+    val partner = json.hcursor.downField("partner").focus.get.dropNullValues
+    assertEquals(partner, io.circe.Json.obj("userPartnerId" -> 42.asJson, "name" -> "Иван Петров".asJson))
 
   test("createProject should assemble project with Pending status, roles, and save it"):
     val mockProjectRepo = new TestProjectRepository:

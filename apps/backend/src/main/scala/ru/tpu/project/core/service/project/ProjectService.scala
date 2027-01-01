@@ -109,6 +109,7 @@ object ProjectService:
 
           newProject <- EitherT.fromEither[F](req.toCreateProjectPayload(userId)(using now))
 
+          _ <- ProjectUpdateReconciler.validateCustomer(projectRepo, newProject.customer)
           _ <- projectRepo.create(newProject).leftWiden[AppError]
 
           _ <- EitherT.liftF[F, AppError, Unit](

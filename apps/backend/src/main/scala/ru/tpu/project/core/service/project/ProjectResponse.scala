@@ -8,7 +8,7 @@ import io.circe.generic.semiauto.deriveEncoder
 import sttp.tapir.Schema
 
 import ru.tpu.project.core.algebra.repository.application.PendingRoleApplications
-import ru.tpu.project.core.domain.partner.ProjectPartner
+import ru.tpu.project.core.domain.partner.ProjectCustomer
 import ru.tpu.project.core.domain.project.CasePrdMeta
 import ru.tpu.project.core.domain.project.CaseProject
 import ru.tpu.project.core.domain.project.Project
@@ -29,7 +29,7 @@ import ru.tpu.project.core.domain.user.UserId
 sealed trait ProjectResponse:
   def id: ProjectId
   def ownerId: UserId
-  def partner: ProjectPartner
+  def partner: ProjectCustomer
   def status: ProjectStatus
   def checkpoints: ProjectCheckpoints
   def customCheckpoints: List[ProjectCheckpoint]
@@ -48,7 +48,7 @@ object ProjectResponse:
   case class StudyProjectResponse(
     id: ProjectId,
     ownerId: UserId,
-    partner: ProjectPartner,
+    partner: ProjectCustomer,
     status: ProjectStatus,
     meta: ProjectMeta,
     checkpoints: ProjectCheckpoints,
@@ -67,7 +67,7 @@ object ProjectResponse:
   case class CaseProjectResponse(
     id: ProjectId,
     ownerId: UserId,
-    partner: ProjectPartner,
+    partner: ProjectCustomer,
     status: ProjectStatus,
     meta: ProjectMeta,
     checkpoints: ProjectCheckpoints,
@@ -86,7 +86,7 @@ object ProjectResponse:
   case class RealProjectResponse(
     id: ProjectId,
     ownerId: UserId,
-    partner: ProjectPartner,
+    partner: ProjectCustomer,
     status: ProjectStatus,
     meta: ProjectMeta,
     checkpoints: ProjectCheckpoints,
